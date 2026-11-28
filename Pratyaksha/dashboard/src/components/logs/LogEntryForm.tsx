@@ -19,7 +19,7 @@ interface EntryTemplate {
   prompt: string
 }
 
-const ENTRY_TEMPLATES: EntryTemplate[] = [
+export const ENTRY_TEMPLATES: EntryTemplate[] = [
   {
     id: "morning",
     name: "Morning",
