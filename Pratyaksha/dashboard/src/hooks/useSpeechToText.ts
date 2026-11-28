@@ -14,6 +14,8 @@ interface UseSpeechToTextOptions {
   onTranscript?: (result: SpeechResult) => void
   onError?: (error: string) => void
   processIntent?: boolean // If true, uses /process endpoint (slower but smarter)
+  /** Receives a recording that could not be transcribed, so the caller can keep it. */
+  onFailedAudio?: (audio: Blob, error: string) => void
 }
 
 // Keep a module-level stream reference to persist across hook instances
@@ -66,7 +68,7 @@ export function releaseMicrophoneStream(): void {
 }
 
 export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
-  const { onTranscript, onError, processIntent = true } = options
+  const { onTranscript, onError, onFailedAudio, processIntent = true } = options
 
   const [isRecording, setIsRecording] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
@@ -79,6 +81,8 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
   const chunksRef = useRef<Blob[]>([])
   const localStreamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  // A hold-to-talk release can arrive while the microphone is still being acquired.
+  const stopRequestedRef = useRef(false)
 
   // Clean up stream when component unmounts (but keep shared stream alive)
   useEffect(() => {
@@ -115,6 +119,7 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
       setResult(null)
       setDuration(0)
       chunksRef.current = []
+      stopRequestedRef.current = false
 
       // Get shared microphone stream (reuses existing permission)
       const stream = await getSharedMicrophoneStream()
@@ -139,6 +144,13 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
         // Create audio blob
         const audioBlob = new Blob(chunksRef.current, { type: mediaRecorder.mimeType || "audio/webm" })
 
+        if (audioBlob.size === 0) {
+          const errMsg = "Nothing was recorded. Hold the mic while you speak."
+          setError(errMsg)
+          onError?.(errMsg)
+          return
+        }
+
         // Check file size (max 25MB for free tier)
         if (audioBlob.size > 25 * 1024 * 1024) {
           const errMsg = "Recording too long (max 25MB). Please try a shorter recording."
@@ -147,8 +159,8 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
           return
         }
 
-        // Process audio
-        await processAudio(audioBlob)
+        const failure = await processAudio(audioBlob)
+        if (failure) onFailedAudio?.(audioBlob, failure)
       }
 
       // Start recording with 1-second chunks
@@ -160,6 +172,8 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
         setDuration((d) => d + 1)
       }, 1000)
 
+      if (stopRequestedRef.current) stopRecording()
+
     } catch (err) {
       const errMsg = err instanceof Error
         ? (err.name === "NotAllowedError"
@@ -169,22 +183,23 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
       setError(errMsg)
       onError?.(errMsg)
     }
-  }, [onError])
+  }, [onError, onFailedAudio])
 
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop()
-      setIsRecording(false)
-
-      // Clear timer
-      if (timerRef.current) {
-        clearInterval(timerRef.current)
-        timerRef.current = null
-      }
+  function stopRecording() {
+    if (mediaRecorderRef.current?.state !== "recording") {
+      stopRequestedRef.current = true
+      return
     }
-  }, [isRecording])
+    mediaRecorderRef.current.stop()
+    setIsRecording(false)
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }
 
-  const processAudio = async (audioBlob: Blob) => {
+  /** Sends audio for transcription; resolves to an error message, or null on success. */
+  const processAudio = async (audioBlob: Blob): Promise<string | null> => {
     setIsProcessing(true)
 
     try {
@@ -231,10 +246,12 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
         setTranscript(speechResult.rawText)
         onTranscript?.(speechResult)
       }
+      return null
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "Failed to process audio"
       setError(errMsg)
       onError?.(errMsg)
+      return errMsg
     } finally {
       setIsProcessing(false)
     }
@@ -256,6 +273,7 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
     duration,
     startRecording,
     stopRecording,
+    retryTranscription: processAudio,
     reset,
   }
 }
