@@ -70,6 +70,8 @@ CREATE TYPE notification_frequency AS ENUM (
   'hourly', '3x_daily', '2x_daily', '1x_daily'
 );
 
+CREATE TYPE entry_processing_status AS ENUM ('pending', 'failed', 'done');
+
 -- =============================================================================
 -- TABLE 1: users (replaces Airtable User Profiles + localStorage onboarding)
 -- =============================================================================
@@ -192,6 +194,10 @@ CREATE TABLE entries (
   sequence_order  SMALLINT,
   approximate_time TEXT,
   overarching_theme TEXT,
+
+  -- Text is saved before the AI runs; AI fields are filled once this is 'done'
+  processing_status entry_processing_status NOT NULL DEFAULT 'done',
+  processing_error  TEXT,
 
   -- User actions
   is_bookmarked   BOOLEAN DEFAULT FALSE,

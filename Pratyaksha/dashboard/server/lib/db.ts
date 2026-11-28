@@ -525,6 +525,9 @@ export async function getUserProfile(firebaseUid: string) {
 
 // ── Entry Queries (replaces createAirtableEntry, updateAirtableEntry, etc.) ──
 
+export type EntryRow = typeof schema.entries.$inferSelect
+export type EntryProcessingStatus = EntryRow["processingStatus"]
+
 // Entry type matching Airtable's AirtableRecord shape for backward compat with agents
 export interface EntryRecord {
   id: string
@@ -558,10 +561,11 @@ export interface EntryRecord {
     "Sequence Order"?: number
     "Approximate Time"?: string
     "Overarching Theme"?: string
+    "Processing Status"?: EntryProcessingStatus
   }
 }
 
-function dbEntryToRecord(row: typeof schema.entries.$inferSelect): EntryRecord {
+export function dbEntryToRecord(row: EntryRow): EntryRecord {
   return {
     id: row.id,
     fields: {
@@ -592,6 +596,7 @@ function dbEntryToRecord(row: typeof schema.entries.$inferSelect): EntryRecord {
       "Sequence Order": row.sequenceOrder || undefined,
       "Approximate Time": row.approximateTime || undefined,
       "Overarching Theme": row.overarchingTheme || undefined,
+      "Processing Status": row.processingStatus,
     },
   }
 }
@@ -637,6 +642,7 @@ export async function createEntry(fields: {
   sequenceOrder?: number
   approximateTime?: string
   overarchingTheme?: string
+  processingStatus?: EntryProcessingStatus
 }): Promise<EntryRecord> {
   // Resolve firebase_uid to user UUID
   let pgUserId = await resolveUserId(fields.userId)
@@ -679,6 +685,7 @@ export async function createEntry(fields: {
       sequenceOrder: fields.sequenceOrder as any,
       approximateTime: fields.approximateTime || null,
       overarchingTheme: fields.overarchingTheme || null,
+      processingStatus: fields.processingStatus ?? "done",
     })
     .returning()
 
@@ -709,6 +716,8 @@ export async function updateEntry(entryId: string, fields: Partial<{
   isDecomposed: boolean
   decompositionCount: number
   overarchingTheme: string
+  processingStatus: EntryProcessingStatus
+  processingError: string | null
 }>): Promise<EntryRecord> {
   const updates: any = {}
   if (fields.text !== undefined) updates.text = fields.text
@@ -734,6 +743,8 @@ export async function updateEntry(entryId: string, fields: Partial<{
   if (fields.isDecomposed !== undefined) updates.isDecomposed = fields.isDecomposed
   if (fields.decompositionCount !== undefined) updates.decompositionCount = fields.decompositionCount
   if (fields.overarchingTheme !== undefined) updates.overarchingTheme = fields.overarchingTheme
+  if (fields.processingStatus !== undefined) updates.processingStatus = fields.processingStatus
+  if (fields.processingError !== undefined) updates.processingError = fields.processingError
 
   const [row] = await db
     .update(schema.entries)
@@ -742,6 +753,19 @@ export async function updateEntry(entryId: string, fields: Partial<{
     .returning()
 
   return dbEntryToRecord(row)
+}
+
+/** One entry, only if it belongs to the user with this Firebase UID. */
+export async function findEntryForUser(firebaseUid: string, entryId: string): Promise<EntryRow | null> {
+  const userId = await resolveUserId(firebaseUid)
+  if (!userId) return null
+
+  const [row] = await db
+    .select()
+    .from(schema.entries)
+    .where(and(eq(schema.entries.id, entryId), eq(schema.entries.userId, userId)))
+    .limit(1)
+  return row ?? null
 }
 
 export async function fetchEntriesByDateRange(startDate: string, endDate: string): Promise<EntryRecord[]> {

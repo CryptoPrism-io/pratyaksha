@@ -46,7 +46,7 @@ router.get("/", async (req: Request, res: Response) => {
         Text: entry.text,
         Date: entry.date,
         Timestamp: entry.timestamp?.toISOString() || entry.date,
-        Name: entry.name || "",
+        Name: entry.name || (entry.processingStatus === "done" ? "" : "Waiting for analysis"),
         Type: entry.type || "Reflection",
         Snapshot: entry.snapshot || "",
         "Inferred Mode": entry.inferredMode || "Reflective",
@@ -71,6 +71,7 @@ router.get("/", async (req: Request, res: Response) => {
         "Sequence Order": entry.sequenceOrder || undefined,
         "Approximate Time": entry.approximateTime || undefined,
         "Overarching Theme": entry.overarchingTheme || undefined,
+        "Processing Status": entry.processingStatus,
       },
     }))
 

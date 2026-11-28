@@ -103,6 +103,10 @@ export const notificationFrequencyEnum = pgEnum("notification_frequency", [
   "hourly", "3x_daily", "2x_daily", "1x_daily",
 ])
 
+export const entryProcessingStatusEnum = pgEnum("entry_processing_status", [
+  "pending", "failed", "done",
+])
+
 // =============================================================================
 // TABLE 1: users
 // =============================================================================
@@ -219,6 +223,10 @@ export const entries = pgTable("entries", {
   sequenceOrder: smallint("sequence_order"),
   approximateTime: text("approximate_time"),
   overarchingTheme: text("overarching_theme"),
+
+  // The text is saved before the AI runs; the AI fields above are filled once this is "done"
+  processingStatus: entryProcessingStatusEnum("processing_status").notNull().default("done"),
+  processingError: text("processing_error"),
 
   // User actions
   isBookmarked: boolean("is_bookmarked").default(false),
