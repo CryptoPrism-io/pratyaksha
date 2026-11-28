@@ -718,6 +718,8 @@ export async function updateEntry(entryId: string, fields: Partial<{
   overarchingTheme: string
   processingStatus: EntryProcessingStatus
   processingError: string | null
+  /** Invalidates any analysis still running, so its late result cannot overwrite this write. */
+  supersedeAnalysis: true
 }>): Promise<EntryRecord> {
   const updates: any = {}
   if (fields.text !== undefined) updates.text = fields.text
@@ -745,6 +747,7 @@ export async function updateEntry(entryId: string, fields: Partial<{
   if (fields.overarchingTheme !== undefined) updates.overarchingTheme = fields.overarchingTheme
   if (fields.processingStatus !== undefined) updates.processingStatus = fields.processingStatus
   if (fields.processingError !== undefined) updates.processingError = fields.processingError
+  if (fields.supersedeAnalysis) updates.processingAttempts = sql`${schema.entries.processingAttempts} + 1`
 
   const [row] = await db
     .update(schema.entries)
@@ -766,6 +769,165 @@ export async function findEntryForUser(firebaseUid: string, entryId: string): Pr
     .where(and(eq(schema.entries.id, entryId), eq(schema.entries.userId, userId)))
     .limit(1)
   return row ?? null
+}
+
+// ── Entry analysis lifecycle ────────────────────────────────────────────────
+// A row's processing_attempts names the run allowed to record its analysis.
+// Every claim bumps it in one conditional UPDATE, so two runs never both win,
+// and a result is written only while its attempt number is still current.
+
+/** Inserts the words as a pending entry claimed by attempt 1, or finds the row an earlier send of the same Save created. */
+export async function insertPendingEntry(fields: {
+  userId: string // firebase_uid
+  clientEntryId?: string
+  text: string
+  type?: string
+  format?: string
+  date: string
+  entryLengthWords: number
+}): Promise<{ row: EntryRow; created: boolean }> {
+  let pgUserId = await resolveUserId(fields.userId)
+  if (!pgUserId) pgUserId = (await upsertUser({ firebaseUid: fields.userId })).id
+
+  const [inserted] = await db
+    .insert(schema.entries)
+    .values({
+      userId: pgUserId,
+      clientEntryId: fields.clientEntryId ?? null,
+      text: fields.text,
+      date: fields.date,
+      timestamp: new Date(),
+      type: safeEnum(fields.type, ENTRY_TYPES) as any,
+      format: safeEnum(fields.format, ENTRY_FORMATS) as any,
+      entryLengthWords: fields.entryLengthWords,
+      metaFlag: "Web App",
+      isSummary: false,
+      processingStatus: "pending",
+      processingAttempts: 1,
+    })
+    .onConflictDoNothing({ target: [schema.entries.userId, schema.entries.clientEntryId] })
+    .returning()
+  if (inserted) return { row: inserted, created: true }
+
+  const [existing] = await db
+    .select()
+    .from(schema.entries)
+    .where(and(eq(schema.entries.userId, pgUserId), eq(schema.entries.clientEntryId, fields.clientEntryId!)))
+    .limit(1)
+  if (!existing) throw new Error("Entry insert conflicted but no existing row was found")
+  return { row: existing, created: false }
+}
+
+export async function getEntryRow(entryId: string): Promise<EntryRow | null> {
+  const [row] = await db.select().from(schema.entries).where(eq(schema.entries.id, entryId)).limit(1)
+  return row ?? null
+}
+
+function staleBefore(staleMs: number) {
+  return sql`coalesce(${schema.entries.updatedAt}, '-infinity'::timestamptz) < now() - ${staleMs} * interval '1 millisecond'`
+}
+
+/**
+ * Atomically takes over an entry's analysis. A person's retry may take a failed
+ * row at once; the sweep (maxAttempts set) waits out the stale window for
+ * failed rows too. A pending row is taken only once its run looks dead.
+ */
+export async function claimEntryAnalysis(
+  entryId: string,
+  rule: { staleMs: number; maxAttempts?: number }
+): Promise<EntryRow | null> {
+  const failedClaimable =
+    rule.maxAttempts === undefined
+      ? eq(schema.entries.processingStatus, "failed")
+      : and(eq(schema.entries.processingStatus, "failed"), staleBefore(rule.staleMs))
+  const [row] = await db
+    .update(schema.entries)
+    .set({
+      processingStatus: "pending",
+      processingError: null,
+      processingAttempts: sql`${schema.entries.processingAttempts} + 1`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(schema.entries.id, entryId),
+        or(failedClaimable, and(eq(schema.entries.processingStatus, "pending"), staleBefore(rule.staleMs))),
+        rule.maxAttempts === undefined ? undefined : sql`${schema.entries.processingAttempts} < ${rule.maxAttempts}`
+      )
+    )
+    .returning()
+  return row ?? null
+}
+
+type AnalysisColumns = Partial<Pick<EntryRow,
+  "name" | "snapshot" | "loops" | "summaryAi" | "actionableInsightsAi" | "nextAction" | "themeTags" |
+  "isDecomposed" | "decompositionCount" | "overarchingTheme">> & {
+  type?: string
+  format?: string
+  inferredMode?: string
+  inferredEnergy?: string
+  energyShape?: string
+  sentiment?: string
+  contradiction?: string
+}
+
+/** Records a run's result if that run still holds the claim; null when a newer claim or an edit superseded it. */
+export async function finishEntryAnalysis(
+  entryId: string,
+  attempt: number,
+  result: { status: "done"; fields: AnalysisColumns } | { status: "failed"; error: string }
+): Promise<EntryRow | null> {
+  const updates: any =
+    result.status === "failed"
+      ? { processingStatus: "failed", processingError: result.error.slice(0, 2000) }
+      : {
+          ...result.fields,
+          type: safeEnum(result.fields.type, ENTRY_TYPES),
+          format: safeEnum(result.fields.format, ENTRY_FORMATS),
+          inferredMode: safeEnum(result.fields.inferredMode, INFERRED_MODES),
+          inferredEnergy: safeEnum(result.fields.inferredEnergy, ENERGY_LEVELS),
+          energyShape: safeEnum(result.fields.energyShape, ENERGY_SHAPES),
+          sentiment: safeEnum(result.fields.sentiment, SENTIMENTS),
+          contradiction: safeEnum(result.fields.contradiction, CONTRADICTIONS),
+          processingStatus: "done",
+          processingError: null,
+        }
+  const [row] = await db
+    .update(schema.entries)
+    .set(updates)
+    .where(
+      and(
+        eq(schema.entries.id, entryId),
+        eq(schema.entries.processingAttempts, attempt),
+        eq(schema.entries.processingStatus, "pending")
+      )
+    )
+    .returning()
+  return row ?? null
+}
+
+/** A few unfinished entries whose last run is older than the stale window and still under the attempt cap, oldest first. */
+export async function findAbandonedEntries(rule: { staleMs: number; maxAttempts: number; limit: number }) {
+  return db
+    .select({
+      id: schema.entries.id,
+      firebaseUid: schema.users.firebaseUid,
+      type: schema.entries.type,
+      format: schema.entries.format,
+      date: schema.entries.date,
+    })
+    .from(schema.entries)
+    .innerJoin(schema.users, eq(schema.entries.userId, schema.users.id))
+    .where(
+      and(
+        or(eq(schema.entries.processingStatus, "pending"), eq(schema.entries.processingStatus, "failed")),
+        sql`${schema.entries.processingAttempts} < ${rule.maxAttempts}`,
+        staleBefore(rule.staleMs),
+        or(eq(schema.entries.isDeleted, false), isNull(schema.entries.isDeleted))
+      )
+    )
+    .orderBy(asc(schema.entries.updatedAt))
+    .limit(rule.limit)
 }
 
 export async function fetchEntriesByDateRange(startDate: string, endDate: string): Promise<EntryRecord[]> {

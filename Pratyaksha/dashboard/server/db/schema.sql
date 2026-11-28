@@ -198,6 +198,8 @@ CREATE TABLE entries (
   -- Text is saved before the AI runs; AI fields are filled once this is 'done'
   processing_status entry_processing_status NOT NULL DEFAULT 'done',
   processing_error  TEXT,
+  processing_attempts SMALLINT NOT NULL DEFAULT 0, -- bumped by each claim; only the current claim may record a result
+  client_entry_id TEXT,                  -- chosen by the device on Save; makes resends idempotent
 
   -- User actions
   is_bookmarked   BOOLEAN DEFAULT FALSE,
@@ -218,6 +220,7 @@ CREATE INDEX idx_entries_mode ON entries (inferred_mode);
 CREATE INDEX idx_entries_contradiction ON entries (contradiction);
 CREATE INDEX idx_entries_parent ON entries (parent_entry_id) WHERE parent_entry_id IS NOT NULL;
 CREATE INDEX idx_entries_airtable_id ON entries (airtable_id) WHERE airtable_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_entries_user_client_entry ON entries (user_id, client_entry_id);
 
 -- Full-text search on entry text
 CREATE INDEX idx_entries_text_search ON entries USING gin (to_tsvector('english', text));

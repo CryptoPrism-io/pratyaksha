@@ -227,6 +227,10 @@ export const entries = pgTable("entries", {
   // The text is saved before the AI runs; the AI fields above are filled once this is "done"
   processingStatus: entryProcessingStatusEnum("processing_status").notNull().default("done"),
   processingError: text("processing_error"),
+  // Bumped by every claim on the analysis; a run may only record its result while its number is current
+  processingAttempts: smallint("processing_attempts").notNull().default(0),
+  // Chosen by the device when the person presses Save, so a resend finds the row instead of adding one
+  clientEntryId: text("client_entry_id"),
 
   // User actions
   isBookmarked: boolean("is_bookmarked").default(false),
@@ -241,6 +245,7 @@ export const entries = pgTable("entries", {
   index("idx_entries_type").on(table.type),
   index("idx_entries_sentiment").on(table.sentiment),
   index("idx_entries_mode").on(table.inferredMode),
+  uniqueIndex("idx_entries_user_client_entry").on(table.userId, table.clientEntryId),
 ])
 
 // =============================================================================

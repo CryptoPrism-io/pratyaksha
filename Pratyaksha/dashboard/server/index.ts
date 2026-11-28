@@ -3,7 +3,7 @@ import "dotenv/config"
 import express from "express"
 import cors from "cors"
 import path from "path"
-import { processEntry, reprocessEntry, updateEntry, deleteEntry, toggleBookmark } from "./routes/entry"
+import { processEntry, reprocessEntry, updateEntry, deleteEntry, toggleBookmark, startEntrySweep } from "./routes/entry"
 import { getWeeklySummary } from "./routes/weeklySummary"
 import { getDailySummary } from "./routes/dailySummary"
 import { getMonthlySummary } from "./routes/monthlySummary"
@@ -148,6 +148,7 @@ app.listen(PORT, () => {
   console.log(`[Server] Pratyaksha API running on port ${PORT}`)
   console.log(`[Server] Health check: http://localhost:${PORT}/health`)
   console.log(`[Server] Process entry: POST http://localhost:${PORT}/api/process-entry`)
+  startEntrySweep()
 })
 
 export default app
