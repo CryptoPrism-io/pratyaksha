@@ -18,7 +18,7 @@ import {
 } from "../lib/offlineDb"
 import type { PendingEntry } from "../lib/offlineDb"
 import { useAuth } from "../contexts/AuthContext"
-import { useEntriesRaw } from "./useEntries"
+import { useAllEntriesRaw } from "./useEntries"
 import { apiFetch } from "@/lib/api"
 
 const SYNC_INTERVAL = 30_000
@@ -56,18 +56,43 @@ async function postJson(path: string, body: unknown, headers: Record<string, str
   return reply
 }
 
-function postEntry(text: string, userId?: string) {
-  return postJson("/api/process-entry", { text, userId })
+/** One id per press of Save, kept with a queued entry and sent on every attempt. */
+function newClientEntryId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  return `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
+}
+
+function postEntry(text: string, userId: string, clientEntryId: string) {
+  return postJson("/api/process-entry", { text, userId, clientEntryId })
 }
 
 function reprocessOnServer(entryId: string, userId: string) {
   return postJson(`/api/entry/${encodeURIComponent(entryId)}/reprocess`, { userId }, { "X-Firebase-UID": userId })
 }
 
+/** A resend of an entry the server had already analysed returns the stored fields instead of `processing`. */
+function analysisFromFields(entry: NonNullable<ProcessEntryReply["entry"]>): EntryAnalysis {
+  const field = (name: string) => (typeof entry.fields[name] === "string" ? (entry.fields[name] as string) : undefined)
+  const tags = field("Entry Theme Tags (AI)")
+  return {
+    entryId: entry.id,
+    type: field("Type"),
+    name: field("Name"),
+    mode: field("Inferred Mode"),
+    energy: field("Inferred Energy"),
+    sentiment: field("Entry Sentiment (AI)"),
+    snapshot: field("Snapshot"),
+    summary: field("Summary (AI)"),
+    nextAction: field("Next Action"),
+    themes: tags ? tags.split(",").map((t) => t.trim()) : undefined,
+  }
+}
+
 function toSavedResult(reply: ProcessEntryReply): SavedEntryResult {
-  if (reply.pending || !reply.entry || !reply.processing) {
+  if (reply.pending || !reply.entry) {
     return { success: true, offline: false, pending: reply.pending === true }
   }
+  if (!reply.processing) return { success: true, offline: false, analysis: analysisFromFields(reply.entry) }
   const { intent, emotion, themes, insights } = reply.processing
   const analysis: EntryAnalysis = {
     entryId: reply.entry.id,
@@ -105,14 +130,32 @@ interface DeviceSyncResult {
   problem: unknown
 }
 
-// One sync at a time per tab, even with several hook instances mounted,
-// so a queued entry is never sent twice.
+/** Entries this account may send. Entries from older versions carry no owner and were queued signed in, so they go with the current account. */
+function belongsTo(entry: PendingEntry, userId: string | undefined): boolean {
+  return userId !== undefined && (entry.userId === undefined || entry.userId === userId)
+}
+
+// One sync at a time per tab, even with several hook instances mounted.
 let deviceSyncInFlight: Promise<DeviceSyncResult> | null = null
 
-async function sendDeviceQueue(fallbackUserId: string | undefined, ignoreBackoff: boolean): Promise<DeviceSyncResult> {
+/**
+ * One sync at a time across tabs: a tab that finds the lock taken skips this
+ * round. Without Web Locks two tabs may both send; the server's clientEntryId
+ * check makes that harmless.
+ */
+async function withDeviceQueueLock(work: () => Promise<DeviceSyncResult>): Promise<DeviceSyncResult> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined
+  if (!locks) return work()
+  return await locks.request("becoming-device-queue", { ifAvailable: true }, (lock) =>
+    lock ? work() : { synced: 0, problem: null }
+  )
+}
+
+async function sendDeviceQueue(userId: string, ignoreBackoff: boolean): Promise<DeviceSyncResult> {
   const now = Date.now()
   const due = (await getPendingEntries()).filter(
-    (entry) => ignoreBackoff || !entry.nextAttemptAt || Date.parse(entry.nextAttemptAt) <= now
+    (entry) =>
+      belongsTo(entry, userId) && (ignoreBackoff || !entry.nextAttemptAt || Date.parse(entry.nextAttemptAt) <= now)
   )
 
   let synced = 0
@@ -120,7 +163,7 @@ async function sendDeviceQueue(fallbackUserId: string | undefined, ignoreBackoff
   for (const entry of due) {
     try {
       await updatePendingEntry(entry.id, { status: "syncing" })
-      await postEntry(entry.text, entry.userId ?? fallbackUserId)
+      await postEntry(entry.text, userId, entry.id)
       await removePendingEntry(entry.id)
       synced++
     } catch (error) {
@@ -147,10 +190,10 @@ export interface OfflineSyncState {
 export function useOfflineSync() {
   const queryClient = useQueryClient()
   const { user, loading: authLoading } = useAuth()
-  const { data: entries } = useEntriesRaw()
+  const { data: entries } = useAllEntriesRaw()
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [isSyncing, setIsSyncing] = useState(false)
-  const [pendingEntries, setPendingEntries] = useState<PendingEntry[]>([])
+  const [deviceQueue, setDeviceQueue] = useState<PendingEntry[]>([])
   const [isRetrying, setIsRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
 
@@ -159,9 +202,12 @@ export function useOfflineSync() {
     [entries]
   )
 
+  const userId = user?.uid
+  const pendingEntries = useMemo(() => deviceQueue.filter((entry) => belongsTo(entry, userId)), [deviceQueue, userId])
+
   const refreshPendingEntries = useCallback(async () => {
     try {
-      setPendingEntries(await getPendingEntries())
+      setDeviceQueue(await getPendingEntries())
     } catch (error) {
       console.error("[OfflineSync] Failed to read the device queue:", error)
     }
@@ -169,9 +215,10 @@ export function useOfflineSync() {
 
   const syncDeviceQueue = useCallback(
     async (ignoreBackoff: boolean): Promise<DeviceSyncResult> => {
+      if (!userId) return { synced: 0, problem: null }
       if (deviceSyncInFlight) return deviceSyncInFlight
       setIsSyncing(true)
-      deviceSyncInFlight = sendDeviceQueue(user?.uid, ignoreBackoff)
+      deviceSyncInFlight = withDeviceQueueLock(() => sendDeviceQueue(userId, ignoreBackoff))
       try {
         const result = await deviceSyncInFlight
         if (result.synced > 0) {
@@ -185,7 +232,7 @@ export function useOfflineSync() {
         await refreshPendingEntries()
       }
     },
-    [user, queryClient, refreshPendingEntries]
+    [userId, queryClient, refreshPendingEntries]
   )
 
   const syncPendingEntries = useCallback(async () => {
@@ -200,10 +247,10 @@ export function useOfflineSync() {
     initOfflineDb().then(refreshPendingEntries).catch(console.error)
   }, [refreshPendingEntries])
 
-  // Retry on app open, once we know whose entries these are.
+  // Retry on app open and on sign-in, once we know whose entries these are.
   useEffect(() => {
     if (!authLoading) syncRef.current()
-  }, [authLoading])
+  }, [authLoading, userId])
 
   useEffect(() => {
     const handleOnline = () => {
@@ -230,18 +277,24 @@ export function useOfflineSync() {
     return () => clearInterval(interval)
   }, [isOnline, hasDeviceQueue])
 
-  /** Saves an entry. Any failure to reach the server keeps the words on this device. */
+  /**
+   * Saves an entry. Any failure to reach the server keeps the words on this
+   * device, under the same id, so a resend cannot store a second copy.
+   */
   const submitEntry = useCallback(
     async (text: string): Promise<SavedEntryResult> => {
+      // Without an account there is nobody to file it under, so nothing is sent or queued.
+      if (!userId) throw new Error("HTTP 401: sign in to save entries")
+      const clientEntryId = newClientEntryId()
       const keepOnDevice = async (): Promise<SavedEntryResult> => {
-        await addPendingEntry(text, user?.uid)
+        await addPendingEntry(clientEntryId, text, userId)
         await refreshPendingEntries()
         return { success: true, offline: true }
       }
 
       if (!navigator.onLine) return keepOnDevice()
       try {
-        const reply = await postEntry(text, user?.uid)
+        const reply = await postEntry(text, userId, clientEntryId)
         queryClient.invalidateQueries({ queryKey: ["entries"] })
         return toSavedResult(reply)
       } catch (error) {
@@ -249,7 +302,7 @@ export function useOfflineSync() {
         throw error
       }
     },
-    [user, queryClient, refreshPendingEntries]
+    [userId, queryClient, refreshPendingEntries]
   )
 
   /** Sends everything on the device now and asks the server to finish every waiting entry. */
@@ -264,7 +317,8 @@ export function useOfflineSync() {
         for (const id of serverWaitingIds) {
           try {
             const reply = await reprocessOnServer(id, user.uid)
-            if (reply.pending) problem ??= ANALYSIS_UNAVAILABLE
+            // pending without an error means another run is still working on it.
+            if (reply.pending && reply.error) problem ??= ANALYSIS_UNAVAILABLE
           } catch (error) {
             problem ??= describeRetryProblem(error)
           }

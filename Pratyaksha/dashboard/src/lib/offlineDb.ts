@@ -12,13 +12,14 @@ const STORE_NAME = "pending-entries"
  * "failed" means the last attempt failed; it is retried after `nextAttemptAt`.
  */
 export interface PendingEntry {
+  /** Chosen when the person pressed Save and sent as clientEntryId on every attempt, so a resend never stores a second copy. */
   id: string
   text: string
   createdAt: string
   status: "pending" | "syncing" | "failed"
   retryCount: number
   lastError?: string
-  /** Firebase UID of the writer, so a later sync files it under the right account. */
+  /** Firebase UID of the writer; only that account sends it. Absent on entries queued by older versions. */
   userId?: string
   /** ISO time before which automatic sync leaves this entry alone. */
   nextAttemptAt?: string
@@ -66,10 +67,10 @@ export function initOfflineDb(): Promise<IDBDatabase> {
 /**
  * Add a pending entry to the offline queue
  */
-export async function addPendingEntry(text: string, userId?: string): Promise<PendingEntry> {
+export async function addPendingEntry(id: string, text: string, userId: string): Promise<PendingEntry> {
   const db = await initOfflineDb()
   const entry: PendingEntry = {
-    id: `offline-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    id,
     text,
     createdAt: new Date().toISOString(),
     status: "pending",

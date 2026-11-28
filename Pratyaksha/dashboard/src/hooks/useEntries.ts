@@ -29,8 +29,16 @@ import { isDateInRange } from "../lib/dateFilters"
 import { useAuth } from "../contexts/AuthContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
 
-// Fetch all entries (filtered by logged-in user or demo persona)
-export function useEntriesRaw() {
+/** Absent processingStatus means the analysis finished; only then are mood, energy and sentiment real. */
+export function isAnalysed(entry: Entry): boolean {
+  return !entry.processingStatus
+}
+
+function onlyAnalysed(entries: Entry[]): Entry[] {
+  return entries.filter(isAnalysed)
+}
+
+function useEntriesQuery(select?: (entries: Entry[]) => Entry[]) {
   const { user, loading: authLoading } = useAuth()
   const { persona } = useDemoPersona()
   const userId = user?.uid
@@ -38,6 +46,7 @@ export function useEntriesRaw() {
   return useQuery({
     queryKey: ["entries", userId, persona],
     queryFn: () => fetchEntries(userId, persona),
+    select,
     staleTime: 1000 * 30,       // 30 seconds
     refetchInterval: 1000 * 30, // Poll every 30 seconds
     refetchOnWindowFocus: true, // Refresh when switching back to tab
@@ -47,23 +56,28 @@ export function useEntriesRaw() {
   })
 }
 
-// Entries filtered by global date filter and excluding deleted
-export function useEntries() {
-  const { data: entries, ...rest } = useEntriesRaw()
+/** Every entry the server holds, including ones whose analysis has not finished. For lists and the backlog. */
+export function useAllEntriesRaw() {
+  return useEntriesQuery()
+}
+
+/**
+ * Entries with a finished analysis (filtered by logged-in user or demo persona).
+ * Charts, stats and pattern sentences read from here, so an entry still waiting
+ * for analysis never shows up as a placeholder mood.
+ */
+export function useEntriesRaw() {
+  return useEntriesQuery(onlyAnalysed)
+}
+
+function useVisible(raw: ReturnType<typeof useEntriesQuery>) {
+  const { data: entries, ...rest } = raw
   const { dateRange } = useDateFilter()
 
   const filtered = useMemo(() => {
     if (!entries) return undefined
-    
-    // Start by filtering out deleted entries
-    let result = entries.filter((entry) => !entry.isDeleted)
-    
-    // Apply date filter if set
-    if (dateRange) {
-      result = result.filter((entry) => isDateInRange(entry.date, dateRange))
-    }
-    
-    return result
+    const visible = entries.filter((entry) => !entry.isDeleted)
+    return dateRange ? visible.filter((entry) => isDateInRange(entry.date, dateRange)) : visible
   }, [entries, dateRange])
 
   return {
@@ -72,8 +86,18 @@ export function useEntries() {
   }
 }
 
+/** Every non-deleted entry in the date filter, analysed or not: the person's words, for lists. */
+export function useEntries() {
+  return useVisible(useAllEntriesRaw())
+}
+
+/** Non-deleted, analysed entries in the date filter: the input for anything that reads mood, energy or sentiment. */
+export function useAnalysedEntries() {
+  return useVisible(useEntriesRaw())
+}
+
 export function useTimelineData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toTimelineData(entries) : [],
     ...rest,
@@ -81,7 +105,7 @@ export function useTimelineData() {
 }
 
 export function useEnrichedTimelineData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toEnrichedTimelineData(entries) : { entries: [], trend: [], dateLabels: [] },
     ...rest,
@@ -89,7 +113,7 @@ export function useEnrichedTimelineData() {
 }
 
 export function useModeDistribution() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toModeDistribution(entries) : [],
     ...rest,
@@ -97,7 +121,7 @@ export function useModeDistribution() {
 }
 
 export function useEnergyShapeData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toEnergyShapeData(entries) : [],
     ...rest,
@@ -106,7 +130,7 @@ export function useEnergyShapeData() {
 
 // Energy shape data with percentages of grand total and benchmark status
 export function useEnergyShapePercentages() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toEnergyShapePercentages(entries) : [],
     totalEntries: entries?.length || 0,
@@ -115,7 +139,7 @@ export function useEnergyShapePercentages() {
 }
 
 export function useTypeDistribution() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toTypeDistribution(entries) : [],
     ...rest,
@@ -123,7 +147,7 @@ export function useTypeDistribution() {
 }
 
 export function useCalendarData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toCalendarData(entries) : [],
     ...rest,
@@ -131,7 +155,7 @@ export function useCalendarData() {
 }
 
 export function useTagCloudData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toTagCloudData(entries) : [],
     ...rest,
@@ -139,7 +163,7 @@ export function useTagCloudData() {
 }
 
 export function useContradictionData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toContradictionData(entries) : [],
     ...rest,
@@ -147,7 +171,7 @@ export function useContradictionData() {
 }
 
 export function useSankeyData() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? toSankeyData(entries) : { nodes: [], links: [] },
     ...rest,
@@ -155,7 +179,7 @@ export function useSankeyData() {
 }
 
 export function useStats() {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
   return {
     data: entries ? calculateStats(entries) : null,
     ...rest,
@@ -168,7 +192,7 @@ export function useFilteredEntries(filter?: {
   mode?: string
   dateRange?: { start: string; end: string }
 }) {
-  const { data: entries, ...rest } = useEntries()
+  const { data: entries, ...rest } = useAnalysedEntries()
 
   const filtered = entries?.filter((entry) => {
     if (filter?.type && entry.type !== filter.type) return false

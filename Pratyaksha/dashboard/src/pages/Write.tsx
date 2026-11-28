@@ -10,6 +10,7 @@ import { WhatIHeardSheet } from "../components/write/WhatIHeardSheet"
 import { WriteHeader } from "../components/write/WriteHeader"
 import { WriteNotice } from "../components/write/WriteNotice"
 import { describeSaveError, streakNote, toOutcome, type SaveOutcome } from "../components/write/saveOutcome"
+import { useAuth } from "../contexts/AuthContext"
 import { useOffline } from "../contexts/OfflineContext"
 import { useKarma } from "../contexts/KarmaContext"
 import { useEntries } from "../hooks/useEntries"
@@ -42,18 +43,21 @@ function appendSpoken(text: string, spoken: string) {
 export function Write() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const draft = useWriteDraft()
+  const { user } = useAuth()
+  const draft = useWriteDraft(user?.uid)
   const { text, setText } = draft
   const [save, setSave] = useState<SaveState>({ status: "idle" })
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
+  // State lags a render behind, so two presses in one frame would both see "idle".
+  const saving = useRef(false)
   const keyboardInset = useKeyboardInset()
 
   const { isOnline, submitEntry } = useOffline()
   const { earnKarma } = useKarma()
   const { data: entries = [] } = useEntries()
   const { streak, loggedToday } = useStreak(entries)
-  const recordings = useHeldRecordings()
+  const recordings = useHeldRecordings(user?.uid)
 
   const speech = useSpeechToText({
     processIntent: true,
@@ -88,7 +92,8 @@ export function Write() {
 
   const handleSave = async () => {
     const words = text.trim()
-    if (!words || save.status === "saving") return
+    if (!words || saving.current) return
+    saving.current = true
     setSave({ status: "saving" })
     try {
       const result = await submitEntry(words)
@@ -103,6 +108,8 @@ export function Write() {
       setSave({ status: "saved", outcome, rewardLine })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
+    } finally {
+      saving.current = false
     }
   }
 

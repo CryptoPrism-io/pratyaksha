@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react"
 import { useEntriesRaw } from "../../hooks/useEntries"
 
-/** Live entries for the thumb pages, without the date filter, so each view can pick its own window. */
+/**
+ * Analysed entries for the thumb Today and Patterns pages, without the date filter, so each view can pick
+ * its own window. Entries still waiting for analysis are left out: their mood fields are placeholders.
+ */
 export function useJournal() {
   const { data, isError, refetch } = useEntriesRaw()
   const [now] = useState(() => new Date())

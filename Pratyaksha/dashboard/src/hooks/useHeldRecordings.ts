@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 /** A voice recording that could not be turned into text yet, kept on this device. */
 export interface HeldRecording {
@@ -6,6 +6,8 @@ export interface HeldRecording {
   audio: Blob
   createdAt: string
   lastError: string
+  /** Firebase UID of the account that recorded it, or "signed-out"; only that account sees it. */
+  owner: string
 }
 
 // Its own database, so the offline entry queue's schema version is never touched.
@@ -34,14 +36,16 @@ function oldestFirst(a: HeldRecording, b: HeldRecording) {
   return a.createdAt.localeCompare(b.createdAt)
 }
 
-/** Recordings whose transcription failed, stored in IndexedDB until they succeed or the person deletes them. */
-export function useHeldRecordings() {
-  const [held, setHeld] = useState<HeldRecording[]>([])
+/** The signed-in account's recordings whose transcription failed, stored in IndexedDB until they succeed or are deleted. */
+export function useHeldRecordings(userId: string | undefined) {
+  const owner = userId ?? "signed-out"
+  const [all, setAll] = useState<HeldRecording[]>([])
+  const held = useMemo(() => all.filter((r) => r.owner === owner).sort(oldestFirst), [all, owner])
 
   useEffect(() => {
     run<HeldRecording[]>("readonly", (s) => s.getAll())
-      .then((all) => setHeld(all.sort(oldestFirst)))
-      .catch(() => setHeld([]))
+      .then(setAll)
+      .catch(() => setAll([]))
   }, [])
 
   const keep = useCallback(async (audio: Blob, lastError: string) => {
@@ -50,13 +54,14 @@ export function useHeldRecordings() {
       audio,
       createdAt: new Date().toISOString(),
       lastError,
+      owner,
     }
-    setHeld((prev) => [...prev, recording])
+    setAll((prev) => [...prev, recording])
     await run("readwrite", (s) => s.put(recording)).catch(() => undefined)
-  }, [])
+  }, [owner])
 
   const remove = useCallback(async (id: string) => {
-    setHeld((prev) => prev.filter((r) => r.id !== id))
+    setAll((prev) => prev.filter((r) => r.id !== id))
     await run("readwrite", (s) => s.delete(id)).catch(() => undefined)
   }, [])
 
