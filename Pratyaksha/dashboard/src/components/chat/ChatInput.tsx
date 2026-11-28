@@ -9,9 +9,11 @@ interface ChatInputProps {
   isStreaming?: boolean
   onStop?: () => void
   placeholder?: string
+  /** Phone layout: a compact row with a labelled 44px Send button, meant to sit in a fixed dock. */
+  docked?: boolean
 }
 
-export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder = "Ask about your journal patterns..." }: ChatInputProps) {
+export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder = "Ask about your journal patterns...", docked }: ChatInputProps) {
   const [input, setInput] = useState("")
   const [isFocused, setIsFocused] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -40,6 +42,51 @@ export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder 
       e.preventDefault()
       handleSubmit()
     }
+  }
+
+  if (docked) {
+    return (
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          aria-label="Message"
+          disabled={busy}
+          rows={1}
+          enterKeyHint="send"
+          className={cn(
+            "flex-1 resize-none rounded-xl border bg-card px-3 py-2.5 text-base leading-6",
+            "placeholder:text-muted-foreground focus:outline-none focus:border-violet-400",
+            "disabled:opacity-50 min-h-[44px] max-h-[120px]"
+          )}
+        />
+        {isStreaming && onStop ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="flex-shrink-0 h-11 min-w-[72px] px-4 rounded-xl bg-violet-600 text-white text-sm font-medium"
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!input.trim() || isLoading}
+            className={cn(
+              "flex-shrink-0 h-11 min-w-[72px] px-4 rounded-xl text-sm font-medium",
+              input.trim() && !isLoading ? "bg-violet-600 text-white" : "bg-muted text-muted-foreground",
+              "disabled:cursor-not-allowed"
+            )}
+          >
+            Send
+          </button>
+        )}
+      </div>
+    )
   }
 
   return (

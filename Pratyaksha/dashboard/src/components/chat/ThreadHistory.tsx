@@ -11,6 +11,8 @@ interface ThreadHistoryProps {
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onNew: () => void
+  /** Phone layout: 44px tall trigger with the label always visible. */
+  large?: boolean
 }
 
 function relativeTime(ts: number): string {
@@ -31,6 +33,7 @@ export function ThreadHistory({
   onSelect,
   onDelete,
   onNew,
+  large,
 }: ThreadHistoryProps) {
   const [open, setOpen] = useState(false)
 
@@ -40,10 +43,13 @@ export function ThreadHistory({
         <button
           type="button"
           aria-label="Conversation history"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-background/60 hover:bg-muted/60 transition-colors"
+          className={cn(
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-background/60 hover:bg-muted/60 transition-colors",
+            large && "min-h-[44px] px-3"
+          )}
         >
           <History className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium hidden sm:inline">History</span>
+          <span className={cn("text-xs font-medium", !large && "hidden sm:inline")}>History</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-1.5">

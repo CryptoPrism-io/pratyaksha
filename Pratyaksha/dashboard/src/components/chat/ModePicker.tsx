@@ -8,9 +8,11 @@ interface ModePickerProps {
   value: ChatModeId
   onChange: (id: ChatModeId) => void
   disabled?: boolean
+  /** Phone layout: 44px tall trigger. */
+  large?: boolean
 }
 
-export function ModePicker({ value, onChange, disabled }: ModePickerProps) {
+export function ModePicker({ value, onChange, disabled, large }: ModePickerProps) {
   const [open, setOpen] = useState(false)
   const active = getModeMeta(value)
   const ActiveIcon = active.icon
@@ -25,6 +27,7 @@ export function ModePicker({ value, onChange, disabled }: ModePickerProps) {
           className={cn(
             "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors",
             "bg-background/60 hover:bg-muted/60 border-border",
+            large && "min-h-[44px] px-3",
             "disabled:opacity-50 disabled:cursor-not-allowed"
           )}
         >
