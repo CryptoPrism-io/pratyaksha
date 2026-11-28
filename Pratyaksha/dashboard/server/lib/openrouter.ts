@@ -46,6 +46,13 @@ function reasoningKwargs(model: string): Record<string, unknown> {
   return /(^|\/)gpt-5/.test(model) ? { reasoning_effort: "minimal" } : {}
 }
 
+/**
+ * Skip the OpenAI provider so OpenRouter never routes to the BYOK OpenAI key
+ * (that account is out of credit and failed entries with 402). The same models
+ * are served by Azure and paid from OpenRouter credits.
+ */
+const PROVIDER_ROUTING = { provider: { ignore: ["openai"] } }
+
 /** Create a ChatOpenAI instance routed through OpenRouter */
 export function getModel(
   modelName: string = MODELS.CHEAP,
@@ -67,7 +74,7 @@ export function getModel(
       },
     },
     apiKey: OPENROUTER_API_KEY,
-    modelKwargs: reasoningKwargs(modelName),
+    modelKwargs: { ...PROVIDER_ROUTING, ...reasoningKwargs(modelName) },
   })
 }
 
@@ -103,7 +110,7 @@ export async function callOpenRouter<T>(
       },
     },
     apiKey: OPENROUTER_API_KEY!,
-    modelKwargs: { response_format: { type: "json_object" }, ...reasoningKwargs(model) },
+    modelKwargs: { response_format: { type: "json_object" }, ...PROVIDER_ROUTING, ...reasoningKwargs(model) },
   })
 
   const messages: BaseMessage[] = []
