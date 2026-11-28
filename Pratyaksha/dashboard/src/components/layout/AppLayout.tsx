@@ -1,5 +1,8 @@
 import { useLocation } from "react-router-dom"
 import { Header } from "./Header"
+import { BottomTabBar } from "./BottomTabBar"
+import { useThumbUi } from "../../lib/thumbUi"
+import { TAB_BAR_HEIGHT_PX } from "../../lib/thumbLayout"
 import { BackgroundOrbs } from "../landing/BackgroundOrbs"
 
 interface AppLayoutProps {
@@ -10,8 +13,15 @@ interface AppLayoutProps {
 // "/" = marketing home with animated scroll, has its own StepNavbar
 const standaloneRoutes = ['/', '/blog', '/research']
 
+// App-shaped routes that are not part of the signed-in app, so no tab bar
+const noTabBarRoutes = ['/login', '/signup', '/home-old']
+
+// The writing view is full screen with its own bottom dock
+const WRITE_ROUTE = '/write'
+
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
+  const thumb = useThumbUi()
 
   // Check if current route is a standalone route (uses its own layout)
   // Special handling: "/" is exact match, others can be prefix match
@@ -28,14 +38,20 @@ export function AppLayout({ children }: AppLayoutProps) {
     return <>{children}</>
   }
 
+  const showTabBar = thumb && location.pathname !== WRITE_ROUTE && !noTabBarRoutes.includes(location.pathname)
+
   // Regular app pages with main Header
   return (
     <>
       <BackgroundOrbs intensity="normal" />
       <div className="min-h-screen bg-background/80 text-foreground backdrop-blur-[1px] relative z-10">
         <Header />
-        <main>{children}</main>
+        <main style={showTabBar ? { paddingBottom: `calc(${TAB_BAR_HEIGHT_PX}px + env(safe-area-inset-bottom))` } : undefined}>
+          {children}
+        </main>
       </div>
+      {/* Outside the blurred wrapper: backdrop-filter would make it the containing block of a fixed bar */}
+      {showTabBar && <BottomTabBar />}
     </>
   )
 }

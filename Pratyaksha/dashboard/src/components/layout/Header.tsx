@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { LayoutDashboard, PlusCircle, MessageSquare, User, MoreVertical, Download, BookOpen, FlaskConical, Palette } from "lucide-react"
+import { LayoutDashboard, PlusCircle, MessageSquare, User, MoreVertical, Download, BookOpen, FlaskConical, Palette, Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
+import { useThumbUi } from "../../lib/thumbUi"
 import { MothLogo } from "../brand/MothLogo"
 import { BrandWordmark } from "../brand/BrandWordmark"
 import { cn } from "../../lib/utils"
@@ -18,6 +20,9 @@ export function Header() {
   const [showMenu, setShowMenu] = useState(false)
   const { isInstallable, isInstalled, install, setShowPrompt } = usePWAInstall()
   const { user } = useAuth()
+  const thumb = useThumbUi()
+  const { setTheme, resolvedTheme } = useTheme()
+  const isDarkTheme = resolvedTheme === "dark"
 
   const isDashboard = location.pathname === "/dashboard"
   const isLogs = location.pathname === "/logs"
@@ -54,17 +59,20 @@ export function Header() {
     setTimeout(() => window.location.reload(), 100)
   }
 
+  if (thumb && location.pathname === "/write") return null
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background">
       <div className="container flex h-12 items-center justify-between px-2 sm:px-4 md:px-8 max-w-full">
         {/* Logo - Links to landing page */}
-        <Link to="/" className="flex items-center gap-2 sm:gap-3 flex-shrink-0 group min-h-[44px]">
+        <Link to={thumb ? "/today" : "/"} aria-label={thumb ? "Becoming, go to Today" : undefined} className={cn("flex items-center gap-2 sm:gap-3 flex-shrink-0 group min-h-[44px]", thumb && "min-w-[44px]")}>
           <MothLogo size="md" animated />
           <BrandWordmark size="md" variant="default" animated className="hidden sm:inline-flex" />
         </Link>
 
         {/* Navigation */}
         <nav className="flex items-center gap-0 sm:gap-2 md:gap-4 lg:gap-6 overflow-hidden">
+          {!thumb && <>
           <Link
             to="/logs"
             className={cn(
@@ -98,15 +106,19 @@ export function Header() {
             <span className="hidden sm:inline">Chat</span>
             {isChat && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[hsl(168_70%_48%)]" />}
           </Link>
+          </>}
           <div className="ml-1 border-l pl-1 sm:ml-2 sm:pl-2 md:ml-3 md:pl-3 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
-            <span className="hidden sm:flex"><KarmaDisplay compact /></span>
-            <ThemeToggle />
+            <span className={thumb ? "flex" : "hidden sm:flex"}><KarmaDisplay compact /></span>
+            {!thumb && <ThemeToggle />}
             {user ? (
               <UserMenu compact />
             ) : (
               <Link
                 to="/login"
-                className="flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-11 sm:px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium",
+                  thumb ? "w-11 h-11" : "w-10 h-10 sm:w-auto sm:h-11 sm:px-3"
+                )}
               >
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">Sign In</span>
@@ -132,6 +144,18 @@ export function Header() {
                   />
                   {/* Menu */}
                   <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] max-w-[calc(100vw-2rem)] rounded-md border border-border bg-card shadow-lg py-1">
+                    {thumb && (
+                      <>
+                        <button
+                          onClick={() => setTheme(isDarkTheme ? "light" : "dark")}
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted transition-colors min-h-[44px]"
+                        >
+                          {isDarkTheme ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                          {isDarkTheme ? "Light mode" : "Dark mode"}
+                        </button>
+                        <div className="my-1 border-t" />
+                      </>
+                    )}
                     {/* Install App Section - Always show for testing */}
                     <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
                       Install App
