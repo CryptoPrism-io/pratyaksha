@@ -120,10 +120,10 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
       const stream = await getSharedMicrophoneStream()
       localStreamRef.current = stream
 
-      // Create MediaRecorder with webm format (supported by Groq)
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: "audio/webm;codecs=opus",
-      })
+      // Older Safari can't record webm; let it fall back to its own format
+      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
+        .find((t) => MediaRecorder.isTypeSupported(t))
+      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       mediaRecorderRef.current = mediaRecorder
 
       mediaRecorder.ondataavailable = (e) => {
@@ -137,7 +137,7 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
         // The stream will be released when the page is hidden or explicitly released
 
         // Create audio blob
-        const audioBlob = new Blob(chunksRef.current, { type: "audio/webm" })
+        const audioBlob = new Blob(chunksRef.current, { type: mediaRecorder.mimeType || "audio/webm" })
 
         // Check file size (max 25MB for free tier)
         if (audioBlob.size > 25 * 1024 * 1024) {
@@ -189,7 +189,8 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}) {
 
     try {
       const formData = new FormData()
-      formData.append("audio", audioBlob, "recording.webm")
+      const ext = audioBlob.type.includes("mp4") ? "mp4" : "webm"
+      formData.append("audio", audioBlob, `recording.${ext}`)
 
       const endpoint = processIntent ? "/api/speech/process" : "/api/speech/transcribe"
 

@@ -27,7 +27,8 @@ env:
   S3_BUCKET: pratyaksha-frontend-prod-405633560616
   CLOUDFRONT_DISTRIBUTION_ID: E1R3GEECO4ZCMK
   # Backend origin baked into the bundle (public Lightsail URL — hardcoded, not a secret).
-  VITE_API_BASE_URL: https://pratyaksha.8xy5d1tats0s8.us-east-1.cs.amazonlightsail.com
+  # Empty = same origin: CloudFront routes /api/* to the backend on cp-consolidated.
+  VITE_API_BASE_URL: ""
 
 concurrency:
   group: deploy-pratyaksha-frontend
