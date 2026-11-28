@@ -1,6 +1,7 @@
 // Airtable API Client for Pratyaksha Dashboard
 
 import { apiFetch } from "@/lib/api"
+import type { EntryProcessingStatus } from "@/lib/entryResult"
 
 const API_KEY = import.meta.env.VITE_AIRTABLE_API_KEY
 const BASE_ID = import.meta.env.VITE_AIRTABLE_BASE_ID || "appMzFpUZLuZs9VGc"
@@ -47,6 +48,7 @@ export interface EntryFields {
   "Sequence Order"?: number
   "Approximate Time"?: string
   "Overarching Theme"?: string
+  "Processing Status"?: string
 }
 
 // Entry format types
@@ -87,6 +89,12 @@ export interface Entry {
   sequenceOrder: number | null
   approximateTime: string | null
   overarchingTheme: string | null
+  /** Absent means the analysis is done. */
+  processingStatus?: EntryProcessingStatus
+}
+
+function parseProcessingStatus(value: string | undefined): EntryProcessingStatus | undefined {
+  return value === "pending" || value === "failed" ? value : undefined
 }
 
 function extractAIField(value: string | { value: string; state: string } | undefined): string {
@@ -135,6 +143,7 @@ function transformRecord(record: AirtableRecord): Entry {
     sequenceOrder: fields["Sequence Order"] || null,
     approximateTime: fields["Approximate Time"] || null,
     overarchingTheme: fields["Overarching Theme"] || null,
+    processingStatus: parseProcessingStatus(fields["Processing Status"]),
   }
 }
 
