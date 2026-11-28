@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom"
 import { Header } from "./Header"
 import { BottomTabBar } from "./BottomTabBar"
+import { DemoBanner } from "./DemoBanner"
 import { useThumbUi } from "../../lib/thumbUi"
 import { TAB_BAR_HEIGHT_PX } from "../../lib/thumbLayout"
 import { BackgroundOrbs } from "../landing/BackgroundOrbs"
@@ -18,6 +19,10 @@ const noTabBarRoutes = ['/login', '/signup', '/home-old']
 
 // The writing view is full screen with its own bottom dock
 const WRITE_ROUTE = '/write'
+
+// Thumb pages that show data: a signed-out visitor must be told it is a demo journal.
+// Chat renders its own banner.
+const demoBannerRoutes = ['/today', '/journal', '/patterns']
 
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
@@ -44,13 +49,14 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
       <BackgroundOrbs intensity="normal" />
-      <div className="min-h-screen bg-background/80 text-foreground backdrop-blur-[1px] relative z-10">
+      {/* No blur on the thumb UI: backdrop-filter makes this wrapper the containing block of every fixed dock inside it */}
+      <div className={thumb ? "min-h-screen bg-background/80 text-foreground relative z-10" : "min-h-screen bg-background/80 text-foreground backdrop-blur-[1px] relative z-10"}>
         <Header />
+        {thumb && demoBannerRoutes.includes(location.pathname) && <DemoBanner />}
         <main style={showTabBar ? { paddingBottom: `calc(${TAB_BAR_HEIGHT_PX}px + env(safe-area-inset-bottom))` } : undefined}>
           {children}
         </main>
       </div>
-      {/* Outside the blurred wrapper: backdrop-filter would make it the containing block of a fixed bar */}
       {showTabBar && <BottomTabBar />}
     </>
   )
