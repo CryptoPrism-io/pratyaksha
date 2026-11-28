@@ -1,4 +1,91 @@
-// Placeholder from the thumb-UI foundation commit. Owner: package E (patterns).
+import { useMemo } from "react"
+import { Link } from "react-router-dom"
+import { useAuth } from "../contexts/AuthContext"
+import { useDemoPersona } from "../contexts/DemoPersonaContext"
+import { ChartList } from "../components/patterns/ChartList"
+import { usePeriod } from "../components/patterns/period"
+import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
+import { useJournal } from "../components/patterns/journal"
+import { PeriodControl } from "../components/shared/PeriodControl"
+import { WeekStrip } from "../components/today/WeekStrip"
+import {
+  describePeriod,
+  entriesIn,
+  periodWindow,
+  suggestPrompts,
+  thingToNotice,
+} from "../components/today/periodSentences"
+
+function greeting(now: Date): string {
+  const h = now.getHours()
+  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
+}
+
 export function Today() {
-  return <div data-placeholder="Today" className="p-6 text-sm text-muted-foreground">Today</div>
+  const { user } = useAuth()
+  const { personaConfig } = useDemoPersona()
+  const { entries, isLoading, isError, refetch, now } = useJournal()
+  const period = usePeriod()
+
+  const inPeriod = useMemo(() => entriesIn(entries, periodWindow(period.rangeRef, now)), [entries, period.rangeRef, now])
+  const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
+
+  let body
+  if (isLoading) {
+    body = <LoadingLines />
+  } else if (isError) {
+    body = <LoadFailed onRetry={() => refetch()} />
+  } else if (inPeriod.length === 0) {
+    body = (
+      <EmptyPeriod
+        message={describePeriod(entries, period.rangeRef, now)}
+        alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+      />
+    )
+  } else {
+    const notice = thingToNotice(inPeriod)
+    body = (
+      <>
+        <p className="text-xl leading-snug">{describePeriod(entries, period.rangeRef, now)}</p>
+        {notice && (
+          <p className="rounded-lg bg-muted px-4 py-3 text-base">
+            <span className="font-medium">One thing to notice: </span>
+            {notice}
+          </p>
+        )}
+        <ChartList />
+      </>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-xl space-y-6 overflow-x-hidden px-4 pb-[calc(56px+6rem+env(safe-area-inset-bottom))] pt-4">
+      <h1 className="text-2xl font-semibold">
+        {greeting(now)}
+        {name ? `, ${name}` : ""}
+      </h1>
+      <WeekStrip entries={entries} now={now} />
+      {body}
+      {!isLoading && !isError && (
+        <section aria-labelledby="prompts-title">
+          <h2 id="prompts-title" className="mb-2 text-sm font-medium text-muted-foreground">
+            Something to write about
+          </h2>
+          <ul className="space-y-2">
+            {suggestPrompts(inPeriod.length > 0 ? inPeriod : entries).map((prompt) => (
+              <li key={prompt}>
+                <Link
+                  to={`/write?prompt=${encodeURIComponent(prompt)}`}
+                  className="flex min-h-11 items-center rounded-lg border px-4 py-2 text-base"
+                >
+                  {prompt}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <PeriodControl />
+    </div>
+  )
 }
