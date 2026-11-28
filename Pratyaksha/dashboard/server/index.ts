@@ -3,7 +3,7 @@ import "dotenv/config"
 import express from "express"
 import cors from "cors"
 import path from "path"
-import { processEntry, updateEntry, deleteEntry, toggleBookmark } from "./routes/entry"
+import { processEntry, reprocessEntry, updateEntry, deleteEntry, toggleBookmark } from "./routes/entry"
 import { getWeeklySummary } from "./routes/weeklySummary"
 import { getDailySummary } from "./routes/dailySummary"
 import { getMonthlySummary } from "./routes/monthlySummary"
@@ -44,6 +44,7 @@ app.get("/health", (_req, res) => {
 
 // API Routes
 app.post("/api/process-entry", processEntry)
+app.post("/api/entry/:id/reprocess", reprocessEntry)
 app.patch("/api/entry/:id", updateEntry)
 app.delete("/api/entry/:id", deleteEntry)
 app.patch("/api/entry/:id/bookmark", toggleBookmark)

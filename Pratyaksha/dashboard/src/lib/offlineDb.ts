@@ -7,6 +7,10 @@ const DB_NAME = "pratyaksha-offline"
 const DB_VERSION = 1
 const STORE_NAME = "pending-entries"
 
+/**
+ * An entry kept on this device because the server could not be reached.
+ * "failed" means the last attempt failed; it is retried after `nextAttemptAt`.
+ */
 export interface PendingEntry {
   id: string
   text: string
@@ -14,6 +18,10 @@ export interface PendingEntry {
   status: "pending" | "syncing" | "failed"
   retryCount: number
   lastError?: string
+  /** Firebase UID of the writer, so a later sync files it under the right account. */
+  userId?: string
+  /** ISO time before which automatic sync leaves this entry alone. */
+  nextAttemptAt?: string
 }
 
 let dbInstance: IDBDatabase | null = null
@@ -58,7 +66,7 @@ export function initOfflineDb(): Promise<IDBDatabase> {
 /**
  * Add a pending entry to the offline queue
  */
-export async function addPendingEntry(text: string): Promise<PendingEntry> {
+export async function addPendingEntry(text: string, userId?: string): Promise<PendingEntry> {
   const db = await initOfflineDb()
   const entry: PendingEntry = {
     id: `offline-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -66,6 +74,7 @@ export async function addPendingEntry(text: string): Promise<PendingEntry> {
     createdAt: new Date().toISOString(),
     status: "pending",
     retryCount: 0,
+    userId,
   }
 
   return new Promise((resolve, reject) => {

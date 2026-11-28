@@ -5,7 +5,15 @@ import { analyzeEmotion } from "../agents/emotionAgent"
 import { extractThemes } from "../agents/themeAgent"
 import { generateInsights } from "../agents/insightAgent"
 import { analyzeForDecomposition } from "../agents/decompositionAgent"
-import { createEntry as dbCreateEntry, updateEntry as dbUpdateEntry, getUserProfile, type EntryRecord } from "../lib/db"
+import {
+  createEntry as dbCreateEntry,
+  updateEntry as dbUpdateEntry,
+  getUserProfile,
+  findEntryForUser,
+  dbEntryToRecord,
+  type EntryRecord,
+  type EntryProcessingStatus,
+} from "../lib/db"
 import { embedEntry } from "../lib/embeddings"
 import {
   type UserContext,
@@ -20,6 +28,7 @@ import {
   ENTRY_TYPES,
   ENTRY_FORMATS,
   ChildEntryResult,
+  DecompositionAgentOutput,
 } from "../types"
 
 /**
@@ -138,19 +147,254 @@ async function processTextThroughPipeline(
   return { intent, emotion, themes, insights, finalType, finalFormat }
 }
 
+type EntryAnalysis = Awaited<ReturnType<typeof analyseEntryText>>
+
+/** The AI half of saving an entry: the 4 agents, then decomposition when the entry asks for it. */
+async function analyseEntryText(
+  text: string,
+  options: {
+    type?: EntryType
+    format?: EntryFormat
+    autoDecompose: boolean
+    userContext?: UserContext
+  }
+) {
+  const result = await processTextThroughPipeline(text, options.type, options.format, options.userContext)
+
+  let decomposition: DecompositionAgentOutput | undefined
+  if (
+    options.autoDecompose &&
+    (result.intent.isConsolidated || result.finalFormat === "Consolidated" || result.finalFormat === "End of Day")
+  ) {
+    console.log("[Agent 5] Analyzing for decomposition...")
+    decomposition = await analyzeForDecomposition(text)
+  }
+  const isDecomposed = !!decomposition && decomposition.shouldDecompose && decomposition.events.length > 1
+
+  return { ...result, decomposition, isDecomposed }
+}
+
+function analysisFields(analysis: EntryAnalysis) {
+  const { intent, emotion, themes, insights, finalType, finalFormat, decomposition, isDecomposed } = analysis
+  return {
+    name: intent.name,
+    type: finalType,
+    format: finalFormat,
+    snapshot: intent.snapshot,
+    inferredMode: emotion.inferredMode,
+    inferredEnergy: emotion.inferredEnergy,
+    energyShape: emotion.energyShape,
+    sentiment: emotion.sentimentAI,
+    contradiction: themes.contradiction || undefined,
+    themeTags: themes.themeTagsAI,
+    loops: themes.loops || undefined,
+    summaryAi: insights.summaryAI,
+    actionableInsightsAi: insights.actionableInsightsAI,
+    nextAction: insights.nextAction,
+    isDecomposed,
+    decompositionCount: isDecomposed ? decomposition!.eventCount : 0,
+    overarchingTheme: decomposition?.overarchingTheme || undefined,
+  }
+}
+
+function countWords(text: string): number {
+  return text.split(/\s+/).filter(word => word.length > 0).length
+}
+
+// ── Entry lifecycle: save the words, then analyse them ──────────────────────
+// Kept free of the database and the AI so the sequence can be exercised with stubs.
+
+export interface SavedEntry {
+  id: string
+  text: string
+  status: EntryProcessingStatus
+  record: EntryRecord
+}
+
+export interface EntryLifecycle<A> {
+  analyse(text: string): Promise<A>
+  markDone(id: string, analysis: A): Promise<EntryRecord>
+  markFailed(id: string, error: string): Promise<EntryRecord>
+}
+
+export type AnalysisOutcome<A> =
+  | { status: "done"; record: EntryRecord; analysis: A }
+  | { status: "failed"; record: EntryRecord; error: string }
+  | { status: "unchanged"; record: EntryRecord }
+
+/**
+ * Runs the analysis for an entry whose text is already stored. An AI failure
+ * becomes a "failed" outcome; a database failure propagates to the caller.
+ */
+export async function analyseSavedEntry<A>(
+  entry: Pick<SavedEntry, "id" | "text">,
+  lifecycle: EntryLifecycle<A>
+): Promise<AnalysisOutcome<A>> {
+  let analysis: A
+  try {
+    analysis = await lifecycle.analyse(entry.text)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`[Entry] Analysis failed for ${entry.id}; text kept for retry:`, message)
+    return { status: "failed", record: await lifecycle.markFailed(entry.id, message), error: message }
+  }
+  return { status: "done", record: await lifecycle.markDone(entry.id, analysis), analysis }
+}
+
+export async function saveThenAnalyse<A>(
+  text: string,
+  insertPending: () => Promise<EntryRecord>,
+  lifecycle: EntryLifecycle<A>
+): Promise<AnalysisOutcome<A>> {
+  const saved = await insertPending()
+  return analyseSavedEntry({ id: saved.id, text }, lifecycle)
+}
+
+/** Completes a backlog entry. A finished entry is returned as it is. */
+export async function reanalyseEntry<A>(
+  entry: SavedEntry,
+  lifecycle: EntryLifecycle<A>
+): Promise<AnalysisOutcome<A>> {
+  if (entry.status === "done") return { status: "unchanged", record: entry.record }
+  return analyseSavedEntry(entry, lifecycle)
+}
+
+function databaseLifecycle(options: Parameters<typeof analyseEntryText>[1]): EntryLifecycle<EntryAnalysis> {
+  return {
+    analyse: (text) => analyseEntryText(text, options),
+    markDone: (id, analysis) =>
+      dbUpdateEntry(id, { ...analysisFields(analysis), processingStatus: "done", processingError: null }),
+    markFailed: (id, error) => dbUpdateEntry(id, { processingStatus: "failed", processingError: error }),
+  }
+}
+
+/** Child entries are best-effort: the parent already holds every word. */
+async function createChildEntries(
+  parentId: string,
+  userId: string,
+  date: string,
+  decomposition: DecompositionAgentOutput,
+  userContext?: UserContext
+): Promise<ChildEntryResult[]> {
+  console.log(`[Decomposition] Detected ${decomposition.eventCount} events, creating child entries...`)
+  const childEntries: ChildEntryResult[] = []
+
+  for (const event of decomposition.events) {
+    try {
+      console.log(`[Child Entry ${event.sequenceOrder}] Processing: "${event.text.substring(0, 50)}..."`)
+
+      const childProcessing = await processTextThroughPipeline(
+        event.text,
+        event.suggestedType,
+        "Daily Log", // Child entries are always Daily Log format
+        userContext
+      )
+
+      const childRecord = await dbCreateEntry({
+        userId,
+        text: event.text,
+        name: childProcessing.intent.name,
+        type: childProcessing.finalType,
+        format: "Daily Log",
+        date,
+        snapshot: childProcessing.intent.snapshot,
+        inferredMode: childProcessing.emotion.inferredMode,
+        inferredEnergy: childProcessing.emotion.inferredEnergy,
+        energyShape: childProcessing.emotion.energyShape,
+        sentiment: childProcessing.emotion.sentimentAI,
+        contradiction: childProcessing.themes.contradiction || undefined,
+        themeTags: childProcessing.themes.themeTagsAI,
+        loops: childProcessing.themes.loops || undefined,
+        summaryAi: childProcessing.insights.summaryAI,
+        actionableInsightsAi: childProcessing.insights.actionableInsightsAI,
+        nextAction: childProcessing.insights.nextAction,
+        entryLengthWords: countWords(event.text),
+        metaFlag: "Decomposed Entry",
+        isSummary: false,
+        parentEntryId: parentId,
+        sequenceOrder: event.sequenceOrder,
+        approximateTime: event.approximateTime || undefined,
+      })
+
+      embedEntry(childRecord.id, userId, event.text).catch(() => {})
+
+      childEntries.push({
+        id: childRecord.id,
+        parentId,
+        sequenceOrder: event.sequenceOrder,
+        fields: childRecord.fields as unknown as Record<string, unknown>,
+      })
+
+      console.log(`[Child Entry ${event.sequenceOrder}] Created: ${childRecord.id}`)
+    } catch (childError) {
+      console.error(`[Child Entry ${event.sequenceOrder}] Failed:`, childError)
+    }
+  }
+
+  return childEntries
+}
+
+type ProcessEntryReply = ProcessEntryResponse & { pending?: boolean }
+
+/** Turns an outcome into the process-entry response shape, creating child entries for a fresh analysis. */
+async function replyForOutcome(
+  outcome: AnalysisOutcome<EntryAnalysis>,
+  userId: string,
+  date: string,
+  userContext?: UserContext
+): Promise<ProcessEntryReply> {
+  const entry = {
+    id: outcome.record.id,
+    fields: outcome.record.fields as unknown as Record<string, unknown>,
+  }
+
+  if (outcome.status === "failed") return { success: true, pending: true, entry, error: outcome.error }
+  if (outcome.status === "unchanged") return { success: true, entry }
+
+  const { intent, emotion, themes, insights, decomposition, isDecomposed } = outcome.analysis
+  embedEntry(entry.id, userId, outcome.record.fields.Text ?? "").catch(() => {})
+
+  const childEntries =
+    isDecomposed && decomposition
+      ? await createChildEntries(entry.id, userId, date, decomposition, userContext)
+      : []
+
+  const processing: ProcessingResult = {
+    intent,
+    emotion,
+    themes,
+    insights,
+    tokensUsed: 0,
+    decomposition,
+  }
+
+  return {
+    success: true,
+    entry,
+    processing,
+    childEntries: childEntries.length > 0 ? childEntries : undefined,
+    decomposed: isDecomposed,
+  }
+}
+
+/**
+ * Save an entry, then analyse it
+ * POST /api/process-entry
+ * The text is stored before any AI runs. If the analysis fails the entry stays
+ * in the backlog (processing_status "failed") and the reply carries pending: true.
+ */
 export async function processEntry(
   req: Request<object, object, ProcessEntryRequest & { userId?: string }>,
-  res: Response<ProcessEntryResponse>
+  res: Response<ProcessEntryReply>
 ) {
   const {
     text,
     type: userProvidedType,
     format: userProvidedFormat,
     autoDecompose = true,
-    userId,
     date: userProvidedDate,
-    timestamp: userProvidedTimestamp
   } = req.body
+  const userId = req.body.userId || ""
 
   if (!text || typeof text !== "string" || text.trim().length === 0) {
     return res.status(400).json({
@@ -160,170 +404,85 @@ export async function processEntry(
   }
 
   const trimmedText = text.trim()
-  let totalTokens = 0
+  const dateStr = userProvidedDate || new Date().toISOString().split("T")[0]
 
   try {
-    // Build user context for personalized pipeline (graceful fallback if unavailable)
     const userContext = await buildUserContextFromProfile(userId)
     if (userContext) {
       console.log("[Entry] User context loaded — pipeline will be personalized")
     }
 
-    console.log("[Entry] Starting processing pipeline...")
+    const outcome = await saveThenAnalyse(
+      trimmedText,
+      () =>
+        dbCreateEntry({
+          userId,
+          text: trimmedText,
+          type: userProvidedType,
+          format: userProvidedFormat,
+          date: dateStr,
+          entryLengthWords: countWords(trimmedText),
+          metaFlag: "Web App",
+          isSummary: false,
+          processingStatus: "pending",
+        }),
+      databaseLifecycle({
+        type: userProvidedType,
+        format: userProvidedFormat,
+        autoDecompose,
+        userContext,
+      })
+    )
 
-    // Process the main entry through the pipeline
-    const { intent, emotion, themes, insights, finalType, finalFormat } =
-      await processTextThroughPipeline(trimmedText, userProvidedType, userProvidedFormat, userContext)
-
-    // Use provided date/timestamp or default to now
-    const now = new Date()
-    const dateStr = userProvidedDate || now.toISOString().split("T")[0]
-    const timestampStr = userProvidedTimestamp || now.toISOString()
-
-    // Calculate word count
-    const wordCount = trimmedText.split(/\s+/).filter(word => word.length > 0).length
-
-    // Check if decomposition is needed and enabled
-    let decomposition = undefined
-    const childEntries: ChildEntryResult[] = []
-    let isDecomposed = false
-
-    if (autoDecompose && (intent.isConsolidated || finalFormat === "Consolidated" || finalFormat === "End of Day")) {
-      console.log("[Agent 5] Analyzing for decomposition...")
-      decomposition = await analyzeForDecomposition(trimmedText)
-
-      if (decomposition.shouldDecompose && decomposition.events.length > 1) {
-        console.log(`[Decomposition] Detected ${decomposition.eventCount} events, creating child entries...`)
-        isDecomposed = true
-      }
-    }
-
-    // Build entry fields for PostgreSQL
-    console.log("[Entry] Pushing parent entry to PostgreSQL...")
-    const parentRecord = await dbCreateEntry({
-      userId: userId || "",
-      text: trimmedText,
-      name: intent.name,
-      type: finalType,
-      format: finalFormat,
-      date: dateStr,
-      snapshot: intent.snapshot,
-      inferredMode: emotion.inferredMode,
-      inferredEnergy: emotion.inferredEnergy,
-      energyShape: emotion.energyShape,
-      sentiment: emotion.sentimentAI,
-      contradiction: themes.contradiction || undefined,
-      themeTags: themes.themeTagsAI,
-      loops: themes.loops || undefined,
-      summaryAi: insights.summaryAI,
-      actionableInsightsAi: insights.actionableInsightsAI,
-      nextAction: insights.nextAction,
-      entryLengthWords: wordCount,
-      metaFlag: "Web App",
-      isSummary: false,
-      isDecomposed,
-      decompositionCount: isDecomposed ? decomposition!.eventCount : 0,
-      overarchingTheme: decomposition?.overarchingTheme || undefined,
-    })
-
-    // Generate embedding for RAG (non-blocking)
-    embedEntry(parentRecord.id, userId || "", trimmedText).catch(() => {})
-
-    // If decomposition is needed, process and create child entries
-    if (isDecomposed && decomposition) {
-      console.log("[Entry] Processing child entries...")
-
-      for (const event of decomposition.events) {
-        try {
-          console.log(`[Child Entry ${event.sequenceOrder}] Processing: "${event.text.substring(0, 50)}..."`)
-
-          // Process each child event through the full pipeline (with same user context)
-          const childProcessing = await processTextThroughPipeline(
-            event.text,
-            event.suggestedType,
-            "Daily Log", // Child entries are always Daily Log format
-            userContext
-          )
-
-          const childWordCount = event.text.split(/\s+/).filter(word => word.length > 0).length
-
-          const childRecord = await dbCreateEntry({
-            userId: userId || "",
-            text: event.text,
-            name: childProcessing.intent.name,
-            type: childProcessing.finalType,
-            format: "Daily Log",
-            date: dateStr,
-            snapshot: childProcessing.intent.snapshot,
-            inferredMode: childProcessing.emotion.inferredMode,
-            inferredEnergy: childProcessing.emotion.inferredEnergy,
-            energyShape: childProcessing.emotion.energyShape,
-            sentiment: childProcessing.emotion.sentimentAI,
-            contradiction: childProcessing.themes.contradiction || undefined,
-            themeTags: childProcessing.themes.themeTagsAI,
-            loops: childProcessing.themes.loops || undefined,
-            summaryAi: childProcessing.insights.summaryAI,
-            actionableInsightsAi: childProcessing.insights.actionableInsightsAI,
-            nextAction: childProcessing.insights.nextAction,
-            entryLengthWords: childWordCount,
-            metaFlag: "Decomposed Entry",
-            isSummary: false,
-            parentEntryId: parentRecord.id,
-            sequenceOrder: event.sequenceOrder,
-            approximateTime: event.approximateTime || undefined,
-          })
-
-          // Generate embedding for child entry (non-blocking)
-          embedEntry(childRecord.id, userId || "", event.text).catch(() => {})
-
-          childEntries.push({
-            id: childRecord.id,
-            parentId: parentRecord.id,
-            sequenceOrder: event.sequenceOrder,
-            fields: childRecord.fields as unknown as Record<string, unknown>,
-          })
-
-          console.log(`[Child Entry ${event.sequenceOrder}] Created: ${childRecord.id}`)
-        } catch (childError) {
-          console.error(`[Child Entry ${event.sequenceOrder}] Failed:`, childError)
-          // Continue processing other children even if one fails
-        }
-      }
-    }
-
-    const processingResult: ProcessingResult = {
-      intent,
-      emotion,
-      themes,
-      insights,
-      tokensUsed: totalTokens,
-      decomposition,
-    }
-
-    console.log("[Entry] Successfully processed and stored entry:", parentRecord.id)
-    if (childEntries.length > 0) {
-      console.log(`[Entry] Created ${childEntries.length} child entries`)
-    }
-
-    return res.json({
-      success: true,
-      entry: {
-        id: parentRecord.id,
-        fields: parentRecord.fields as unknown as Record<string, unknown>,
-      },
-      processing: processingResult,
-      childEntries: childEntries.length > 0 ? childEntries : undefined,
-      decomposed: isDecomposed,
-    })
+    console.log(`[Entry] Stored entry ${outcome.record.id} (${outcome.status})`)
+    return res.json(await replyForOutcome(outcome, userId, dateStr, userContext))
   } catch (error) {
-    console.error("[Entry] Processing failed:", error)
-
+    console.error("[Entry] Saving the entry failed:", error)
     const errorMessage = error instanceof Error ? error.message : "Unknown error occurred"
-
     return res.status(500).json({
       success: false,
       error: errorMessage,
     })
+  }
+}
+
+/**
+ * Finish the analysis of one of the caller's own backlog entries
+ * POST /api/entry/:id/reprocess
+ * Requires: X-Firebase-UID header (or userId in the body, as process-entry sends it)
+ */
+export async function reprocessEntry(
+  req: Request<{ id: string }, object, { userId?: string }>,
+  res: Response<ProcessEntryReply>
+) {
+  const firebaseUid = (req.headers["x-firebase-uid"] as string | undefined) || req.body?.userId
+  if (!firebaseUid) {
+    return res.status(401).json({ success: false, error: "Missing X-Firebase-UID header" })
+  }
+
+  try {
+    const row = await findEntryForUser(firebaseUid, req.params.id)
+    if (!row) {
+      return res.status(404).json({ success: false, error: "Entry not found" })
+    }
+
+    const userContext = await buildUserContextFromProfile(firebaseUid)
+    const outcome = await reanalyseEntry(
+      { id: row.id, text: row.text, status: row.processingStatus, record: dbEntryToRecord(row) },
+      databaseLifecycle({
+        type: row.type ?? undefined,
+        format: row.format ?? undefined,
+        autoDecompose: true,
+        userContext,
+      })
+    )
+
+    console.log(`[Entry] Reprocessed entry ${row.id} (${outcome.status})`)
+    return res.json(await replyForOutcome(outcome, firebaseUid, row.date, userContext))
+  } catch (error) {
+    console.error("[Entry] Reprocess failed:", error)
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred"
+    return res.status(500).json({ success: false, error: errorMessage })
   }
 }
 

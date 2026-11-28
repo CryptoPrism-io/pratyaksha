@@ -4,22 +4,10 @@
  */
 
 import { createContext, useContext } from "react"
-import type { SavedEntryResult } from "../lib/entryResult"
 import type { ReactNode } from "react"
 import { useOfflineSync } from "../hooks/useOfflineSync"
-import type { PendingEntry } from "../lib/offlineDb"
 
-interface OfflineContextValue {
-  isOnline: boolean
-  isSyncing: boolean
-  pendingCount: number
-  pendingEntries: PendingEntry[]
-  submitEntry: (text: string) => Promise<SavedEntryResult>
-  syncPendingEntries: () => Promise<void>
-  retryFailedEntries: () => Promise<void>
-  clearFailedEntry: (id: string) => Promise<void>
-  refreshPendingEntries: () => Promise<void>
-}
+type OfflineContextValue = ReturnType<typeof useOfflineSync>
 
 const OfflineContext = createContext<OfflineContextValue | null>(null)
 
