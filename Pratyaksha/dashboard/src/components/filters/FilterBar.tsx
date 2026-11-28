@@ -97,7 +97,7 @@ export function FilterBar({
   const clearFilters = () => {
     onFiltersChange({
       search: "",
-      dateRange: "thisWeek",
+      dateRange: "all",
       type: "all",
       sentiment: "all",
       mode: "all",

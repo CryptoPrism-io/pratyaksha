@@ -58,7 +58,7 @@ function App() {
           <ProfileSyncProvider>
           <DemoPersonaProvider>
           <OfflineProvider>
-            <DateFilterProvider defaultPreset="30">
+            <DateFilterProvider defaultPreset="all">
             <KarmaProvider>
             <BrowserRouter>
               <AppLayout>

@@ -562,7 +562,9 @@ export interface Stats {
 export function calculateStats(entries: Entry[]): Stats {
   const total = entries.length
   const recent = entries.filter((e) => e.isRecent).length
-  const avgWords = Math.round(
+  // An empty period must read 0, not NaN
+  const pct = (n: number) => (total === 0 ? 0 : Math.round((n / total) * 100))
+  const avgWords = total === 0 ? 0 : Math.round(
     entries.reduce((sum, e) => sum + e.entryLengthWords, 0) / total
   )
 
@@ -585,8 +587,8 @@ export function calculateStats(entries: Entry[]): Stats {
     avgWordsPerEntry: avgWords,
     mostCommonMode,
     mostCommonType,
-    positiveRatio: Math.round((positive / total) * 100),
-    negativeRatio: Math.round((negative / total) * 100),
+    positiveRatio: pct(positive),
+    negativeRatio: pct(negative),
     uniqueModes,
     sentimentBreakdown: { positive, negative, neutral },
   }
