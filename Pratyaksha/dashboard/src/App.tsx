@@ -17,6 +17,7 @@ import { PublicOnlyRoute } from "./components/auth/ProtectedRoute"
 import { FirstTimeOnboarding } from "./components/onboarding/FirstTimeOnboarding"
 import { MothCursor } from "./components/ui/MothCursor"
 import { PageFallback } from "./components/ui/PageFallback"
+import { ClassicRoute, ThumbRoute } from "./components/layout/ThumbRoutes"
 
 // Route-level code splitting: only the landing page loads in the initial bundle.
 const MarketingHome = lazy(() => import("./pages/MarketingHome"))
@@ -24,6 +25,10 @@ const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default:
 const Logs = lazy(() => import("./pages/Logs").then((m) => ({ default: m.Logs })))
 const Insights = lazy(() => import("./pages/Insights").then((m) => ({ default: m.Insights })))
 const Compare = lazy(() => import("./pages/Compare").then((m) => ({ default: m.Compare })))
+const Today = lazy(() => import("./pages/Today").then((m) => ({ default: m.Today })))
+const Journal = lazy(() => import("./pages/Journal").then((m) => ({ default: m.Journal })))
+const Write = lazy(() => import("./pages/Write").then((m) => ({ default: m.Write })))
+const Patterns = lazy(() => import("./pages/Patterns").then((m) => ({ default: m.Patterns })))
 const Chat = lazy(() => import("./pages/Chat").then((m) => ({ default: m.Chat })))
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })))
 const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })))
@@ -66,10 +71,14 @@ function App() {
                   <Routes>
                     <Route path="/" element={<Landing />} />
                     <Route path="/home-old" element={<MarketingHome />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/logs" element={<Logs />} />
-                    <Route path="/insights" element={<Insights />} />
-                    <Route path="/compare" element={<Compare />} />
+                    <Route path="/dashboard" element={<ClassicRoute><Dashboard /></ClassicRoute>} />
+                    <Route path="/logs" element={<ClassicRoute><Logs /></ClassicRoute>} />
+                    <Route path="/insights" element={<ClassicRoute><Insights /></ClassicRoute>} />
+                    <Route path="/compare" element={<ClassicRoute><Compare /></ClassicRoute>} />
+                    <Route path="/today" element={<ThumbRoute><Today /></ThumbRoute>} />
+                    <Route path="/journal" element={<ThumbRoute><Journal /></ThumbRoute>} />
+                    <Route path="/write" element={<ThumbRoute><Write /></ThumbRoute>} />
+                    <Route path="/patterns" element={<ThumbRoute><Patterns /></ThumbRoute>} />
                     <Route path="/chat" element={<Chat />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/blog" element={<Blog />} />

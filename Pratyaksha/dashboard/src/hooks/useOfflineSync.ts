@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import type { SavedEntryResult } from "../lib/entryResult"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
@@ -193,7 +194,7 @@ export function useOfflineSync() {
   /**
    * Submit entry - queues if offline, sends directly if online
    */
-  const submitEntry = useCallback(async (text: string): Promise<{ success: boolean; offline: boolean }> => {
+  const submitEntry = useCallback(async (text: string): Promise<SavedEntryResult> => {
     if (!isOnline) {
       // Queue for later
       await queueEntry(text)
