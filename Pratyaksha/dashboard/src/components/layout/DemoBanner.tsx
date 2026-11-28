@@ -61,9 +61,49 @@ export function DemoBanner({ showPersonaSelector = true, compact = false }: Demo
   // Only show in demo mode (no user)
   if (user) return null
 
+  const phoneBanner = (
+    <div className={`${personaConfig.bgGradient} border-b border-border/40 px-3 h-11 flex items-center justify-between gap-2 md:hidden`}>
+      <div className="flex items-center gap-1.5 min-w-0 text-sm">
+        <span className={PERSONA_ACCENT[persona]}>{PERSONA_ICONS[persona]}</span>
+        <span className="text-muted-foreground whitespace-nowrap">Demo journal ·</span>
+        {showPersonaSelector ? (
+          <Select value={persona} onValueChange={(value) => changePersona(value as DemoPersona)}>
+            <SelectTrigger
+              aria-label="Switch demo persona"
+              className="w-auto h-11 min-w-[44px] px-1.5 text-sm font-bold border-0 bg-transparent hover:bg-muted/50 focus:ring-0 gap-1"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {allPersonas.map((p) => (
+                <SelectItem key={p.id} value={p.id} className="text-sm">
+                  <div className="flex items-center gap-2">
+                    {PERSONA_ICONS[p.id]}
+                    <span className="font-medium">{p.name}</span>
+                    <span className="text-muted-foreground text-xs">- {p.subtitle}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <span className="font-bold">{personaConfig.name}</span>
+        )}
+      </div>
+      <button
+        onClick={() => navigate("/login")}
+        className="text-sm text-primary hover:underline font-medium h-11 min-w-[44px] px-2 flex items-center whitespace-nowrap"
+      >
+        Sign in
+      </button>
+    </div>
+  )
+
   if (compact) {
     return (
-      <div className={`${personaConfig.bgGradient} border-b border-border/40 px-3 py-2`}>
+      <>
+      {phoneBanner}
+      <div className={`${personaConfig.bgGradient} border-b border-border/40 px-3 py-2 hidden md:block`}>
         <div className="flex items-center justify-center gap-2 text-sm">
           <span className={PERSONA_ACCENT[persona]}>
             {PERSONA_ICONS[persona]}
@@ -78,11 +118,14 @@ export function DemoBanner({ showPersonaSelector = true, compact = false }: Demo
           </button>
         </div>
       </div>
+      </>
     )
   }
 
   return (
-    <div className={`${personaConfig.bgGradient} border-b border-border/40 px-4 py-1 text-center`}>
+    <>
+    {phoneBanner}
+    <div className={`${personaConfig.bgGradient} border-b border-border/40 px-4 py-1 text-center hidden md:block`}>
       <div className="flex items-center justify-center gap-2 flex-wrap min-h-[44px]">
         <span className={PERSONA_ACCENT[persona]}>
           {PERSONA_ICONS[persona]}
@@ -118,5 +161,6 @@ export function DemoBanner({ showPersonaSelector = true, compact = false }: Demo
         </button>
       </div>
     </div>
+    </>
   )
 }

@@ -6,7 +6,7 @@ interface QuickPromptsProps {
   disabled?: boolean
 }
 
-const QUICK_PROMPTS = [
+export const QUICK_PROMPTS = [
   {
     icon: TrendingUp,
     label: "Patterns",

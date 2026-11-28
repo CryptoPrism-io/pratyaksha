@@ -10,9 +10,46 @@ import { getNovaDemoData } from "./demoData/novaData"
 // Type for demo entries that don't have the decomposition fields
 type DemoEntryBase = Omit<Entry, "entryFormat" | "parentEntryId" | "isDecomposed" | "decompositionCount" | "sequenceOrder" | "approximateTime" | "overarchingTheme">
 
-// Helper to add required fields with defaults to demo entries
+const DAY_MS = 86_400_000
+/** Entries this many days old or newer count as recent. */
+const RECENT_DAYS = 30
+
+function dayNumber(isoDate: string): number {
+  return Math.floor(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) / DAY_MS)
+}
+
+function localTodayNumber(): number {
+  const now = new Date()
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY_MS)
+}
+
+function shiftIsoDay(iso: string, days: number): string {
+  const shifted = new Date(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+  return shifted + iso.slice(10)
+}
+
+// The sample rows are hard-dated; moving them so the newest lands on today keeps the demo looking live.
+function shiftToToday(entries: Entry[]): Entry[] {
+  if (entries.length === 0) return entries
+  const newest = Math.max(...entries.map((e) => dayNumber(e.date)))
+  const today = localTodayNumber()
+  const shift = today - newest
+  return entries.map((e) => {
+    const daysSinceEntry = today - (dayNumber(e.date) + shift)
+    return {
+      ...e,
+      date: shiftIsoDay(e.date, shift),
+      timestamp: shiftIsoDay(e.timestamp, shift),
+      createdTime: shiftIsoDay(e.createdTime, shift),
+      daysSinceEntry,
+      isRecent: daysSinceEntry <= RECENT_DAYS,
+    }
+  })
+}
+
+// Helper to add required fields with defaults to demo entries, then date-shift them
 function withDefaults(entries: DemoEntryBase[]): Entry[] {
-  return entries.map(entry => ({
+  return shiftToToday(entries.map(entry => ({
     ...entry,
     entryFormat: "Quick Log" as const,
     parentEntryId: null,
@@ -21,7 +58,7 @@ function withDefaults(entries: DemoEntryBase[]): Entry[] {
     sequenceOrder: null,
     approximateTime: null,
     overarchingTheme: null,
-  }))
+  })))
 }
 
 /**

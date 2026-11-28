@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState, useMemo } from "react"
+import { useThumbUi } from "../lib/thumbUi"
+import { TAB_BAR_HEIGHT_PX } from "../lib/thumbLayout"
+import { ChatDock, type ChatSuggestion } from "../components/chat/ChatDock"
+import { QUICK_PROMPTS } from "../components/chat/QuickPrompts"
 import { AlertCircle, Sparkles, Plus, RotateCcw } from "lucide-react"
 import { useChat } from "../hooks/useChat"
 import { useKarma } from "../contexts/KarmaContext"
@@ -21,6 +25,19 @@ export function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const [showFollowUp, setShowFollowUp] = useState(false)
   const [showKarmaDialog, setShowKarmaDialog] = useState(false)
+  const thumb = useThumbUi()
+  const dockRef = useRef<HTMLDivElement>(null)
+  const [dockHeight, setDockHeight] = useState(0)
+
+  useEffect(() => {
+    const el = dockRef.current
+    if (!thumb || !el) return
+    const measure = () => setDockHeight(el.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [thumb])
 
   const { canAfford, spendKarma, karma, isUnlimited } = useKarma()
   const karmaDisplay = isUnlimited ? "∞" : `${karma}`
@@ -79,6 +96,13 @@ export function Chat() {
   const costKey = activeMeta.costKey
   const messageCost = KARMA_COSTS[costKey]
 
+  const suggestions: ChatSuggestion[] =
+    messages.length > 0
+      ? []
+      : activeMeta.starters.length > 0
+        ? activeMeta.starters.map((t) => ({ label: t, message: t }))
+        : QUICK_PROMPTS.slice(0, 3).map((q) => ({ label: q.label, message: q.prompt }))
+
   const handleSend = (message: string) => {
     // Check if user can afford this persona's message cost
     if (!canAfford(costKey)) {
@@ -100,6 +124,22 @@ export function Chat() {
 
       <div className="container mx-auto max-w-4xl flex-1 flex flex-col bg-background">
       {/* Header */}
+      {thumb ? (
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-background">
+          <h1 className="text-base font-semibold text-foreground">Becoming AI</h1>
+          <div className="flex items-center gap-2">
+            <ModePicker value={mode} onChange={setMode} disabled={isLoading || isStreaming} large />
+            <ThreadHistory
+              threads={threads}
+              activeThreadId={activeThreadId}
+              onSelect={loadThread}
+              onDelete={deleteThread}
+              onNew={newChat}
+              large
+            />
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b bg-background/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <div className="relative">
@@ -152,11 +192,15 @@ export function Chat() {
           )}
         </div>
       </div>
+      )}
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div
+        className="flex-1 overflow-y-auto p-4 space-y-4"
+        style={thumb ? { paddingBottom: dockHeight + TAB_BAR_HEIGHT_PX + 16 } : undefined}
+      >
         {messages.length === 0 ? (
-          <ChatEmptyState onSelect={handleSend} disabled={isLoading} starters={activeMeta.starters} />
+          <ChatEmptyState onSelect={handleSend} disabled={isLoading} starters={activeMeta.starters} compact={thumb} />
         ) : (
           <>
             {/* Conversation start indicator */}
@@ -227,6 +271,7 @@ export function Chat() {
       </div>
 
       {/* XP cost notice — per active persona */}
+      {!thumb && (
       <div className="flex items-center justify-center gap-1.5 py-1.5 border-t bg-teal-500/5 text-xs text-teal-600 dark:text-teal-400">
         <Sparkles className="h-3 w-3" />
         <span>{isUnlimited ? (
@@ -235,14 +280,26 @@ export function Chat() {
           <><strong>{activeMeta.label}</strong> costs <strong>{messageCost} XP</strong>/message · You have <strong>{karma} XP</strong></>
         )}</span>
       </div>
+      )}
 
       {/* Input */}
-      <ChatInput
-        onSend={handleSend}
-        isLoading={isLoading}
-        isStreaming={isStreaming}
-        onStop={stop}
-      />
+      {thumb ? (
+        <ChatDock
+          ref={dockRef}
+          suggestions={suggestions}
+          onSend={handleSend}
+          isLoading={isLoading}
+          isStreaming={isStreaming}
+          onStop={stop}
+        />
+      ) : (
+        <ChatInput
+          onSend={handleSend}
+          isLoading={isLoading}
+          isStreaming={isStreaming}
+          onStop={stop}
+        />
+      )}
 
       {/* Insufficient Karma Dialog */}
       <InsufficientKarmaDialog

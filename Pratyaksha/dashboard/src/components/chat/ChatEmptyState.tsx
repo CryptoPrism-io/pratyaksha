@@ -10,9 +10,11 @@ interface ChatEmptyStateProps {
   disabled?: boolean
   /** Persona-specific opening prompts for the active mode. */
   starters?: string[]
+  /** Phone layout: a short heading and one line; suggestions live in the dock. */
+  compact?: boolean
 }
 
-export function ChatEmptyState({ onSelect, disabled, starters }: ChatEmptyStateProps) {
+export function ChatEmptyState({ onSelect, disabled, starters, compact }: ChatEmptyStateProps) {
   const { data: stats } = useStats()
 
   // Personalized greeting from local profile/streak (no AI call).
@@ -36,6 +38,19 @@ export function ChatEmptyState({ onSelect, disabled, starters }: ChatEmptyStateP
     }
     return { firstName, greeting }
   }, [])
+
+  if (compact) {
+    return (
+      <div className="px-1 pt-2">
+        <h2 className="text-xl font-semibold text-foreground">
+          {firstName ? `Hi ${firstName}, ask me anything` : "Ask me anything"}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          I read your journal to find patterns and what shifts your mood.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="h-full flex flex-col items-center justify-center py-8 px-4">
