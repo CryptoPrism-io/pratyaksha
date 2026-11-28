@@ -1,4 +1,206 @@
-// Placeholder from the thumb-UI foundation commit. Owner: package D (journal).
+import { useEffect, useMemo, useState } from "react"
+import { Link, useSearchParams } from "react-router-dom"
+import { toast } from "sonner"
+import { useDeleteEntry, useEntries, useToggleBookmark } from "../hooks/useEntries"
+import type { Entry } from "../lib/airtable"
+import { Button } from "../components/ui/button"
+import { ConfirmDialog } from "../components/ui/confirm-dialog"
+import { EditEntryModal } from "../components/entries/EditEntryModal"
+import { BacklogBanner } from "../components/backlog/BacklogBanner"
+import { JournalCard } from "../components/journal/JournalCard"
+import { EntrySheet } from "../components/journal/EntrySheet"
+import { FilterDock } from "../components/journal/FilterDock"
+import { TypeSheet } from "../components/journal/TypeSheet"
+import { groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
+
+/** Query keys charts and chat citations use to open the list already filtered. */
+function filtersFromUrl(params: URLSearchParams): JournalFilters {
+  return {
+    ...NO_FILTERS,
+    type: params.get("type") ?? "",
+    mode: params.get("mode") ?? "",
+    energy: params.get("energy") ?? "",
+    contradiction: params.get("contradiction") ?? "",
+    tag: params.get("tag") ?? "",
+  }
+}
+
+const CLEARED_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "view", "entry"]
+
+function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-16 text-center">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-1 max-w-xs text-sm text-muted-foreground">{body}</p>
+      <div className="mt-5">{children}</div>
+    </div>
+  )
+}
+
+function Placeholders() {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Loading entries">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-24 animate-pulse rounded-xl bg-muted/60" />
+      ))}
+    </div>
+  )
+}
+
 export function Journal() {
-  return <div data-placeholder="Journal" className="p-6 text-sm text-muted-foreground">Journal</div>
+  const { data: entries, isLoading, error, refetch } = useEntries()
+  const deleteEntry = useDeleteEntry()
+  const toggleBookmark = useToggleBookmark()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const [filters, setFilters] = useState<JournalFilters>(() => filtersFromUrl(searchParams))
+  const [openId, setOpenId] = useState<string | null>(() => searchParams.get("entry"))
+  const [searching, setSearching] = useState(false)
+  const [typesOpen, setTypesOpen] = useState(false)
+  const [editing, setEditing] = useState<Entry | null>(null)
+  const [deleting, setDeleting] = useState<Entry | null>(null)
+
+  useEffect(() => {
+    if (!CLEARED_PARAMS.some((k) => searchParams.has(k))) return
+    const next = new URLSearchParams(searchParams)
+    CLEARED_PARAMS.forEach((k) => next.delete(k))
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  const types = useMemo(() => [...new Set((entries ?? []).map((e) => e.type).filter(Boolean))].sort(), [entries])
+  const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
+  const groups = useMemo(() => groupByDay(visible), [visible])
+  const openEntry = entries?.find((e) => e.id === openId) ?? null
+
+  const toggleStar = async (entry: Entry) => {
+    try {
+      await toggleBookmark.mutateAsync({ recordId: entry.id, bookmarked: !entry.isBookmarked })
+      toast.success(entry.isBookmarked ? "Star removed" : "Entry starred")
+    } catch {
+      toast.error("Could not update the star. Try again.")
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    try {
+      await deleteEntry.mutateAsync(deleting.id)
+      toast.success("Entry deleted")
+      setDeleting(null)
+      setOpenId(null)
+    } catch {
+      toast.error("Could not delete the entry. Try again.")
+    }
+  }
+
+  const body = () => {
+    if (error) {
+      return (
+        <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
+          <Button className="min-h-11 px-6" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </Message>
+      )
+    }
+    if (isLoading || !entries) return <Placeholders />
+    if (entries.length === 0) {
+      return (
+        <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
+          <Button asChild className="min-h-11 px-6">
+            <Link to="/write">Write your first entry</Link>
+          </Button>
+        </Message>
+      )
+    }
+    if (visible.length === 0) {
+      return (
+        <Message title="No entries match" body="Nothing fits the filters you have on right now.">
+          <Button
+            className="min-h-11 px-6"
+            onClick={() => {
+              setFilters(NO_FILTERS)
+              setSearching(false)
+            }}
+          >
+            Clear filters
+          </Button>
+        </Message>
+      )
+    }
+    return (
+      <div className="space-y-6">
+        {groups.map((group) => (
+          <section key={group.label} aria-label={group.label}>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</h2>
+            <div className="space-y-3">
+              {group.entries.map((entry) => (
+                <JournalCard
+                  key={entry.id}
+                  entry={entry}
+                  onOpen={() => setOpenId(entry.id)}
+                  onToggleStar={() => toggleStar(entry)}
+                  onEdit={() => setEditing(entry)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto max-w-xl px-4 pt-6 pb-[calc(56px+env(safe-area-inset-bottom)+9rem)]">
+        <header className="flex items-baseline justify-between">
+          <h1 className="text-2xl font-semibold">Journal</h1>
+          {entries && (
+            <p className="text-sm text-muted-foreground">
+              {hasAnyFilter(filters) ? `${visible.length} of ${entries.length}` : entries.length}{" "}
+              {entries.length === 1 ? "entry" : "entries"}
+            </p>
+          )}
+        </header>
+        <BacklogBanner />
+        <div className="mt-4">{body()}</div>
+      </div>
+
+      <FilterDock
+        filters={filters}
+        searching={searching}
+        onSearching={setSearching}
+        onChange={setFilters}
+        onOpenTypes={() => setTypesOpen(true)}
+      />
+      <TypeSheet
+        open={typesOpen}
+        onOpenChange={setTypesOpen}
+        types={types}
+        selected={filters.type}
+        onSelect={(type) => setFilters((f) => ({ ...f, type }))}
+      />
+      <EntrySheet
+        entry={openEntry}
+        onClose={() => setOpenId(null)}
+        onToggleStar={toggleStar}
+        onEdit={(entry) => {
+          setOpenId(null)
+          setEditing(entry)
+        }}
+        onDelete={setDeleting}
+      />
+      <EditEntryModal entry={editing} onClose={() => setEditing(null)} />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete this entry?"
+        description="This removes the entry and its analysis. It cannot be undone."
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={confirmDelete}
+        isLoading={deleteEntry.isPending}
+      />
+    </div>
+  )
 }
