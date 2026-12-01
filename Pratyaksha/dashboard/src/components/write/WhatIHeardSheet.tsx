@@ -45,27 +45,31 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
 
 interface Wording {
   title: string
+  /** Where the entry is now, in a word or two above the details. */
+  where: string
   body: string | null
   onDevice: boolean
 }
 
 function wordingFor(outcome: SaveOutcome | null): Wording {
-  if (!outcome) return { title: "", body: null, onDevice: false }
+  if (!outcome) return { title: "", where: "", body: null, onDevice: false }
   switch (outcome.kind) {
     case "analysed":
-      return { title: "Saved. Here's what I heard.", body: null, onDevice: false }
+      return { title: "What I heard", where: "Saved in your journal", body: null, onDevice: false }
     case "pending":
       return {
-        title: "Saved.",
-        body: "Your entry is in your journal. The analysis will appear there shortly.",
+        title: "Analysis will follow",
+        where: "Saved in your journal",
+        body: "Your words are saved. The analysis is still running and will appear in your journal when it's ready.",
         onDevice: false,
       }
     case "on-device":
       return {
-        title: "Saved on this phone.",
+        title: "Saved on this phone",
+        where: "Not sent yet",
         body: outcome.deviceOnline
-          ? "The server couldn't be reached just now. The entry will be sent automatically when it answers."
-          : "It will be sent when the connection is back.",
+          ? "The server didn't answer just now, so your entry is kept on this phone. It will be sent automatically."
+          : "You're offline, so your entry is kept on this phone. It will be sent automatically when you're back online.",
         onDevice: true,
       }
   }
@@ -73,7 +77,7 @@ function wordingFor(outcome: SaveOutcome | null): Wording {
 
 /** Shown after every successful save: what the AI understood, or where the entry is while it waits. */
 export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }: WhatIHeardSheetProps) {
-  const { title, body, onDevice } = wordingFor(outcome)
+  const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Smartphone : Check
   return (
     <BottomSheet
@@ -99,7 +103,7 @@ export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }:
         }
       >
         <Icon className="h-4 w-4" aria-hidden />
-        {onDevice ? "Kept on this phone" : "In your journal"}
+        {where}
       </p>
       {outcome?.kind === "analysed" ? (
         <Analysed analysis={outcome.analysis} />
