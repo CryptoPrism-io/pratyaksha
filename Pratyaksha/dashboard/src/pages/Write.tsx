@@ -31,8 +31,8 @@ type SaveState =
 
 /** Chips row (44) + button row (48) + padding and gap (24). */
 const DOCK_HEIGHT_PX = 116
-/** The date / draft / Close row: a 44px Close plus breathing room. */
-const HEADER_HEIGHT_PX = 52
+/** The date / draft / Close row (44px) plus room for the close badge sonner hangs off each toast's corner. */
+const HEADER_HEIGHT_PX = 60
 
 const SIGN_IN_TO_SAVE = "Sign in to save entries to your journal."
 
