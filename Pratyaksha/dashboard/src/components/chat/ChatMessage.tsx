@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown"
 import { cn } from "../../lib/utils"
 import { User, Bot, Copy, Check, ThumbsUp, ThumbsDown, Sparkles, BookOpen, ChevronDown } from "lucide-react"
 import { toast } from "sonner"
+import { useThumbUi } from "../../lib/thumbUi"
 
 export interface MessageSource {
   id: string
@@ -40,6 +41,7 @@ function formatDate(date: string | null): string {
 
 export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageProps) {
   const isUser = message.role === "user"
+  const thumb = useThumbUi()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [localReaction, setLocalReaction] = useState<"up" | "down" | null>(null)
@@ -88,7 +90,7 @@ export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageP
           "flex-shrink-0 h-10 w-10 rounded-2xl flex items-center justify-center",
           isUser
             ? "bg-primary text-primary-foreground"
-            : "bg-violet-600"
+            : thumb ? "bg-teal-600" : "bg-violet-600"
         )}
       >
         {isUser ? (
@@ -104,12 +106,12 @@ export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageP
         <div className="flex items-center gap-2">
           <span className={cn(
             "text-sm font-semibold",
-            isUser ? "text-primary" : "text-violet-600 dark:text-violet-400"
+            isUser ? "text-primary" : thumb ? "text-teal-700 dark:text-teal-300" : "text-violet-600 dark:text-violet-400"
           )}>
             {isUser ? "You" : "Becoming AI"}
           </span>
           {!isUser && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/30 text-[10px] font-medium text-violet-600 dark:text-violet-400">
+            <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium", thumb ? "bg-teal-500/15 text-teal-700 dark:text-teal-300" : "bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400")}>
               <Sparkles className="h-2.5 w-2.5" />
               AI
             </span>
@@ -129,27 +131,27 @@ export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageP
           ) : (
             <ReactMarkdown
               components={{
-                h1: ({ children }) => <h1 className="text-lg font-bold mt-4 mb-2 text-violet-700 dark:text-violet-300">{children}</h1>,
-                h2: ({ children }) => <h2 className="text-base font-semibold mt-3 mb-2 text-violet-600 dark:text-violet-400">{children}</h2>,
+                h1: ({ children }) => <h1 className={cn("text-lg font-bold mt-4 mb-2", thumb ? "text-foreground" : "text-violet-700 dark:text-violet-300")}>{children}</h1>,
+                h2: ({ children }) => <h2 className={cn("text-base font-semibold mt-3 mb-2", thumb ? "text-foreground" : "text-violet-600 dark:text-violet-400")}>{children}</h2>,
                 h3: ({ children }) => <h3 className="text-sm font-semibold mt-2 mb-1">{children}</h3>,
                 p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                 ul: ({ children }) => <ul className="list-none space-y-1 my-2">{children}</ul>,
                 ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 my-2">{children}</ol>,
                 li: ({ children }) => (
                   <li className="flex items-start gap-2">
-                    <span className="text-violet-500 mt-1">•</span>
+                    <span className={cn("mt-1", thumb ? "text-teal-600 dark:text-teal-400" : "text-violet-500")}>•</span>
                     <span>{children}</span>
                   </li>
                 ),
-                strong: ({ children }) => <strong className="font-semibold text-violet-700 dark:text-violet-300">{children}</strong>,
+                strong: ({ children }) => <strong className={cn("font-semibold", thumb ? "text-foreground" : "text-violet-700 dark:text-violet-300")}>{children}</strong>,
                 em: ({ children }) => <em className="italic text-muted-foreground">{children}</em>,
                 code: ({ children }) => (
-                  <code className="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-xs font-mono">
+                  <code className={cn("px-1.5 py-0.5 rounded text-xs font-mono", thumb ? "bg-muted text-foreground" : "bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300")}>
                     {children}
                   </code>
                 ),
                 blockquote: ({ children }) => (
-                  <blockquote className="border-l-4 border-violet-400 pl-4 py-2 my-3 bg-violet-50 dark:bg-violet-900/20 rounded-r-lg italic">
+                  <blockquote className={cn("border-l-4 pl-4 py-2 my-3 rounded-r-lg italic", thumb ? "border-teal-500 bg-teal-500/10" : "border-violet-400 bg-violet-50 dark:bg-violet-900/20")}>
                     {children}
                   </blockquote>
                 ),
@@ -165,7 +167,7 @@ export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageP
           <div className="pt-1">
             <button
               onClick={() => setShowSources((s) => !s)}
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
+              className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors", thumb ? "min-h-[44px] hover:text-foreground" : "hover:text-violet-600 dark:hover:text-violet-400")}
             >
               <BookOpen className="h-3 w-3" />
               <span>Based on {sources.length} of your {sources.length === 1 ? "entry" : "entries"}</span>
@@ -177,9 +179,9 @@ export function ChatMessage({ message, isLatest = false, onReact }: ChatMessageP
                   <button
                     key={s.id}
                     onClick={() => navigate(`/logs?entry=${encodeURIComponent(s.id)}`)}
-                    className="w-full text-left flex items-start gap-2 rounded-lg border border-violet-200/40 dark:border-violet-800/40 bg-violet-50/50 dark:bg-violet-900/10 px-2.5 py-1.5 hover:bg-violet-100/60 dark:hover:bg-violet-900/20 transition-colors"
+                    className={cn("w-full text-left flex items-start gap-2 rounded-lg border px-2.5 py-1.5 transition-colors", thumb ? "min-h-[44px] border-border bg-muted/40 hover:bg-muted" : "border-violet-200/40 dark:border-violet-800/40 bg-violet-50/50 dark:bg-violet-900/10 hover:bg-violet-100/60 dark:hover:bg-violet-900/20")}
                   >
-                    <span className="flex-shrink-0 mt-0.5 text-[10px] font-medium text-violet-500 tabular-nums">
+                    <span className={cn("flex-shrink-0 mt-0.5 text-[10px] font-medium tabular-nums", thumb ? "text-teal-700 dark:text-teal-300" : "text-violet-500")}>
                       {formatDate(s.date)}
                     </span>
                     <span className="flex-1 min-w-0">

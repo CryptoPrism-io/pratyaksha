@@ -39,6 +39,7 @@ export function Chat() {
     return () => ro.disconnect()
   }, [thumb])
 
+  const failedRef = useRef(false)
   const { canAfford, spendKarma, karma, isUnlimited } = useKarma()
   const karmaDisplay = isUnlimited ? "∞" : `${karma}`
 
@@ -60,7 +61,8 @@ export function Chat() {
     deleteThread,
   } = useChat({
     onError: (err) => {
-      toast.error(err.message || "Failed to get response")
+      failedRef.current = true
+      if (!thumb) toast.error(err.message || "Failed to get response")
     },
   })
 
@@ -103,22 +105,32 @@ export function Chat() {
         ? activeMeta.starters.map((t) => ({ label: t, message: t }))
         : QUICK_PROMPTS.slice(0, 3).map((q) => ({ label: q.label, message: q.prompt }))
 
-  const handleSend = (message: string) => {
+  const handleSend = async (message: string) => {
     // Check if user can afford this persona's message cost
     if (!canAfford(costKey)) {
       setShowKarmaDialog(true)
       return
     }
 
-    // Deduct Karma for the active persona
-    spendKarma(costKey)
-
     setShowFollowUp(false)
-    sendMessage(message)
+    failedRef.current = false
+    await sendMessage(message)
+
+    // Charge only when the reply was delivered; a failed request costs nothing
+    if (!failedRef.current) spendKarma(costKey)
   }
 
+  const retryLast = () => {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user")
+    if (lastUser) void handleSend(lastUser.content)
+  }
+
+  const plainError = !navigator.onLine
+    ? "You're offline, so I can't reach the AI. Your karma was not used."
+    : "I couldn't get a reply just now. Your karma was not used."
+
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
+    <div className={cn("flex flex-col", !thumb && "h-[calc(100vh-4rem)]")}>
       {/* Demo Mode Banner */}
       <DemoBanner compact />
 
@@ -250,14 +262,14 @@ export function Chat() {
                   <AlertCircle className="h-5 w-5 text-red-500" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-red-700 dark:text-red-400">Something went wrong</p>
-                  <p className="text-xs text-red-600 dark:text-red-500">{error.message}</p>
+                  <p className="text-sm font-medium text-red-700 dark:text-red-400">{thumb ? "No reply" : "Something went wrong"}</p>
+                  <p className="text-xs text-red-600 dark:text-red-500">{thumb ? plainError : error.message}</p>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => sendMessage(messages[messages.length - 2]?.content || "")}
-                  className="text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
+                  onClick={retryLast}
+                  className={cn("text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30", thumb && "min-h-[44px] min-w-[44px]")}
                 >
                   <RotateCcw className="h-3.5 w-3.5 mr-1" />
                   Retry

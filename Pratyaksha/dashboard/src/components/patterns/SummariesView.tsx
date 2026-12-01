@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { Link } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import { useDailySummary } from "../../hooks/useDailySummary"
 import { useMonthlySummary } from "../../hooks/useMonthlySummary"
@@ -6,6 +7,7 @@ import { useWeeklySummary } from "../../hooks/useWeeklySummary"
 import { getMonthId } from "../../lib/monthUtils"
 import { getWeekId } from "../../lib/weekUtils"
 import { Skeleton } from "../ui/skeleton"
+import { StepNav } from "../shared/PeriodControl"
 import {
   dayKey,
   describePeriod,
@@ -19,7 +21,7 @@ import {
 } from "../today/periodSentences"
 import { usePeriod } from "./period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "./states"
-import { useJournal } from "./journal"
+import { primaryAction, useJournal } from "./journal"
 import { useTimeSwipe } from "./useTimeSwipe"
 
 const SUMMARY_PATIENCE_MS = 10_000
@@ -68,8 +70,7 @@ function useAiSummary(span: DateWindow, granularity: "day" | "week" | "month", w
   return { status: "ready", narrative, nextStep: nextStep ?? null }
 }
 
-const AI_NOTE: Record<Exclude<AiSummary["status"], "ready" | "loading">, string> = {
-  "signed-out": "Sign in to get an AI summary of your own entries.",
+const AI_NOTE: Record<Exclude<AiSummary["status"], "ready" | "loading" | "signed-out">, string> = {
   slow: "The AI summary is taking longer than usual. Try again later; your entries are safe.",
   unavailable: "There is no AI summary for this period yet.",
   failed: "The AI summary could not be loaded right now. Your entries are safe; try again later.",
@@ -115,6 +116,13 @@ export function SummariesView() {
             <Skeleton className="h-4 w-5/6" />
             <Skeleton className="h-4 w-2/3" />
           </div>
+        ) : ai.status === "signed-out" ? (
+          <div className="rounded-lg border p-4">
+            <p className="text-base">Want a written summary of each day, week and month? Sign in to get one for your own entries.</p>
+            <Link to="/login" className={`${primaryAction} mt-3`}>
+              Sign in
+            </Link>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">{AI_NOTE[ai.status]}</p>
         )}
@@ -139,6 +147,9 @@ export function SummariesView() {
           : `${RANGE_FORMAT.format(span.start)} to ${RANGE_FORMAT.format(span.end)}`}
       </p>
       {body}
+      <div className="mt-6">
+        <StepNav />
+      </div>
     </section>
   )
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback } from "react"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { loadLifeBlueprint, hasContent } from "../../lib/lifeBlueprintStorage"
 import {
   detectPatternWarnings,
@@ -39,7 +39,7 @@ interface PatternWarningBannerProps {
 
 export function PatternWarningBanner({ className }: PatternWarningBannerProps) {
   const navigate = useNavigate()
-  const { data: entries = [] } = useEntries()
+  const { data: entries = [] } = useAnalysedEntries()
   const [isExpanded, setIsExpanded] = useState(false)
   const [localDismissed, setLocalDismissed] = useState<Set<string>>(new Set())
 

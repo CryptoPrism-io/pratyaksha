@@ -1,5 +1,6 @@
 import { ArrowRight, Zap, HelpCircle, Lightbulb, BarChart3, Sparkles } from "lucide-react"
 import { cn } from "../../lib/utils"
+import { useThumbUi } from "../../lib/thumbUi"
 
 interface FollowUpSuggestionsProps {
   onSelect: (prompt: string) => void
@@ -34,6 +35,7 @@ const FOLLOW_UPS: Record<string, Array<{ icon: React.ElementType; label: string;
 }
 
 export function FollowUpSuggestions({ onSelect, disabled, context = "general", suggestions }: FollowUpSuggestionsProps) {
+  const thumb = useThumbUi()
   // Prefer AI-tailored suggestions; fall back to the static context set.
   const aiItems = (suggestions ?? []).filter((s) => s && s.trim().length > 0)
   const useAi = aiItems.length > 0
@@ -55,9 +57,9 @@ export function FollowUpSuggestions({ onSelect, disabled, context = "general", s
             disabled={disabled}
             className={cn(
               "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium",
-              "bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300",
-              "border border-violet-200 dark:border-violet-800",
-              "hover:bg-violet-100 dark:hover:bg-violet-900/40 hover:border-violet-300 dark:hover:border-violet-700",
+              thumb
+                ? "min-h-[44px] px-4 text-sm border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20"
+                : "bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 dark:hover:bg-violet-900/40 hover:border-violet-300 dark:hover:border-violet-700",
               "transition-all duration-200 hover:shadow-sm",
               "disabled:opacity-50 disabled:cursor-not-allowed",
               "group"

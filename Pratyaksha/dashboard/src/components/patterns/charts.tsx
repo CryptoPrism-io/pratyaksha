@@ -5,6 +5,8 @@ export interface ChartDef {
   id: string
   name: string
   description: string
+  /** One sentence on how to read it, shown above the chart. */
+  howToRead: string
   Chart: LazyExoticComponent<ComponentType>
 }
 
@@ -12,59 +14,31 @@ function load<M>(importer: () => Promise<M>, pick: (m: M) => ComponentType) {
   return lazy(() => importer().then((m) => ({ default: pick(m) })))
 }
 
+/**
+ * Only charts that read correctly at 390px wide. Energy, Modes, Energy and mode,
+ * Conflict flow, Themes and Vision alignment were built for desktop and stay
+ * out until they are redrawn for a phone.
+ */
 export const CHARTS: ChartDef[] = [
   {
     id: "mood",
     name: "Mood over time",
     description: "How positive or negative each entry felt",
+    howToRead: "Each dot is one entry: high when it felt positive, low when it felt negative.",
     Chart: load(() => import("../charts/EmotionalTimeline"), (m) => m.EmotionalTimeline),
-  },
-  {
-    id: "energy",
-    name: "Energy",
-    description: "Growth, stability and challenge in your energy",
-    Chart: load(() => import("../charts/EnergyRadarGroup"), (m) => m.EnergyRadarGroup),
-  },
-  {
-    id: "modes",
-    name: "Modes",
-    description: "Which states of mind you wrote from",
-    Chart: load(() => import("../charts/ModeDistribution"), (m) => m.ModeDistribution),
   },
   {
     id: "conflicts",
     name: "Conflicts",
     description: "Inner tensions that keep coming back",
+    howToRead: "Each bar counts the entries that named that tension. The longest came up most.",
     Chart: load(() => import("../charts/ContradictionTracker"), (m) => m.ContradictionTracker),
   },
   {
-    id: "themes",
-    name: "Themes",
-    description: "Topics you write about most",
-    Chart: load(() => import("../charts/ThemeCloud"), (m) => m.ThemeCloud),
-  },
-  {
     id: "rhythm",
-    name: "Daily rhythm",
-    description: "What time of day you write",
+    name: "Writing days",
+    description: "Which days of the week you write",
+    howToRead: "Each bar counts your entries on that day of the week.",
     Chart: load(() => import("../charts/DailyRhythm"), (m) => m.DailyRhythm),
-  },
-  {
-    id: "energy-mode",
-    name: "Energy and mode",
-    description: "How energy and state of mind go together",
-    Chart: load(() => import("../charts/EnergyModeResponsive"), (m) => m.EnergyModeResponsive),
-  },
-  {
-    id: "flow",
-    name: "Conflict flow",
-    description: "From entry type, through conflict, to mode",
-    Chart: load(() => import("../charts/ContradictionFlow"), (m) => m.ContradictionFlow),
-  },
-  {
-    id: "vision",
-    name: "Vision alignment",
-    description: "How your days line up with what you want",
-    Chart: load(() => import("../insights/VisionAlignmentCard"), (m) => m.VisionAlignmentCard),
   },
 ]

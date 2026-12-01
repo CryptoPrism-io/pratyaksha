@@ -1,17 +1,16 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { useDeleteEntry, useEntries, useToggleBookmark } from "../hooks/useEntries"
 import type { Entry } from "../lib/airtable"
 import { Button } from "../components/ui/button"
-import { ConfirmDialog } from "../components/ui/confirm-dialog"
-import { EditEntryModal } from "../components/entries/EditEntryModal"
 import { BacklogBanner } from "../components/backlog/BacklogBanner"
 import { JournalCard } from "../components/journal/JournalCard"
 import { EntrySheet } from "../components/journal/EntrySheet"
 import { FilterDock } from "../components/journal/FilterDock"
+import { EditEntrySheet } from "../components/journal/EditEntrySheet"
 import { TypeSheet } from "../components/journal/TypeSheet"
-import { groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
+import { formatDay, groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
 
 /** Query keys charts and chat citations use to open the list already filtered. */
 function filtersFromUrl(params: URLSearchParams): JournalFilters {
@@ -22,10 +21,11 @@ function filtersFromUrl(params: URLSearchParams): JournalFilters {
     energy: params.get("energy") ?? "",
     contradiction: params.get("contradiction") ?? "",
     tag: params.get("tag") ?? "",
+    day: /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : "",
   }
 }
 
-const CLEARED_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "view", "entry"]
+const CLEARED_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "date", "view", "entry"]
 
 function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
@@ -58,10 +58,14 @@ export function Journal() {
   const [searching, setSearching] = useState(false)
   const [typesOpen, setTypesOpen] = useState(false)
   const [editing, setEditing] = useState<Entry | null>(null)
-  const [deleting, setDeleting] = useState<Entry | null>(null)
+  const [dockHeight, setDockHeight] = useState(112)
 
   useEffect(() => {
     if (!CLEARED_PARAMS.some((k) => searchParams.has(k))) return
+    if (["type", "mode", "energy", "contradiction", "tag", "date"].some((k) => searchParams.has(k))) {
+      setFilters(filtersFromUrl(searchParams))
+    }
+    if (searchParams.has("entry")) setOpenId(searchParams.get("entry"))
     const next = new URLSearchParams(searchParams)
     CLEARED_PARAMS.forEach((k) => next.delete(k))
     setSearchParams(next, { replace: true })
@@ -70,7 +74,11 @@ export function Journal() {
   const types = useMemo(() => [...new Set((entries ?? []).map((e) => e.type).filter(Boolean))].sort(), [entries])
   const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
   const groups = useMemo(() => groupByDay(visible), [visible])
-  const openEntry = entries?.find((e) => e.id === openId) ?? null
+  // A deleted entry stays on screen until its sheet has closed, so the sheets close one history step at a time.
+  const lastOpened = useRef<Entry | null>(null)
+  const found = entries?.find((e) => e.id === openId) ?? null
+  if (found) lastOpened.current = found
+  const openEntry = openId ? (found ?? lastOpened.current) : null
 
   const toggleStar = async (entry: Entry) => {
     try {
@@ -81,17 +89,22 @@ export function Journal() {
     }
   }
 
-  const confirmDelete = async () => {
-    if (!deleting) return
+  const removeEntry = async (entry: Entry) => {
     try {
-      await deleteEntry.mutateAsync(deleting.id)
+      await deleteEntry.mutateAsync(entry.id)
       toast.success("Entry deleted")
-      setDeleting(null)
-      setOpenId(null)
+      return true
     } catch {
       toast.error("Could not delete the entry. Try again.")
+      return false
     }
   }
+  const onDockHeight = useCallback((px: number) => setDockHeight(px), [])
+  const writeLink = (
+    <Button asChild className="min-h-11 px-6">
+      <Link to="/write">Write an entry</Link>
+    </Button>
+  )
 
   const body = () => {
     if (error) {
@@ -110,6 +123,13 @@ export function Journal() {
           <Button asChild className="min-h-11 px-6">
             <Link to="/write">Write your first entry</Link>
           </Button>
+        </Message>
+      )
+    }
+    if (visible.length === 0 && filters.day) {
+      return (
+        <Message title={`Nothing written ${formatDay(filters.day) === "Today" || formatDay(filters.day) === "Yesterday" ? formatDay(filters.day).toLowerCase() : "on " + formatDay(filters.day)}`} body="You have no entries for this day.">
+          {writeLink}
         </Message>
       )
     }
@@ -152,7 +172,10 @@ export function Journal() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-xl px-4 pt-6 pb-[calc(56px+env(safe-area-inset-bottom)+9rem)]">
+      <div
+        className="mx-auto max-w-xl px-4 pt-6"
+        style={{ paddingBottom: `calc(56px + env(safe-area-inset-bottom) + ${dockHeight}px + 1rem)` }}
+      >
         <header className="flex items-baseline justify-between">
           <h1 className="text-2xl font-semibold">Journal</h1>
           {entries && (
@@ -172,6 +195,7 @@ export function Journal() {
         onSearching={setSearching}
         onChange={setFilters}
         onOpenTypes={() => setTypesOpen(true)}
+        onHeight={onDockHeight}
       />
       <TypeSheet
         open={typesOpen}
@@ -184,23 +208,11 @@ export function Journal() {
         entry={openEntry}
         onClose={() => setOpenId(null)}
         onToggleStar={toggleStar}
-        onEdit={(entry) => {
-          setOpenId(null)
-          setEditing(entry)
-        }}
-        onDelete={setDeleting}
+        onEdit={setEditing}
+        onDelete={removeEntry}
+        deleting={deleteEntry.isPending}
       />
-      <EditEntryModal entry={editing} onClose={() => setEditing(null)} />
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this entry?"
-        description="This removes the entry and its analysis. It cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={confirmDelete}
-        isLoading={deleteEntry.isPending}
-      />
+      <EditEntrySheet entry={editing} onClose={() => setEditing(null)} />
     </div>
   )
 }

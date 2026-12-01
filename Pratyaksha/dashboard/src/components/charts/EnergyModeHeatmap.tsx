@@ -1,4 +1,4 @@
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { cn } from "../../lib/utils"
 
 // All actual modes from the data
@@ -43,7 +43,7 @@ function getTextColor(count: number, maxCount: number): string {
 }
 
 export function EnergyModeHeatmap() {
-  const { data: entries, isLoading, error } = useEntries()
+  const { data: entries, isLoading, error } = useAnalysedEntries()
 
   if (isLoading) {
     return (

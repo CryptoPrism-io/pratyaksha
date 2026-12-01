@@ -1,13 +1,14 @@
 import { useMemo } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ChartList } from "../components/patterns/ChartList"
+import { CHARTS } from "../components/patterns/charts"
 import { CompareView } from "../components/patterns/CompareView"
 import { usePeriod } from "../components/patterns/period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
 import { useJournal } from "../components/patterns/journal"
 import { SummariesView } from "../components/patterns/SummariesView"
-import { PeriodControl, Segments } from "../components/shared/PeriodControl"
-import { describePeriod, entriesIn, periodWindow } from "../components/today/periodSentences"
+import { PeriodButton } from "../components/shared/PeriodControl"
+import { describePeriod, entriesIn, periodCaption, periodWindow } from "../components/today/periodSentences"
 import { DOCK_ABOVE_TAB_BAR } from "../lib/thumbLayout"
 import { cn } from "../lib/utils"
 
@@ -38,26 +39,53 @@ function OverviewView() {
       />
     )
   }
-  return <ChartList />
+  const caption = periodCaption(entries, period.rangeRef, now)
+  return (
+    <>
+      <p className="text-base">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
+      <ChartList charts={CHARTS} caption={caption} />
+    </>
+  )
 }
 
-/** Overview, Summaries and Compare: three views of one place, switched and timed from the bottom of the screen. */
+function ViewTabs({ value, onChange }: { value: View; onChange: (view: View) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Patterns view" className="flex min-w-0 flex-1">
+      {VIEWS.map((v) => (
+        <button
+          key={v.value}
+          type="button"
+          role="radio"
+          aria-checked={v.value === value}
+          onClick={() => onChange(v.value)}
+          className={cn(
+            "relative min-h-11 flex-1 px-1 text-sm font-medium",
+            v.value === value ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {v.value === value && <span aria-hidden className="absolute inset-x-2 top-0 h-0.5 rounded-full bg-primary" />}
+          {v.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Overview, Summaries and Compare: three views of one place. One docked row holds the view
+ * switch and the period button, so content keeps most of the screen.
+ */
 export function Patterns() {
   const [params, setParams] = useSearchParams()
   const view = parseView(params.get("view"))
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 overflow-x-hidden px-4 pb-[calc(56px+9rem+env(safe-area-inset-bottom))] pt-4">
+    <div className="mx-auto max-w-xl space-y-4 overflow-x-hidden px-4 pb-[calc(56px+45px+1.5rem+env(safe-area-inset-bottom))] pt-4">
       <h1 className="text-sm font-medium text-muted-foreground">Patterns</h1>
       {view === "overview" ? <OverviewView /> : view === "summaries" ? <SummariesView /> : <CompareView />}
-      <div className={cn(DOCK_ABOVE_TAB_BAR, "z-30 space-y-2 border-t bg-background/95 px-4 py-2 backdrop-blur")}>
-        <Segments
-          label="Patterns view"
-          options={VIEWS}
-          value={view}
-          onChange={(next) => setParams({ view: next }, { replace: true })}
-        />
-        <PeriodControl docked={false} variant={view === "overview" ? "range" : "step"} />
+      <div className={cn(DOCK_ABOVE_TAB_BAR, "z-30 flex items-center gap-2 border-t bg-background/95 px-2 backdrop-blur")}>
+        <ViewTabs value={view} onChange={(next) => setParams({ view: next }, { replace: true })} />
+        <PeriodButton variant={view === "overview" ? "range" : "step"} className="border-0 px-2" />
       </div>
     </div>
   )

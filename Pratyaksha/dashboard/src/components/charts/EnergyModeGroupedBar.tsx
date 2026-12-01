@@ -10,7 +10,7 @@ import {
 } from "recharts"
 import { SafeResponsiveContainer } from "../ui/safe-responsive-container"
 import { useNavigate } from "react-router-dom"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { useState } from "react"
 
 // All actual modes from the data
@@ -61,7 +61,7 @@ function CustomTooltip({ active, payload, label }: any) {
 
 export function EnergyModeGroupedBar() {
   const navigate = useNavigate()
-  const { data: entries, isLoading, error } = useEntries()
+  const { data: entries, isLoading, error } = useAnalysedEntries()
   const [activeMode, setActiveMode] = useState<string | null>(null)
 
   // Handle bar click - navigate to logs with mode filter

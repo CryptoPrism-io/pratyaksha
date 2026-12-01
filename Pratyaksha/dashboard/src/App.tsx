@@ -107,7 +107,7 @@ function App() {
               <Toaster position={thumb ? "top-center" : "bottom-right"} richColors closeButton />
               <FirstTimeOnboarding />
               <InstallPrompt />
-              <OfflineIndicator />
+              {!thumb && <OfflineIndicator />}
             </BrowserRouter>
             </KarmaProvider>
           </DateFilterProvider>

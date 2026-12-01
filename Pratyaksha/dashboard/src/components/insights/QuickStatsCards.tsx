@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { AreaChart, Area, ResponsiveContainer } from "recharts"
-import { useEntries, useStats } from "../../hooks/useEntries"
+import { useEntries, useAnalysedEntries, useStats } from "../../hooks/useEntries"
 import { toTimelineData } from "../../lib/transforms"
 import {
   FileText, TrendingUp, TrendingDown, Minus, Brain, Heart,
@@ -113,7 +113,10 @@ interface QuickStatsCardsProps {
  */
 export function QuickStatsCards({ className, compact = false }: QuickStatsCardsProps) {
   const { data: stats, isLoading } = useStats()
+  // Everything the person wrote: counts and word lengths.
   const { data: entries = [] } = useEntries()
+  // Only analysed entries have a real sentiment.
+  const { data: analysedEntries = [] } = useAnalysedEntries()
 
   // Calculate trends and sparkline data
   const {
@@ -131,14 +134,15 @@ export function QuickStatsCards({ className, compact = false }: QuickStatsCardsP
       }
     }
 
-    const timelineData = toTimelineData(entries)
-    const last7Days = timelineData.slice(-7)
+    const last7Days = toTimelineData(entries).slice(-7)
 
     // Entry count sparkline
     const entriesSparkline = last7Days.map(d => ({ value: d.entries }))
 
     // Sentiment sparkline (normalize -1 to 1 -> 0 to 100)
-    const sentimentSparkline = last7Days.map(d => ({ value: (d.sentiment + 1) * 50 }))
+    const sentimentSparkline = toTimelineData(analysedEntries)
+      .slice(-7)
+      .map(d => ({ value: (d.sentiment + 1) * 50 }))
 
     // Calculate weekly trend
     let weeklyTrend: "up" | "down" | "neutral" = "neutral"
@@ -156,7 +160,12 @@ export function QuickStatsCards({ className, compact = false }: QuickStatsCardsP
     const avgEntriesPerDay = uniqueDays > 0 ? Math.round((entries.length / uniqueDays) * 10) / 10 : 0
 
     return { entriesSparkline, sentimentSparkline, weeklyTrend, avgEntriesPerDay }
-  }, [entries])
+  }, [entries, analysedEntries])
+
+  const totalEntries = entries.length
+  const avgWordsPerEntry = totalEntries === 0
+    ? 0
+    : Math.round(entries.reduce((sum, e) => sum + e.entryLengthWords, 0) / totalEntries)
 
   if (isLoading) {
     return (
@@ -177,7 +186,7 @@ export function QuickStatsCards({ className, compact = false }: QuickStatsCardsP
   const cards = [
     {
       title: "Total Entries",
-      value: stats.totalEntries,
+      value: totalEntries,
       subtitle: `${avgEntriesPerDay}/day avg`,
       icon: FileText,
       trend: weeklyTrend,
@@ -204,11 +213,11 @@ export function QuickStatsCards({ className, compact = false }: QuickStatsCardsP
     },
     {
       title: "Avg Words",
-      value: stats.avgWordsPerEntry,
+      value: avgWordsPerEntry,
       subtitle: "per entry",
       icon: Activity,
-      trend: stats.avgWordsPerEntry > 50 ? "up" as const : stats.avgWordsPerEntry < 20 ? "down" as const : "neutral" as const,
-      trendValue: stats.avgWordsPerEntry > 50 ? "detailed" : stats.avgWordsPerEntry < 20 ? "brief" : "moderate",
+      trend: avgWordsPerEntry > 50 ? "up" as const : avgWordsPerEntry < 20 ? "down" as const : "neutral" as const,
+      trendValue: avgWordsPerEntry > 50 ? "detailed" : avgWordsPerEntry < 20 ? "brief" : "moderate",
       color: "default" as const
     }
   ]
@@ -247,14 +256,19 @@ export function QuickStatWidget({
   stat: "entries" | "positive" | "mode" | "words"
 }) {
   const { data: stats } = useStats()
+  const { data: entries = [] } = useEntries()
 
   if (!stats) return null
 
+  const avgWords = entries.length === 0
+    ? 0
+    : Math.round(entries.reduce((sum, e) => sum + e.entryLengthWords, 0) / entries.length)
+
   const configs = {
-    entries: { title: "Entries", value: stats.totalEntries, icon: FileText },
+    entries: { title: "Entries", value: entries.length, icon: FileText },
     positive: { title: "Positive", value: `${stats.positiveRatio}%`, icon: Heart },
     mode: { title: "Mode", value: stats.mostCommonMode, icon: Brain },
-    words: { title: "Avg Words", value: stats.avgWordsPerEntry, icon: Activity },
+    words: { title: "Avg Words", value: avgWords, icon: Activity },
   }
 
   const config = configs[stat]

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import {
   toTagCloudDataEnriched,
   type TagSortBy,
@@ -22,7 +22,7 @@ type ViewMode = "cloud" | "list" | "compact"
 
 export function ThemeCloud() {
   const navigate = useNavigate()
-  const { data: entries, isLoading, error } = useEntries()
+  const { data: entries, isLoading, error } = useAnalysedEntries()
   const { getEmptyStateProps } = useFilterAwareEmptyState()
 
   // Filter state

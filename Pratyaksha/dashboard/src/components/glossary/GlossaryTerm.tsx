@@ -21,7 +21,7 @@ export function GlossaryTerm({ kind, term, children }: GlossaryTermProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center underline decoration-dotted decoration-muted-foreground underline-offset-4"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center underline decoration-dotted decoration-muted-foreground underline-offset-4"
       >
         {children ?? term}
       </button>

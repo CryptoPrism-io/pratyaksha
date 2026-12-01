@@ -59,7 +59,7 @@ export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder 
           enterKeyHint="send"
           className={cn(
             "flex-1 resize-none rounded-xl border bg-card px-3 py-2.5 text-base leading-6",
-            "placeholder:text-muted-foreground focus:outline-none focus:border-violet-400",
+            "placeholder:text-muted-foreground focus:outline-none focus:border-primary",
             "disabled:opacity-50 min-h-[44px] max-h-[120px]"
           )}
         />
@@ -67,7 +67,7 @@ export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder 
           <button
             type="button"
             onClick={onStop}
-            className="flex-shrink-0 h-11 min-w-[72px] px-4 rounded-xl bg-violet-600 text-white text-sm font-medium"
+            className="flex-shrink-0 h-11 min-w-[72px] px-4 rounded-xl bg-primary text-primary-foreground text-sm font-medium"
           >
             Stop
           </button>
@@ -78,7 +78,7 @@ export function ChatInput({ onSend, isLoading, isStreaming, onStop, placeholder 
             disabled={!input.trim() || isLoading}
             className={cn(
               "flex-shrink-0 h-11 min-w-[72px] px-4 rounded-xl text-sm font-medium",
-              input.trim() && !isLoading ? "bg-violet-600 text-white" : "bg-muted text-muted-foreground",
+              input.trim() && !isLoading ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
               "disabled:cursor-not-allowed"
             )}
           >

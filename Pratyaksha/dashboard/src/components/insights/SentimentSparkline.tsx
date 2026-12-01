@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { AreaChart, Area, YAxis } from "recharts"
 import { SafeResponsiveContainer } from "../ui/safe-responsive-container"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { toTimelineData } from "../../lib/transforms"
 import { TrendingUp, TrendingDown, Minus } from "lucide-react"
 import { cn } from "../../lib/utils"
@@ -26,7 +26,7 @@ export function SentimentSparkline({
   className,
   days = 7
 }: SentimentSparklineProps) {
-  const { data: entries = [], isLoading } = useEntries()
+  const { data: entries = [], isLoading } = useAnalysedEntries()
 
   const { chartData, trend, trendPercent } = useMemo(() => {
     if (!entries.length) {

@@ -1,7 +1,11 @@
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 import { cn } from "../../lib/utils"
+import { useBackToClose } from "../../hooks/useBackToClose"
+
+/** Open sheets, oldest first. Back closes only the newest, so nested sheets close one at a time. */
+const openSheets: object[] = []
 
 interface BottomSheetProps {
   open: boolean
@@ -16,6 +20,18 @@ interface BottomSheetProps {
 
 /** A sheet that slides up from the bottom edge, with a labelled Close at the top. */
 export function BottomSheet({ open, onOpenChange, title, description, children, footer, className }: BottomSheetProps) {
+  const id = useRef({}).current
+  useEffect(() => {
+    if (!open) return
+    openSheets.push(id)
+    return () => {
+      openSheets.splice(openSheets.indexOf(id), 1)
+    }
+  }, [open, id])
+  useBackToClose(open, () => {
+    if (openSheets[openSheets.length - 1] === id) onOpenChange(false)
+  })
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>

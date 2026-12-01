@@ -1,6 +1,20 @@
 import { Bot, Sparkles } from "lucide-react"
+import { useThumbUi } from "../../lib/thumbUi"
 
 export function TypingIndicator() {
+  const thumb = useThumbUi()
+  if (thumb) {
+    return (
+      <div role="status" className="flex items-center gap-2 mr-8 rounded-2xl border border-border/60 bg-muted/50 p-4 text-sm text-muted-foreground">
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+          <div className="h-2 w-2 rounded-full bg-teal-500 animate-bounce [animation-delay:-0.3s]" />
+          <div className="h-2 w-2 rounded-full bg-teal-500 animate-bounce [animation-delay:-0.15s]" />
+          <div className="h-2 w-2 rounded-full bg-teal-500 animate-bounce" />
+        </div>
+        Reading your journal...
+      </div>
+    )
+  }
   return (
     <div className="flex gap-3 p-4 rounded-2xl bg-gradient-to-r from-violet-500/5 to-purple-500/5 mr-8 border border-violet-200/20 animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* Avatar with pulse effect */}

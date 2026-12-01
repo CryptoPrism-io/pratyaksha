@@ -9,8 +9,10 @@ import type { Granularity, PeriodRef } from "../today/periodSentences"
  *   stored as the existing date filter preset, so every chart component follows it;
  * - a step (Day / Week / Month, plus how many of those back from now) that
  *   Summaries and Compare walk through.
- * Picking Week or Month in either view sets the other to match, so the period
- * a person chose carries across Today and all three Patterns views.
+ * Picking This week or This month also starts the step at that week or month,
+ * so Summaries and Compare open on what Today was showing. Stepping never
+ * changes the range: Today and Overview keep the period the person picked.
+ * A week is always Monday to Sunday.
  */
 export type Range = "week" | "month" | "all"
 
@@ -21,15 +23,15 @@ export interface Step {
 }
 
 export const RANGES: { value: Range; label: string }[] = [
-  { value: "week", label: "Week" },
-  { value: "month", label: "Month" },
+  { value: "week", label: "This week" },
+  { value: "month", label: "This month" },
   { value: "all", label: "All time" },
 ]
 
 export const GRANULARITIES: { value: Granularity; label: string }[] = [
-  { value: "day", label: "Day" },
-  { value: "week", label: "Week" },
-  { value: "month", label: "Month" },
+  { value: "day", label: "By day" },
+  { value: "week", label: "By week" },
+  { value: "month", label: "By month" },
 ]
 
 const RANGE_PRESET: Record<Range, DateRangePreset> = { week: "thisWeek", month: "thisMonth", all: "all" }
@@ -92,13 +94,7 @@ export function usePeriod() {
     [setPreset],
   )
 
-  const chooseGranularity = useCallback(
-    (granularity: Granularity) => {
-      setStep({ granularity, offset: 0 })
-      if (granularity !== "day") setPreset(RANGE_PRESET[granularity])
-    },
-    [setPreset],
-  )
+  const chooseGranularity = useCallback((granularity: Granularity) => setStep({ granularity, offset: 0 }), [])
 
   const moveTo = useCallback((offset: number) => setStep({ granularity: step.granularity, offset }), [])
 

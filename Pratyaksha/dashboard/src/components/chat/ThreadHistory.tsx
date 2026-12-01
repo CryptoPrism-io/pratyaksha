@@ -2,6 +2,7 @@ import { useState } from "react"
 import { History, Plus, Trash2, MessageSquare } from "lucide-react"
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover"
 import { cn } from "../../lib/utils"
+import { useThumbUi } from "../../lib/thumbUi"
 import type { ChatThread } from "../../lib/chatStorage"
 import { getModeMeta } from "../../config/chatModes"
 
@@ -36,6 +37,7 @@ export function ThreadHistory({
   large,
 }: ThreadHistoryProps) {
   const [open, setOpen] = useState(false)
+  const thumb = useThumbUi()
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -63,7 +65,7 @@ export function ThreadHistory({
               onNew()
               setOpen(false)
             }}
-            className="inline-flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 hover:underline"
+            className={cn("inline-flex items-center gap-1 text-xs hover:underline", thumb ? "min-h-[44px] px-2 text-foreground" : "text-violet-600 dark:text-violet-400")}
           >
             <Plus className="h-3 w-3" /> New
           </button>
@@ -94,13 +96,13 @@ export function ThreadHistory({
                       onSelect(t.id)
                       setOpen(false)
                     }}
-                    className="flex flex-1 min-w-0 items-center gap-2 text-left"
+                    className={cn("flex flex-1 min-w-0 items-center gap-2 text-left", thumb && "min-h-[44px]")}
                     aria-label={`Open conversation: ${t.title}`}
                   >
                     <span
                       className={cn(
                         "h-6 w-6 flex-shrink-0 rounded-md flex items-center justify-center text-white",
-                        meta.gradient
+                        thumb ? "bg-teal-600" : meta.gradient
                       )}
                     >
                       <Icon className="h-3 w-3" />
@@ -119,7 +121,7 @@ export function ThreadHistory({
                       e.stopPropagation()
                       onDelete(t.id)
                     }}
-                    className="flex items-center p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    className={cn("flex items-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors", thumb ? "h-11 w-11 justify-center" : "p-1")}
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

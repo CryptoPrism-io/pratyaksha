@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react"
 import { Flame, ChevronLeft, ChevronRight, Trophy, Zap, Star, X, FileText, Check, Clock, PartyPopper } from "lucide-react"
 import confetti from "canvas-confetti"
 import { useStreak, type CalendarDay } from "../../hooks/useStreak"
-import { useEntries } from "../../hooks/useEntries"
+import { useEntries, isAnalysed } from "../../hooks/useEntries"
 import { cn } from "../../lib/utils"
 import type { Entry } from "../../lib/airtable"
 
@@ -480,7 +480,10 @@ function EntryCard({ entry }: EntryCardProps) {
               <span className="text-xs text-muted-foreground flex-shrink-0">{time}</span>
             )}
           </div>
-          <div className="flex flex-wrap gap-1">
+          {!isAnalysed(entry) && (
+            <p className="text-xs text-muted-foreground">Waiting for analysis</p>
+          )}
+          {isAnalysed(entry) && <div className="flex flex-wrap gap-1">
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
               {entry.type}
             </span>
@@ -497,7 +500,7 @@ function EntryCard({ entry }: EntryCardProps) {
                 {entry.sentimentAI}
               </span>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </div>

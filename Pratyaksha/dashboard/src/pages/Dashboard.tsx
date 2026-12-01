@@ -10,6 +10,7 @@ import { useTheme } from "next-themes"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { exportAsCSV } from "../lib/export"
+import { calculateStats } from "../lib/transforms"
 
 // Chart imports
 import { EmotionalTimeline } from "../components/charts/EmotionalTimeline"
@@ -37,7 +38,9 @@ export function Dashboard() {
   const { checkDailyDashboardBonus } = useKarma()
   useDemoPersona()
   const { data: stats, isLoading } = useStats()
+  // Entries, Recent and Words count what the person wrote; Positive reads the analysed stats.
   const { data: entries, refetch } = useEntries()
+  const written = entries ? calculateStats(entries) : undefined
   const [showShortcuts, setShowShortcuts] = useState(false)
   const { theme, setTheme } = useTheme()
   const queryClient = useQueryClient()
@@ -124,17 +127,17 @@ export function Dashboard() {
           <div data-tour="stats-bar" className="grid grid-cols-4 gap-1 sm:gap-2 md:gap-3 flex-shrink-0 w-full md:w-auto">
             <div className="flex flex-col items-center signal-stat rounded-md px-1 py-1.5 sm:px-4 sm:py-3">
               <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--positive))] mb-1 sm:mb-1.5" />
-              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : stats?.totalEntries ?? 0}</p>
+              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : written?.totalEntries ?? 0}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">Entries</p>
             </div>
             <div className="flex flex-col items-center signal-stat rounded-md px-1 py-1.5 sm:px-4 sm:py-3">
               <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--chart-5))] mb-1 sm:mb-1.5" />
-              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : stats?.recentEntries ?? 0}</p>
+              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : written?.recentEntries ?? 0}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">Recent</p>
             </div>
             <div className="flex flex-col items-center signal-stat rounded-md px-1 py-1.5 sm:px-4 sm:py-3">
               <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--neutral))] mb-1 sm:mb-1.5" />
-              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : stats?.avgWordsPerEntry ?? 0}</p>
+              <p className="text-sm sm:text-xl font-semibold signal-data">{isLoading ? "…" : written?.avgWordsPerEntry ?? 0}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">Words</p>
             </div>
             <div className="flex flex-col items-center signal-stat rounded-md px-1 py-1.5 sm:px-4 sm:py-3">

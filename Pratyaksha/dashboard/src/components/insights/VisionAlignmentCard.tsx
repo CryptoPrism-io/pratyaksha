@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { loadLifeBlueprint, hasBlueprintForAI, VISION_CATEGORIES } from "../../lib/lifeBlueprintStorage"
 import {
   calculateVisionAlignment,
@@ -117,7 +117,7 @@ function CategoryBadge({
 
 export function VisionAlignmentCard() {
   const navigate = useNavigate()
-  const { data: entries = [] } = useEntries()
+  const { data: entries = [] } = useAnalysedEntries()
 
   // Load blueprint and calculate alignment
   const alignmentData = useMemo(() => {

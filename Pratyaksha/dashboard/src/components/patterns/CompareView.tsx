@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from "lucide-react"
 import { cn } from "../../lib/utils"
+import { StepNav } from "../shared/PeriodControl"
 import { comparePeriods, latestEntryDay, offsetOf, periodWindow, type CompareRow } from "../today/periodSentences"
 import { usePeriod } from "./period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "./states"
@@ -88,6 +89,9 @@ export function CompareView() {
         {comparison.title}
       </h2>
       {body}
+      <div className="mt-6">
+        <StepNav />
+      </div>
     </section>
   )
 }

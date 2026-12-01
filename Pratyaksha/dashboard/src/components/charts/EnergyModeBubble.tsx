@@ -10,7 +10,7 @@ import {
   Cell,
 } from "recharts"
 import { useNavigate } from "react-router-dom"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { useIsMobile } from "../../hooks/useMediaQuery"
 
 // All actual modes from the data (ordered by positivity)
@@ -52,7 +52,7 @@ const MODE_COLORS: Record<string, string> = {
 
 export function EnergyModeBubble() {
   const navigate = useNavigate()
-  const { data: entries, isLoading, error } = useEntries()
+  const { data: entries, isLoading, error } = useAnalysedEntries()
   const isMobile = useIsMobile()
 
   // Handle bubble click - navigate to logs with filters

@@ -70,9 +70,9 @@ export function DemoBanner({ showPersonaSelector = true, compact = false }: Demo
           <Select value={persona} onValueChange={(value) => changePersona(value as DemoPersona)}>
             <SelectTrigger
               aria-label="Switch demo persona"
-              className="w-auto h-11 min-w-[44px] px-1.5 text-sm font-bold border-0 bg-transparent hover:bg-muted/50 focus:ring-0 gap-1"
+              className="w-auto h-11 min-w-[44px] px-1.5 text-sm font-bold border-0 bg-transparent hover:bg-muted/50 focus:ring-0 gap-1 whitespace-nowrap"
             >
-              <SelectValue />
+              <SelectValue>{personaConfig.name}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {allPersonas.map((p) => (

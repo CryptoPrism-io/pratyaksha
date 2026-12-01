@@ -42,7 +42,7 @@ export const ChatDock = forwardRef<HTMLDivElement, ChatDockProps>(function ChatD
                 type="button"
                 onClick={() => onSend(s.message)}
                 disabled={isLoading}
-                className="min-h-[44px] rounded-full border border-violet-200 dark:border-violet-800 bg-violet-50/50 dark:bg-violet-900/10 px-4 py-2 text-left text-sm disabled:opacity-50"
+                className="min-h-[44px] rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-2 text-left text-sm disabled:opacity-50"
               >
                 {s.label}
               </button>

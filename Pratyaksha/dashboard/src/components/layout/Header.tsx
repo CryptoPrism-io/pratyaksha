@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { LayoutDashboard, PlusCircle, MessageSquare, User, MoreVertical, Download, BookOpen, FlaskConical, Palette, Moon, Sun } from "lucide-react"
+import { LayoutDashboard, PlusCircle, MessageSquare, User, MoreVertical, Download, BookOpen, FlaskConical, Palette, Moon, Sun, Sparkles, LogOut, LogIn, WifiOff } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useThumbUi } from "../../lib/thumbUi"
 import { MothLogo } from "../brand/MothLogo"
@@ -13,13 +13,66 @@ import { usePWAInstall } from "@/hooks/usePWAInstall"
 import { UserMenu } from "../auth/UserMenu"
 import { useAuth } from "../../contexts/AuthContext"
 import { KarmaDisplay } from "../gamification/KarmaDisplay"
+import { useKarma } from "../../contexts/KarmaContext"
+import { KARMA_REWARDS } from "../../lib/gamificationStorage"
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { useBackToClose } from "../../hooks/useBackToClose"
+
+const THUMB_MENU_ROW = "flex w-full items-center gap-3 px-4 text-sm hover:bg-muted transition-colors min-h-[44px]"
+
+function useIsOnline(): boolean {
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine))
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener("online", up)
+    window.addEventListener("offline", down)
+    return () => {
+      window.removeEventListener("online", up)
+      window.removeEventListener("offline", down)
+    }
+  }, [])
+  return online
+}
+
+function KarmaPoints() {
+  const { karma, isUnlimited } = useKarma()
+  const shown = isUnlimited ? "Unlimited" : karma.toLocaleString()
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Karma points: ${shown}. Tap to see what they are for.`}
+          className="flex h-11 min-w-[44px] items-center gap-1.5 rounded-md px-2 text-sm hover:bg-muted transition-colors"
+        >
+          <Sparkles className="h-4 w-4 text-[hsl(168_70%_36%)] dark:text-[hsl(168_70%_60%)]" aria-hidden="true" />
+          <span className="font-semibold tabular-nums">{shown}</span>
+          <span className="text-muted-foreground">karma</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 text-sm">
+        <p className="font-semibold">Karma points</p>
+        <p className="mt-1 text-muted-foreground">
+          You earn karma by writing. Chat messages spend it.
+        </p>
+        <ul className="mt-2 space-y-1">
+          <li className="flex justify-between"><span>Each journal entry</span><span className="font-medium">+{KARMA_REWARDS.JOURNAL_ENTRY}</span></li>
+          <li className="flex justify-between"><span>Opening Today, daily</span><span className="font-medium">+{KARMA_REWARDS.DAILY_DASHBOARD_VIEW}</span></li>
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">You have {shown}.</p>
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 export function Header() {
   const location = useLocation()
   const navigate = useNavigate()
   const [showMenu, setShowMenu] = useState(false)
   const { isInstallable, isInstalled, install, setShowPrompt } = usePWAInstall()
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
+  const online = useIsOnline()
   const thumb = useThumbUi()
   const { setTheme, resolvedTheme } = useTheme()
   const isDarkTheme = resolvedTheme === "dark"
@@ -59,7 +112,19 @@ export function Header() {
     setTimeout(() => window.location.reload(), 100)
   }
 
+  useBackToClose(thumb && showMenu, () => setShowMenu(false))
+
   if (thumb && location.pathname === "/write") return null
+
+  const handleSignOut = async () => {
+    setShowMenu(false)
+    try {
+      await signOut()
+      toast.success("Signed out")
+    } catch {
+      toast.error("Sign out failed. Please try again.")
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background">
@@ -71,7 +136,7 @@ export function Header() {
         </Link>
 
         {/* Navigation */}
-        <nav className="flex items-center gap-0 sm:gap-2 md:gap-4 lg:gap-6 overflow-hidden">
+        <nav className={cn("flex items-center gap-0 sm:gap-2 md:gap-4 lg:gap-6", !thumb && "overflow-hidden")}>
           {!thumb && <>
           <Link
             to="/logs"
@@ -108,17 +173,37 @@ export function Header() {
           </Link>
           </>}
           <div className="ml-1 border-l pl-1 sm:ml-2 sm:pl-2 md:ml-3 md:pl-3 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
-            <span className={thumb ? "flex" : "hidden sm:flex"}><KarmaDisplay compact /></span>
+            {thumb ? <KarmaPoints /> : <span className="hidden sm:flex"><KarmaDisplay compact /></span>}
             {!thumb && <ThemeToggle />}
-            {user ? (
+            {thumb ? (
+              user ? (
+                <Link
+                  to="/profile"
+                  aria-label="Your profile"
+                  className="flex h-11 w-11 items-center justify-center"
+                >
+                  {user.photoURL ? (
+                    <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full border border-border" />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-muted text-sm font-medium">
+                      {(user.displayName || user.email || "U")[0].toUpperCase()}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  className="flex h-11 items-center rounded-md px-2 text-sm font-medium text-primary hover:bg-muted transition-colors"
+                >
+                  Sign in
+                </Link>
+              )
+            ) : user ? (
               <UserMenu compact />
             ) : (
               <Link
                 to="/login"
-                className={cn(
-                  "flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium",
-                  thumb ? "w-11 h-11" : "w-10 h-10 sm:w-auto sm:h-11 sm:px-3"
-                )}
+                className="flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium w-10 h-10 sm:w-auto sm:h-11 sm:px-3"
               >
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">Sign In</span>
@@ -148,14 +233,35 @@ export function Header() {
                       <>
                         <button
                           onClick={() => setTheme(isDarkTheme ? "light" : "dark")}
-                          className="flex w-full items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted transition-colors min-h-[44px]"
+                          className={THUMB_MENU_ROW}
                         >
                           {isDarkTheme ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                           {isDarkTheme ? "Light mode" : "Dark mode"}
                         </button>
-                        <div className="my-1 border-t" />
+                        {user && (
+                          <Link to="/profile" onClick={() => setShowMenu(false)} className={THUMB_MENU_ROW}>
+                            <User className="h-4 w-4" />
+                            Profile
+                          </Link>
+                        )}
+                        <Link to="/blog" onClick={() => setShowMenu(false)} className={THUMB_MENU_ROW}>
+                          <BookOpen className="h-4 w-4" />
+                          Blog
+                        </Link>
+                        {user ? (
+                          <button onClick={handleSignOut} className={THUMB_MENU_ROW}>
+                            <LogOut className="h-4 w-4" />
+                            Sign out
+                          </button>
+                        ) : (
+                          <Link to="/login" onClick={() => setShowMenu(false)} className={THUMB_MENU_ROW}>
+                            <LogIn className="h-4 w-4" />
+                            Sign in
+                          </Link>
+                        )}
                       </>
                     )}
+                    {!thumb && (<>
                     {/* Install App Section - Always show for testing */}
                     <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
                       Install App
@@ -223,6 +329,7 @@ export function Header() {
                       <Palette className="h-4 w-4" />
                       Brand Kit
                     </Link>
+                    </>)}
                   </div>
                 </>
               )}
@@ -230,6 +337,12 @@ export function Header() {
           </div>
         </nav>
       </div>
+      {thumb && !online && (
+        <div role="status" className="flex items-center gap-2 border-t border-border/50 bg-muted px-4 py-1.5 text-xs text-muted-foreground">
+          <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Offline. Entries are kept here and sync later.</span>
+        </div>
+      )}
     </header>
   )
 }

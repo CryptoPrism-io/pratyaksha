@@ -70,6 +70,11 @@ export function periodWindow(ref: PeriodRef, now: Date): DateWindow | null {
   return { start, end: new Date(end.getTime() - 1) }
 }
 
+/** The current day, week or month is still running, so its counts are not final. */
+export function isInProgress(ref: PeriodRef): boolean {
+  return ref.kind !== "all" && ref.offset === 0
+}
+
 export function previousPeriod(ref: PeriodRef): PeriodRef | null {
   return ref.kind === "all" ? null : { kind: ref.kind, offset: ref.offset - 1 }
 }
@@ -181,18 +186,14 @@ export function describePeriod(all: readonly JournalEntry[], ref: PeriodRef, now
     return ref.offset === 0 ? `No entries ${name.inline} yet.` : `No entries ${name.inline}.`
   }
 
-  const lead =
+  const entries = plural(cur.count, "entry", "entries")
+  const when = isInProgress(ref) ? `So far ${name.inline}` : capitalize(name.inline)
+  const opening =
     ref.kind === "all"
-      ? `Across all ${plural(cur.count, "entry", "entries")}`
-      : `${capitalize(name.inline)} you wrote ${plural(cur.count, "entry", "entries")}`
-  const mood = cur.topMood
-    ? ref.kind === "all"
-      ? ` you felt mostly ${cur.topMood}.`
-      : cur.count === 1
-        ? ` and it read as ${cur.topMood}.`
-        : ` and felt mostly ${cur.topMood}.`
-    : "."
-  const opening = ref.kind === "all" && !cur.topMood ? `You have ${plural(cur.count, "entry", "entries")}.` : lead + mood
+      ? `All time: ${entries}${cur.topMood ? `, mostly ${cur.topMood}` : ""}.`
+      : `${when} you wrote ${entries}${
+          cur.topMood ? (cur.count === 1 ? ` and it read as ${cur.topMood}` : ` and felt mostly ${cur.topMood}`) : ""
+        }.`
 
   const pct = cur.positivePercent!
   let share = cur.count === 1 ? (pct === 100 ? "It was positive." : "It was not positive.") : `${pct}% were positive`
@@ -206,6 +207,12 @@ export function describePeriod(all: readonly JournalEntry[], ref: PeriodRef, now
     }
   }
   return `${opening} ${share}`
+}
+
+/** A short label naming the period and its entry count, such as "This week so far · 6 entries". */
+export function periodCaption(all: readonly JournalEntry[], ref: PeriodRef, now: Date): string {
+  const count = entriesIn(all, periodWindow(ref, now)).length
+  return `${periodName(ref, now).title}${isInProgress(ref) ? " so far" : ""} · ${count === 0 ? "no entries" : plural(count, "entry", "entries")}`
 }
 
 /** One line worth a second look: a conflict that keeps coming back, or else the most frequent theme. */
@@ -282,19 +289,43 @@ export function comparePeriods(all: readonly JournalEntry[], ref: PeriodRef, now
   const cur = periodFacts(entriesIn(all, periodWindow(ref, now)))
   const prev = periodFacts(entriesIn(all, periodWindow(prevRef, now)))
   const fresh = newThemes(cur, prev)
+  const partial = isInProgress(ref)
+  const soFar = partial ? " so far" : ""
+
+  // A running period against a finished one has fewer entries by design, and a
+  // jump from zero says nothing, so those cases get words instead of an arrow.
+  const entriesRow: CompareRow =
+    cur.count === 0 || prev.count === 0
+      ? {
+          label: "Entries",
+          before: null,
+          after:
+            cur.count === 0 && prev.count === 0
+              ? "None in either"
+              : prev.count === 0
+                ? `${cur.count}${soFar}, none ${prevName.inline}`
+                : `None ${name.inline}${partial ? " yet" : ""}, ${prev.count} ${prevName.inline}`,
+          direction: null,
+        }
+      : {
+          label: "Entries",
+          before: String(prev.count),
+          after: `${cur.count}${soFar}`,
+          direction: partial && cur.count < prev.count ? null : direction(prev.count, cur.count),
+        }
 
   const rows: CompareRow[] = [
-    { label: "Entries", before: String(prev.count), after: String(cur.count), direction: direction(prev.count, cur.count) },
+    entriesRow,
     {
       label: "Share positive",
-      before: prev.positivePercent === null ? "No entries" : `${prev.positivePercent}%`,
+      before: prev.positivePercent === null ? null : `${prev.positivePercent}%`,
       after: cur.positivePercent === null ? "No entries" : `${cur.positivePercent}%`,
       direction:
         prev.positivePercent === null || cur.positivePercent === null ? null : direction(prev.positivePercent, cur.positivePercent),
     },
     {
       label: "Most common mood",
-      before: prev.topMood ?? "None",
+      before: prev.count === 0 ? null : (prev.topMood ?? "None"),
       after: cur.topMood ?? "None",
       direction: !prev.topMood || !cur.topMood ? null : prev.topMood === cur.topMood ? "same" : "changed",
     },
@@ -310,7 +341,7 @@ export function comparePeriods(all: readonly JournalEntry[], ref: PeriodRef, now
   if (cur.count === 0 && prev.count === 0) {
     sentence = `No entries ${name.inline} or ${prevName.inline}.`
   } else if (prev.count === 0) {
-    sentence = `${capitalize(plural(cur.count, "entry", "entries"))} ${name.inline}, none ${prevName.inline}.`
+    sentence = `${capitalize(plural(cur.count, "entry", "entries"))} ${name.inline}${soFar}, none ${prevName.inline}.`
   } else if (cur.count === 0) {
     sentence = `No entries ${name.inline}${ref.kind !== "all" && ref.offset === 0 ? " yet" : ""}, after ${plural(prev.count, "entry", "entries")} ${prevName.inline}.`
   } else {
@@ -319,14 +350,14 @@ export function comparePeriods(all: readonly JournalEntry[], ref: PeriodRef, now
     if (posDelta >= 5) parts.push("more positive")
     if (posDelta <= -5) parts.push("less positive")
     if (cur.count > prev.count) parts.push("more entries")
-    if (cur.count < prev.count) parts.push("fewer entries")
+    if (cur.count < prev.count) parts.push(`fewer entries${soFar}`)
     if (cur.topMood && prev.topMood && cur.topMood !== prev.topMood) parts.push(`mostly ${cur.topMood} instead of ${prev.topMood}`)
     if (fresh.length > 0 && fresh.length <= 3) parts.push(plural(fresh.length, "new theme", "new themes"))
     sentence = parts.length === 0 ? `About the same as ${prevName.inline}.` : `${capitalize(parts.join(", "))}.`
   }
 
   return {
-    title: `${name.title} vs ${prevName.short}`,
+    title: `${name.title}${soFar} vs ${prevName.short}`,
     sentence,
     rows,
     currentCount: cur.count,

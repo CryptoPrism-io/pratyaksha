@@ -3,14 +3,16 @@ import { Link } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
 import { ChartList } from "../components/patterns/ChartList"
+import { CHARTS } from "../components/patterns/charts"
 import { usePeriod } from "../components/patterns/period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
 import { useJournal } from "../components/patterns/journal"
-import { PeriodControl } from "../components/shared/PeriodControl"
+import { PeriodButton } from "../components/shared/PeriodControl"
 import { WeekStrip } from "../components/today/WeekStrip"
 import {
   describePeriod,
   entriesIn,
+  periodCaption,
   periodWindow,
   suggestPrompts,
   thingToNotice,
@@ -29,6 +31,7 @@ export function Today() {
 
   const inPeriod = useMemo(() => entriesIn(entries, periodWindow(period.rangeRef, now)), [entries, period.rangeRef, now])
   const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
+  const caption = periodCaption(entries, period.rangeRef, now)
 
   let body
   if (isLoading) {
@@ -53,19 +56,27 @@ export function Today() {
             {notice}
           </p>
         )}
-        <ChartList />
+        <ChartList charts={CHARTS.slice(0, 2)} caption={caption} showAll />
       </>
     )
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 overflow-x-hidden px-4 pb-[calc(56px+6rem+env(safe-area-inset-bottom))] pt-4">
+    <div className="mx-auto max-w-xl space-y-6 overflow-x-hidden px-4 pb-[calc(56px+2rem+env(safe-area-inset-bottom))] pt-4">
       <h1 className="text-2xl font-semibold">
         {greeting(now)}
         {name ? `, ${name}` : ""}
       </h1>
       <WeekStrip entries={entries} now={now} />
-      {body}
+      <section aria-labelledby="period-title" className="space-y-4">
+        <div className="flex items-center justify-between gap-2 border-t pt-4">
+          <h2 id="period-title" className="text-sm font-medium text-muted-foreground">
+            Your journal
+          </h2>
+          <PeriodButton variant="range" />
+        </div>
+        {body}
+      </section>
       {!isLoading && !isError && (
         <section aria-labelledby="prompts-title">
           <h2 id="prompts-title" className="mb-2 text-sm font-medium text-muted-foreground">
@@ -85,7 +96,6 @@ export function Today() {
           </ul>
         </section>
       )}
-      <PeriodControl />
     </div>
   )
 }

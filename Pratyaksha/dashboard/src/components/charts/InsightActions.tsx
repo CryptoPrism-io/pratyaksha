@@ -10,6 +10,7 @@ interface Insight {
 }
 
 export function InsightActions() {
+  // All entries for how often the person wrote; stats (analysed only) for mood and mode.
   const { data: entries, isLoading: entriesLoading } = useEntries()
   const { data: stats, isLoading: statsLoading } = useStats()
   const { getEmptyStateProps } = useFilterAwareEmptyState()
@@ -36,15 +37,16 @@ export function InsightActions() {
 
   // Generate insights based on data
   const insights: Insight[] = []
+  const recentEntries = entries.filter((e) => e.isRecent).length
 
   // Check journaling streak
-  if (stats.recentEntries >= 5) {
+  if (recentEntries >= 5) {
     insights.push({
       type: "achievement",
-      message: `Great consistency! ${stats.recentEntries} entries this week.`,
+      message: `Great consistency! ${recentEntries} entries this week.`,
       icon: CheckCircle,
     })
-  } else if (stats.recentEntries < 2) {
+  } else if (recentEntries < 2) {
     insights.push({
       type: "warning",
       message: "Consider journaling more frequently for better insights.",
@@ -53,13 +55,15 @@ export function InsightActions() {
   }
 
   // Check sentiment balance
-  if (stats.negativeRatio > 60) {
+  // stats.totalEntries counts analysed entries only; with none, there is no sentiment to read
+  const hasAnalysed = stats.totalEntries > 0
+  if (hasAnalysed && stats.negativeRatio > 60) {
     insights.push({
       type: "suggestion",
       message: "High negative sentiment detected. Try gratitude journaling.",
       icon: Lightbulb,
     })
-  } else if (stats.positiveRatio > 70) {
+  } else if (hasAnalysed && stats.positiveRatio > 70) {
     insights.push({
       type: "achievement",
       message: "Positive mindset maintained! Keep it up.",
@@ -68,11 +72,13 @@ export function InsightActions() {
   }
 
   // Add action items
-  insights.push({
-    type: "action",
-    message: `Focus on ${stats.mostCommonMode} mode activities today.`,
-    icon: Target,
-  })
+  if (hasAnalysed) {
+    insights.push({
+      type: "action",
+      message: `Focus on ${stats.mostCommonMode} mode activities today.`,
+      icon: Target,
+    })
+  }
 
   const iconColors = {
     suggestion: "text-primary bg-primary/10",

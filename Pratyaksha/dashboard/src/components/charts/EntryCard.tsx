@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { cn } from "../../lib/utils"
 import type { Entry } from "../../lib/airtable"
+import { isAnalysed } from "../../hooks/useEntries"
 
 const SENTIMENT_BADGE = {
   positive: "bg-positive/20 text-positive border-positive/30",
@@ -81,6 +82,7 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
   const sentimentType = getSentimentType(entry.sentimentAI)
   const [isExpanded, setIsExpanded] = useState(false)
   const hasAISummary = entry.snapshot || entry.summaryAI
+  const analysed = isAnalysed(entry)
 
   return (
     <div className="rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
@@ -117,11 +119,13 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
               />
             </button>
           )}
-          <span
-            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${SENTIMENT_BADGE[sentimentType]}`}
-          >
-            {entry.sentimentAI?.split(" ")[0] || "—"}
-          </span>
+          {analysed && (
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${SENTIMENT_BADGE[sentimentType]}`}
+            >
+              {entry.sentimentAI?.split(" ")[0] || "—"}
+            </span>
+          )}
         </div>
       </div>
 
@@ -130,8 +134,12 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
         {entry.text || "No content"}
       </p>
 
+      {!analysed && (
+        <p className="mb-3 text-xs text-muted-foreground">Waiting for analysis</p>
+      )}
+
       {/* Tags */}
-      <div className="mb-3 flex flex-wrap gap-2">
+      {analysed && <div className="mb-3 flex flex-wrap gap-2">
         {/* Entry Type with Icon (#7 Quick Win) */}
         {entry.type && (() => {
           const typeConfig = getEntryTypeIcon(entry.type)
@@ -167,7 +175,7 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
             AI Analyzed
           </span>
         )}
-      </div>
+      </div>}
 
       {/* Theme Tags (#5 Quick Win) */}
       {entry.themeTagsAI && entry.themeTagsAI.length > 0 && (

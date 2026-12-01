@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
   ZAxis,
 } from "recharts"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 
 // Map modes to numeric values for scatter plot
 const MODE_VALUES: Record<string, number> = {
@@ -27,7 +27,7 @@ const ENERGY_VALUES: Record<string, number> = {
 }
 
 export function EnergyModeMatrix() {
-  const { data: entries, isLoading, error } = useEntries()
+  const { data: entries, isLoading, error } = useAnalysedEntries()
 
   if (isLoading) {
     return (

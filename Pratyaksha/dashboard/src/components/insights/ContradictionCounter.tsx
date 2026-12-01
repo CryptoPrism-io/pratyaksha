@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { useEntries } from "../../hooks/useEntries"
+import { useAnalysedEntries } from "../../hooks/useEntries"
 import { toContradictionData } from "../../lib/transforms"
 import { AlertTriangle, TrendingUp, TrendingDown, Minus } from "lucide-react"
 import { cn } from "../../lib/utils"
@@ -40,7 +40,7 @@ export function ContradictionCounter({
   compact = false,
   className
 }: ContradictionCounterProps) {
-  const { data: entries = [], isLoading } = useEntries()
+  const { data: entries = [], isLoading } = useAnalysedEntries()
 
   const { topContradictions, total, maxCount } = useMemo(() => {
     if (!entries.length) {

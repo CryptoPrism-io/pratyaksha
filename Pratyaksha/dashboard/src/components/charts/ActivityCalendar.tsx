@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Calendar } from "../ui/calendar"
-import { useEntries } from "../../hooks/useEntries"
+import { useEntries, isAnalysed } from "../../hooks/useEntries"
 import { cn } from "../../lib/utils"
 
 // Helper to format date as YYYY-MM-DD in local timezone (not UTC)
@@ -52,7 +52,7 @@ export function ActivityCalendar() {
       const dateKey = entry.date.split("T")[0]
       const existing = map.get(dateKey) || { types: [], count: 0 }
 
-      if (entry.type && !existing.types.includes(entry.type)) {
+      if (isAnalysed(entry) && entry.type && !existing.types.includes(entry.type)) {
         existing.types.push(entry.type)
       }
       existing.count++

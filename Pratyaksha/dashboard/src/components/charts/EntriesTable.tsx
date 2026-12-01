@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react"
 import { createPortal } from "react-dom"
-import { useEntries, useDeleteEntry, useToggleBookmark } from "../../hooks/useEntries"
+import { useEntries, isAnalysed, useDeleteEntry, useToggleBookmark } from "../../hooks/useEntries"
 import { Eye, X, AlertCircle, RefreshCw, Star, Pencil, Trash2 } from "lucide-react"
 import type { Entry } from "../../lib/airtable"
 import { EntryCards } from "./EntryCard"
@@ -205,7 +205,10 @@ function EntryModal({ entry, onClose, onEdit, onDelete, onToggleBookmark }: Entr
           </div>
 
           {/* Metadata Grid */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          {!isAnalysed(entry) && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">Waiting for analysis</p>
+          )}
+          {isAnalysed(entry) && <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800/50">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Type</p>
               <p className="font-medium text-slate-900 dark:text-white">{entry.type || "—"}</p>
@@ -232,7 +235,7 @@ function EntryModal({ entry, onClose, onEdit, onDelete, onToggleBookmark }: Entr
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Contradiction</p>
               <p className="font-medium text-slate-900 dark:text-white">{entry.contradiction || "—"}</p>
             </div>
-          </div>
+          </div>}
 
           {/* Tags */}
           {entry.themeTagsAI.length > 0 && (
@@ -512,20 +515,26 @@ export function EntriesTable({ filters, selectedIndex: externalSelectedIndex, on
                       {new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                     </span>
 
-                    {/* Type tag */}
-                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-                      {entry.type || "—"}
-                    </span>
+                    {isAnalysed(entry) ? (
+                      <>
+                        {/* Type tag */}
+                        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                          {entry.type || "—"}
+                        </span>
 
-                    {/* Sentiment tag */}
-                    <span
-                      className={cn(
-                        "hidden sm:inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-                        SENTIMENT_BADGE[getSentimentType(entry.sentimentAI)]
-                      )}
-                    >
-                      {entry.sentimentAI?.split(" ")[0] || "—"}
-                    </span>
+                        {/* Sentiment tag */}
+                        <span
+                          className={cn(
+                            "hidden sm:inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+                            SENTIMENT_BADGE[getSentimentType(entry.sentimentAI)]
+                          )}
+                        >
+                          {entry.sentimentAI?.split(" ")[0] || "—"}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="shrink-0 text-xs text-muted-foreground">Waiting for analysis</span>
+                    )}
 
                     {/* Name / preview */}
                     <span className="flex-1 min-w-0">
