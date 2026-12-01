@@ -5,10 +5,11 @@ import { STREAK_MILESTONES } from "../../hooks/useStreak"
 export type SaveOutcome =
   | { kind: "analysed"; analysis: EntryAnalysis }
   | { kind: "pending" }
-  | { kind: "offline" }
+  /** Kept on the device; `deviceOnline` tells a lost connection apart from a server that didn't answer. */
+  | { kind: "on-device"; deviceOnline: boolean }
 
-export function toOutcome(result: SavedEntryResult): SaveOutcome {
-  if (result.offline) return { kind: "offline" }
+export function toOutcome(result: SavedEntryResult, deviceOnline: boolean): SaveOutcome {
+  if (result.offline) return { kind: "on-device", deviceOnline }
   if (result.analysis && !result.pending) return { kind: "analysed", analysis: result.analysis }
   return { kind: "pending" }
 }

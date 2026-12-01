@@ -1,11 +1,12 @@
-import { Check, Clock, WifiOff } from "lucide-react"
+import { Check, Smartphone } from "lucide-react"
 import { Button } from "../ui/button"
 import { BottomSheet } from "./BottomSheet"
 import type { EntryAnalysis } from "../../lib/entryResult"
 import type { SaveOutcome } from "./saveOutcome"
 
 interface WhatIHeardSheetProps {
-  outcome: SaveOutcome
+  /** Null while nothing has been saved; the sheet stays mounted so Back can close it. */
+  outcome: SaveOutcome | null
   rewardLine: string
   onWriteAnother: () => void
   onDone: () => void
@@ -25,9 +26,8 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
   const line = summary ?? snapshot
   return (
     <>
-      <h2 className="text-lg font-semibold">What I heard</h2>
       {(type || mode) && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {type && <Fact label="Type" value={type} />}
           {mode && <Fact label="Mood" value={mode} />}
         </div>
@@ -35,7 +35,7 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
       {line && <p className="mt-4 text-base leading-relaxed">{line}</p>}
       {nextAction && (
         <p className="mt-4 rounded-lg bg-muted/60 p-3 text-sm">
-          <span className="font-medium">Try next: </span>
+          <span className="font-medium">Next step: </span>
           {nextAction}
         </p>
       )}
@@ -43,52 +43,70 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
   )
 }
 
-const HONEST_VARIANTS = {
-  pending: {
-    Icon: Clock,
-    title: "Saved. Analysis will follow.",
-    body: "Your words are safe. What I heard will show in your journal once the analysis finishes.",
-  },
-  offline: {
-    Icon: WifiOff,
-    title: "Kept on this device.",
-    body: "You're offline. The entry will be sent and analysed when you're back online.",
-  },
-} as const
+interface Wording {
+  title: string
+  body: string | null
+  onDevice: boolean
+}
 
-/** Shown after every successful save: what the AI understood, or an honest note that it hasn't yet. */
+function wordingFor(outcome: SaveOutcome | null): Wording {
+  if (!outcome) return { title: "", body: null, onDevice: false }
+  switch (outcome.kind) {
+    case "analysed":
+      return { title: "Saved. Here's what I heard.", body: null, onDevice: false }
+    case "pending":
+      return {
+        title: "Saved.",
+        body: "Your entry is in your journal. The analysis will appear there shortly.",
+        onDevice: false,
+      }
+    case "on-device":
+      return {
+        title: "Saved on this phone.",
+        body: outcome.deviceOnline
+          ? "The server couldn't be reached just now. The entry will be sent automatically when it answers."
+          : "It will be sent when the connection is back.",
+        onDevice: true,
+      }
+  }
+}
+
+/** Shown after every successful save: what the AI understood, or where the entry is while it waits. */
 export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }: WhatIHeardSheetProps) {
-  const honest = outcome.kind === "analysed" ? null : HONEST_VARIANTS[outcome.kind]
+  const { title, body, onDevice } = wordingFor(outcome)
+  const Icon = onDevice ? Smartphone : Check
   return (
-    <BottomSheet title={honest?.title ?? "What I heard"} onDismiss={onWriteAnother}>
-      {!honest && (
-        <p className="mb-3 flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400">
-          <Check className="h-4 w-4" aria-hidden />
-          Saved
-        </p>
+    <BottomSheet
+      open={outcome !== null}
+      title={title}
+      onDismiss={onWriteAnother}
+      footer={
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" className="h-12 text-base" onClick={onWriteAnother}>
+            Write another
+          </Button>
+          <Button className="h-12 text-base" onClick={onDone}>
+            Done
+          </Button>
+        </div>
+      }
+    >
+      <p
+        className={
+          onDevice
+            ? "mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground"
+            : "mb-3 flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400"
+        }
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+        {onDevice ? "Kept on this phone" : "In your journal"}
+      </p>
+      {outcome?.kind === "analysed" ? (
+        <Analysed analysis={outcome.analysis} />
+      ) : (
+        <p className="text-base leading-relaxed">{body}</p>
       )}
-      <div>
-        {outcome.kind === "analysed" ? (
-          <Analysed analysis={outcome.analysis} />
-        ) : honest && (
-          <>
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <honest.Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden />
-              {honest.title}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">{honest.body}</p>
-          </>
-        )}
-      </div>
       <p className="mt-4 text-sm text-muted-foreground">{rewardLine}</p>
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <Button variant="outline" className="h-12 text-base" onClick={onWriteAnother}>
-          Write another
-        </Button>
-        <Button className="h-12 text-base" onClick={onDone}>
-          Done
-        </Button>
-      </div>
     </BottomSheet>
   )
 }

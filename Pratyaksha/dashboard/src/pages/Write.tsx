@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { MicButton } from "../components/write/MicButton"
 import { PromptChips } from "../components/write/PromptChips"
+import { PromptLine } from "../components/write/PromptLine"
+import { hasOwnWords } from "../components/write/prompt"
 import { WhatIHeardSheet } from "../components/write/WhatIHeardSheet"
 import { WriteHeader } from "../components/write/WriteHeader"
 import { WriteNotice } from "../components/write/WriteNotice"
@@ -29,11 +31,10 @@ type SaveState =
 
 /** Chips row (44) + button row (48) + padding and gap (24). */
 const DOCK_HEIGHT_PX = 116
+/** The date / draft / Close row: a 44px Close plus breathing room. */
+const HEADER_HEIGHT_PX = 52
 
-function appendBlock(text: string, block: string) {
-  if (!text.trim()) return block
-  return `${text.replace(/\s+$/, "")}\n\n${block}`
-}
+const SIGN_IN_TO_SAVE = "Sign in to save entries to your journal."
 
 function appendSpoken(text: string, spoken: string) {
   if (!text || /\s$/.test(text)) return text + spoken
@@ -45,7 +46,7 @@ export function Write() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const draft = useWriteDraft(user?.uid)
-  const { text, setText } = draft
+  const { text, setText, prompt, setPrompt } = draft
   const [save, setSave] = useState<SaveState>({ status: "idle" })
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
@@ -70,10 +71,10 @@ export function Write() {
   })
   const voiceSupported = typeof MediaRecorder !== "undefined"
 
-  const prompt = searchParams.get("prompt")
+  const linkedPrompt = searchParams.get("prompt")
   useEffect(() => {
-    if (!prompt) return
-    setText((prev) => (prev.includes(prompt) ? prev : appendBlock(prev, `${prompt}\n\n`)))
+    if (!linkedPrompt) return
+    setPrompt(linkedPrompt)
     setSearchParams(
       (params) => {
         params.delete("prompt")
@@ -81,7 +82,7 @@ export function Write() {
       },
       { replace: true },
     )
-  }, [prompt, setText, setSearchParams])
+  }, [linkedPrompt, setPrompt, setSearchParams])
 
   const close = () => {
     if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1)
@@ -89,10 +90,15 @@ export function Write() {
   }
 
   const busy = save.status === "saving" || speech.isRecording || speech.isProcessing
+  const canSave = hasOwnWords(text) && !busy
 
   const handleSave = async () => {
     const words = text.trim()
-    if (!words || saving.current) return
+    if (!hasOwnWords(words) || saving.current) return
+    if (!user) {
+      setSave({ status: "failed", message: SIGN_IN_TO_SAVE })
+      return
+    }
     saving.current = true
     setSave({ status: "saving" })
     try {
@@ -100,8 +106,8 @@ export function Write() {
       if (!result.success) throw new Error("not saved")
       // Silent: a karma toast would land on top of the sheet, so the sheet says it instead.
       const karma = earnKarma("JOURNAL_ENTRY", true)
-      const outcome = toOutcome(result)
-      const note = outcome.kind === "offline" ? null : streakNote(streak, loggedToday, entries.length)
+      const outcome = toOutcome(result, navigator.onLine)
+      const note = outcome.kind === "on-device" ? null : streakNote(streak, loggedToday, entries.length)
       if (note?.celebrate) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
@@ -131,14 +137,15 @@ export function Write() {
   // app-wide offline badge (z-50), which would otherwise cover Save; the header shows offline instead.
   return createPortal(
     <div className="fixed inset-0 z-[55] flex flex-col bg-background text-foreground">
-      {/* App-wide toasts sit bottom right, exactly where Save is; lift them above the dock on this screen. */}
-      <style>{`[data-sonner-toaster][data-y-position="bottom"]{bottom:calc(${DOCK_HEIGHT_PX + keyboardInset + 8}px + env(safe-area-inset-bottom)) !important}`}</style>
+      {/* App-wide toasts sit at the top, exactly where Close is; drop them below this screen's header. */}
+      <style>{`[data-sonner-toaster][data-y-position="top"]{top:calc(${HEADER_HEIGHT_PX}px + env(safe-area-inset-top)) !important}`}</style>
       <WriteHeader draftStatus={draft.status} offline={!isOnline} onClose={close} />
 
       <main
         className="flex min-h-0 flex-1 flex-col px-4"
         style={{ paddingBottom: `calc(${DOCK_HEIGHT_PX + keyboardInset}px + env(safe-area-inset-bottom))` }}
       >
+        {prompt && <PromptLine prompt={prompt} onDismiss={() => setPrompt(null)} />}
         <label htmlFor="write-text" className="sr-only">
           Your entry
         </label>
@@ -154,16 +161,27 @@ export function Write() {
             }
           }}
           readOnly={save.status === "saving"}
-          placeholder={speech.isRecording ? "Listening… speak now." : "Start writing, or hold the mic to talk."}
-          className="min-h-0 w-full flex-1 resize-none bg-transparent py-2 text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none"
+          aria-describedby={prompt ? "write-prompt" : undefined}
+          placeholder={
+            speech.isRecording
+              ? "Listening… speak now."
+              : prompt
+                ? "Write your answer, or hold the mic to talk."
+                : "Start writing, or hold the mic to talk."
+          }
+          className="-mx-2 mt-1 min-h-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-2 text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0"
         />
 
         <div className="space-y-2 pb-2" aria-live="polite">
           {save.status === "failed" && (
             <WriteNotice
               tone="error"
-              message={`${save.message} Your words are still here and saved on this device.`}
-              action={{ label: "Retry", onClick: () => void handleSave() }}
+              message={`${save.message} Your words stay here as a draft.`}
+              action={
+                user
+                  ? { label: "Retry", onClick: () => void handleSave() }
+                  : { label: "Sign in", onClick: () => navigate("/login") }
+              }
             />
           )}
           {heldCount > 0 && (
@@ -186,8 +204,9 @@ export function Write() {
         <div className="space-y-2 px-4 py-3">
           <PromptChips
             disabled={busy}
+            selected={prompt}
             onPick={(p) => {
-              setText((prev) => appendBlock(prev, p))
+              setPrompt(p)
               textarea.current?.focus()
             }}
           />
@@ -209,7 +228,7 @@ export function Write() {
             )}
             <Button
               className="h-12 min-w-28 rounded-xl text-base"
-              disabled={!text.trim() || busy}
+              disabled={!canSave}
               onClick={() => void handleSave()}
             >
               {save.status === "saving" ? (
@@ -225,14 +244,12 @@ export function Write() {
         </div>
       </div>
 
-      {save.status === "saved" && (
-        <WhatIHeardSheet
-          outcome={save.outcome}
-          rewardLine={save.rewardLine}
-          onWriteAnother={writeAnother}
-          onDone={() => navigate("/journal")}
-        />
-      )}
+      <WhatIHeardSheet
+        outcome={save.status === "saved" ? save.outcome : null}
+        rewardLine={save.status === "saved" ? save.rewardLine : ""}
+        onWriteAnother={writeAnother}
+        onDone={() => navigate("/journal", { replace: true })}
+      />
     </div>,
     document.body,
   )

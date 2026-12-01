@@ -4,11 +4,16 @@ import { useCallback, useEffect, useRef, useState, type SetStateAction } from "r
 export type DraftStatus = "empty" | "saving" | "saved" | "unavailable"
 
 const STORAGE_KEY = "becoming.writeDraft"
+const PROMPT_KEY = "becoming.writePrompt"
 const SAVE_DELAY_MS = 600
 
 /** One draft per account on a shared device; signed-out writing has its own slot. */
 function draftKey(owner: string | undefined) {
   return `${STORAGE_KEY}:${owner ?? "signed-out"}`
+}
+
+function promptKey(textKey: string) {
+  return textKey.replace(STORAGE_KEY, PROMPT_KEY)
 }
 
 function readStored(key: string): string {
@@ -33,14 +38,19 @@ interface Draft {
   key: string
   text: string
   stored: string
+  /** The question the person chose to answer; shown above the text, never part of it. */
+  prompt: string | null
 }
 
 function load(key: string): Draft {
   const text = readStored(key)
-  return { key, text, stored: text }
+  return { key, text, stored: text, prompt: readStored(promptKey(key)) || null }
 }
 
-/** The writing screen's text for the signed-in account, auto-saved to this device shortly after each change. */
+/**
+ * The writing screen's text and chosen prompt for the signed-in account. The text is auto-saved to this
+ * device shortly after each change; the prompt is saved as soon as it is chosen.
+ */
 export function useWriteDraft(owner: string | undefined) {
   const key = draftKey(owner)
   const [loaded, setDraft] = useState(() => load(key))
@@ -79,12 +89,21 @@ export function useWriteDraft(owner: string | undefined) {
     setDraft((d) => ({ ...d, text: typeof next === "function" ? next(d.text) : next }))
   }, [])
 
+  const setPrompt = useCallback(
+    (prompt: string | null) => {
+      writeStored(promptKey(key), prompt ?? "")
+      setDraft((d) => ({ ...d, prompt }))
+    },
+    [key],
+  )
+
   const clear = useCallback(() => {
     latest.current = ""
     writeStored(key, "")
-    setDraft({ key, text: "", stored: "" })
+    writeStored(promptKey(key), "")
+    setDraft({ key, text: "", stored: "", prompt: null })
   }, [key])
 
   const status: DraftStatus = unavailable ? "unavailable" : !text ? "empty" : text === stored ? "saved" : "saving"
-  return { text, setText, status, clear }
+  return { text, setText, prompt: draft.prompt, setPrompt, status, clear }
 }

@@ -1,40 +1,81 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useId, useRef, type ReactNode } from "react"
+import { Button } from "../ui/button"
+import { useBackToClose } from "../../hooks/useBackToClose"
 
 interface BottomSheetProps {
+  open: boolean
   title: string
   onDismiss: () => void
   children: ReactNode
+  /** Actions pinned at the bottom in thumb reach; a plain Close button when omitted. */
+  footer?: ReactNode
 }
 
-/** A panel that rises from the bottom edge; tapping outside it or pressing Escape dismisses it. */
-export function BottomSheet({ title, onDismiss, children }: BottomSheetProps) {
+const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+
+/**
+ * A panel that rises from the bottom edge. Back, Escape and tapping outside it dismiss it; keyboard focus
+ * stays inside while it is open and returns to where it was when it closes.
+ */
+export function BottomSheet({ open, title, onDismiss, children, footer }: BottomSheetProps) {
   const panel = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  // Driven by `open` on a mounted sheet, not by mounting: React's dev double-mount would race two history entries.
+  useBackToClose(open, onDismiss)
 
   useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDismiss()
+    return () => opener?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onDismiss()
+      if (e.key !== "Tab" || !panel.current) return
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const inside = panel.current.contains(document.activeElement)
+      if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === panel.current)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onDismiss])
+  }, [open, onDismiss])
 
+  if (!open) return null
   return (
     <div className="fixed inset-0 z-[60] flex flex-col justify-end">
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onDismiss}
-        className="absolute inset-0 bg-black/40 animate-in fade-in-0"
-      />
+      <div aria-hidden onClick={onDismiss} className="absolute inset-0 bg-black/40 animate-in fade-in-0" />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t bg-background px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg outline-none animate-in slide-in-from-bottom-8"
+        className="relative flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background shadow-lg outline-none animate-in slide-in-from-bottom-8"
       >
-        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" />
-        {children}
+        <div aria-hidden className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-muted" />
+        <h2 id={titleId} className="px-4 pt-3 text-lg font-semibold">
+          {title}
+        </h2>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
+        <div className="border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          {footer ?? (
+            <Button variant="outline" className="h-12 w-full text-base" onClick={onDismiss}>
+              Close
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   )

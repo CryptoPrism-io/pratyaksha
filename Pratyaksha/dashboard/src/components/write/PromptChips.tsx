@@ -1,6 +1,7 @@
 import { useState } from "react"
-import { ChevronRight } from "lucide-react"
+import { Check, ChevronRight } from "lucide-react"
 import { ENTRY_TEMPLATES } from "../logs/LogEntryForm"
+import { cn } from "../../lib/utils"
 import { BottomSheet } from "./BottomSheet"
 
 type Template = (typeof ENTRY_TEMPLATES)[number]
@@ -14,56 +15,69 @@ function sentenceCase(name: string) {
 }
 
 const CHIP =
-  "flex h-11 shrink-0 items-center gap-1.5 rounded-full border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+  "flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
 
 interface PromptChipsProps {
   disabled: boolean
-  onPick: (prompt: string) => void
+  /** The prompt currently shown above the text, if any. */
+  selected: string | null
+  /** Picking the prompt already shown takes it away again. */
+  onPick: (prompt: string | null) => void
 }
 
-export function PromptChips({ disabled, onPick }: PromptChipsProps) {
+export function PromptChips({ disabled, selected, onPick }: PromptChipsProps) {
   const [showAll, setShowAll] = useState(false)
 
   const pick = (template: Template) => {
     setShowAll(false)
-    onPick(template.prompt)
+    onPick(template.prompt === selected ? null : template.prompt)
   }
 
   return (
     <>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide" role="group" aria-label="Prompts">
-        {FRONT.map((t) => (
-          <button key={t.id} type="button" disabled={disabled} className={CHIP} onClick={() => pick(t)}>
-            {sentenceCase(t.name)}
-          </button>
-        ))}
-        <button type="button" disabled={disabled} className={CHIP} onClick={() => setShowAll(true)}>
+        {FRONT.map((t) => {
+          const on = t.prompt === selected
+          return (
+            <button
+              key={t.id}
+              type="button"
+              disabled={disabled}
+              aria-pressed={on}
+              className={cn(CHIP, on ? "border-foreground/40 bg-muted" : "bg-background")}
+              onClick={() => pick(t)}
+            >
+              {on && <Check className="h-4 w-4" aria-hidden />}
+              {sentenceCase(t.name)}
+            </button>
+          )
+        })}
+        <button type="button" disabled={disabled} className={cn(CHIP, "bg-background")} onClick={() => setShowAll(true)}>
           More
           <ChevronRight className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      {showAll && (
-        <BottomSheet title="Prompts" onDismiss={() => setShowAll(false)}>
-          <h2 className="text-lg font-semibold">Pick a prompt</h2>
-          <ul className="mt-3 divide-y">
-            {ENTRY_TEMPLATES.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className="flex min-h-12 w-full items-center gap-3 py-3 text-left text-base"
-                  onClick={() => pick(t)}
-                >
-                  {t.icon}
-                  <span className="shrink-0 font-medium">{sentenceCase(t.name)}</span>
-                  <span className="ml-auto truncate text-sm text-muted-foreground">
-                    {t.prompt.split("\n")[0]}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </BottomSheet>
-      )}
+      <BottomSheet open={showAll} title="Pick a prompt" onDismiss={() => setShowAll(false)}>
+        <ul className="divide-y">
+          {ENTRY_TEMPLATES.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                aria-pressed={t.prompt === selected}
+                className="flex min-h-12 w-full items-center gap-3 py-3 text-left text-base"
+                onClick={() => pick(t)}
+              >
+                {t.icon}
+                <span className="shrink-0 font-medium">{sentenceCase(t.name)}</span>
+                <span className="ml-auto truncate text-sm text-muted-foreground">
+                  {t.prompt.split("\n")[0]}
+                </span>
+                {t.prompt === selected && <Check className="h-4 w-4 shrink-0" aria-label="Chosen" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
     </>
   )
 }
