@@ -1,4 +1,14 @@
-import { test, expect, settle, expectLayout, weekEntries } from "./helpers"
+import type { Page } from "@playwright/test"
+import { test, expect, settle, expectLayout, weekEntries, iso } from "./helpers"
+
+/** Opens the compact "Period:" button and picks an option from its sheet. */
+async function choosePeriod(page: Page, group: "Period" | "Period length", option: string) {
+  await page.getByRole("button", { name: /^Period:/ }).click()
+  const options = page.getByRole("radiogroup", { name: group })
+  await options.getByRole("radio", { name: option }).click()
+  await expect(options).toHaveCount(0)
+  await expect(page.getByRole("button", { name: new RegExp(`^Period: ${option}`) })).toBeVisible()
+}
 
 test.use({ signedIn: true })
 
@@ -10,14 +20,25 @@ test.describe("signed in: Today and Patterns with data", () => {
     await open("/today")
     await settle(page)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Eli")
-    await expect(page.getByText(/Across all 5 entries/)).toBeVisible()
-    await page.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { name: "Week" }).click()
+    await expect(page.getByText(/^All time: 5 entries/)).toBeVisible()
+    await choosePeriod(page, "Period", "This week")
     await expect(page.getByText(/you wrote 3 entries/)).toBeVisible()
     await expect(page.getByText(/67% were positive, up from 50%/)).toBeVisible()
     const filled = page.getByRole("button", { name: /: [1-9]\d* entr/ })
     expect(await filled.count()).toBeGreaterThanOrEqual(1)
     await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
     await expectLayout(page, "today-data")
+  })
+
+  test("tapping a day in Today's week strip opens the Journal filtered to that day", async ({ page, open, api }) => {
+    api.entries = weekEntries()
+    await open("/today")
+    await settle(page)
+    await page.getByRole("button", { name: /^Today, .*: [1-9]\d* entr/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/journal\\?.*date=${iso(new Date())}`))
+    await expect(page.getByRole("button", { name: /^Clear filter Day:/ })).toBeVisible()
+    await expect(page.getByText("Summary w1")).toBeVisible()
+    await expect(page.getByText("Summary l1")).toHaveCount(0)
   })
 
   test("Patterns Overview and Compare rows carry real values", async ({ page, open, api }) => {
@@ -86,23 +107,22 @@ test.describe("period control", () => {
     api.entries = weekEntries()
     await open("/today")
     await settle(page)
-    await page.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { name: "Month" }).click()
-    await expect(page.getByText(/This month you wrote|^This month/i).first()).toBeVisible()
+    await choosePeriod(page, "Period", "This month")
+    await expect(page.getByText(/this month you wrote/i).first()).toBeVisible()
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Patterns" }).click()
-    await expect(page.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { name: "Month" })).toHaveAttribute("aria-checked", "true")
+    await expect(page.getByRole("button", { name: /^Period: This month/ })).toBeVisible()
   })
 
   test("Day/Week/Month on Summaries carries to Compare", async ({ page, open, api }) => {
     api.entries = weekEntries()
     await open("/patterns?view=summaries")
     await settle(page)
-    const length = page.getByRole("radiogroup", { name: "Period length" })
-    await length.getByRole("radio", { name: "Month" }).click()
+    await choosePeriod(page, "Period length", "By month")
     await page.getByRole("radio", { name: "Compare" }).click()
-    await expect(page.getByRole("radiogroup", { name: "Period length" }).getByRole("radio", { name: "Month" })).toHaveAttribute("aria-checked", "true")
-    await page.getByRole("radiogroup", { name: "Period length" }).getByRole("radio", { name: "Day" }).click()
+    await expect(page.getByRole("button", { name: /^Period: By month/ })).toBeVisible()
+    await choosePeriod(page, "Period length", "By day")
     await page.getByRole("radio", { name: "Summaries" }).click()
-    await expect(page.getByRole("radiogroup", { name: "Period length" }).getByRole("radio", { name: "Day" })).toHaveAttribute("aria-checked", "true")
+    await expect(page.getByRole("button", { name: /^Period: By day/ })).toBeVisible()
   })
 
   test("Previous and Next step through time; Next is disabled at the present", async ({ page, open, api }) => {

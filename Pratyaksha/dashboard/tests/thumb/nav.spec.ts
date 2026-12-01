@@ -32,16 +32,17 @@ test.describe("signed out: tab bar and routing", () => {
 
   test("welcome karma toast does not cover the Write header controls", async ({ page, open }) => {
     await open("/write")
-    await page.waitForTimeout(1500)
-    const close = page.getByRole("button", { name: /close/i }).first()
-    const box = await close.boundingBox()
-    expect(box).not.toBeNull()
-    const covered = await page.evaluate(({ x, y }) => {
-      const top = document.elementFromPoint(x, y)
-      return top?.closest("[data-sonner-toast]") !== null && top !== null
-    }, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })
-    if (covered) await page.screenshot({ path: "tests/thumb/shots/write-toast-covers-close.png" })
-    expect(covered, "Close button is under the karma toast").toBe(false)
+    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })
+    await expect(toast).toBeVisible({ timeout: 5000 })
+    await page.waitForTimeout(500)
+    const close = page.getByRole("button", { name: "Close", exact: true })
+    const header = (await close.locator("xpath=ancestor::header[1]").boundingBox())!
+    const box = (await toast.boundingBox())!
+    if (box.y < header.y + header.height) await page.screenshot({ path: "tests/thumb/shots/write-toast-covers-close.png" })
+    expect(box.y, "the toast starts below the date / draft / Close row").toBeGreaterThanOrEqual(header.y + header.height - 1)
+    const b = (await close.boundingBox())!
+    const onTop = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-sonner-toast]") !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 })
+    expect(onTop, "Close button is under the karma toast").toBe(false)
   })
 
   test("the three Patterns views switch from the bottom control", async ({ page, open }) => {

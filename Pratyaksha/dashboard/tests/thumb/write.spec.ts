@@ -1,4 +1,4 @@
-import { test, expect, settle, expectLayout, record, daysAgo, tabBar } from "./helpers"
+import { test, expect, settle, expectLayout, record, daysAgo, UID } from "./helpers"
 
 test.use({ signedIn: true })
 
@@ -58,30 +58,24 @@ test.describe("signed in: Write", () => {
     await expectLayout(page, "write-sheet-pending")
   })
 
-  test("a 500 keeps the text and offers Retry, which sends again", async ({ page, open, api }) => {
-    let calls = 0
+  test("a 500 keeps the entry on this phone and says it will be sent, without claiming offline", async ({ page, open, api }) => {
+    api.entries = [record({ id: "a", date: daysAgo(1) })]
     api.handler = async (c, route) => {
       if (c.path === "/api/process-entry") {
-        calls++
-        await route.fulfill(calls === 1 ? { status: 500, json: { success: false, error: "boom" } } : { json: processed() })
+        await route.fulfill({ status: 500, json: { success: false, error: "boom" } })
         return true
       }
     }
     await open("/write")
     await settle(page)
     await writeAndSave(page, "Keep these words.")
-    // A 500 is treated as "server unreachable": the words go to the device and the sheet says so.
-    await expect(page.getByRole("dialog").or(page.getByRole("button", { name: "Retry" }))).toBeVisible()
-    const retry = page.getByRole("button", { name: "Retry" })
-    if (await retry.count()) {
-      await expect(page.getByLabel("Your entry")).toHaveValue("Keep these words.")
-      await retry.click()
-      await expect(page.getByRole("dialog")).toContainText("What I heard")
-    } else {
-      test.info().annotations.push({ type: "finding", description: "500 on process-entry shows the saved-on-device sheet, not a Retry; textarea cleared" })
-      await page.screenshot({ path: "tests/thumb/shots/write-500.png" })
-      throw new Error("500 reply did not keep the text and offer Retry (saw the device-saved sheet instead)")
-    }
+    const sheet = page.getByRole("dialog")
+    await expect(sheet).toContainText("Saved on this phone")
+    await expect(sheet).toContainText("sent automatically")
+    await expect(sheet).not.toContainText(/offline/i)
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(page).toHaveURL(/\/journal/)
+    await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toContainText(/1 entry saved on this device/)
   })
 
   test("a 4xx error keeps the text and offers Retry", async ({ page, open, api }) => {
@@ -111,10 +105,98 @@ test.describe("signed in: Write", () => {
     await open("/write")
     await settle(page)
     await writeAndSave(page, "Offline words")
-    await expect(page.getByRole("dialog")).toContainText("Kept on this device")
+    await expect(page.getByRole("dialog")).toContainText("Saved on this phone")
+    await expect(page.getByRole("dialog")).not.toContainText(/offline/i)
     await page.getByRole("button", { name: "Done" }).click()
     await expect(page).toHaveURL(/\/journal/)
     await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toContainText(/1 entry saved on this device/)
     await expectLayout(page, "journal-backlog-device")
+  })
+
+  test("a chosen prompt shows above the text, is replaced by the next, and is not saved into the entry", async ({ page, open, api }) => {
+    api.handler = async (c, route) => {
+      if (c.path === "/api/process-entry") {
+        await route.fulfill({ json: processed() })
+        return true
+      }
+    }
+    await open("/write")
+    await settle(page)
+    const save = page.getByRole("button", { name: "Save", exact: true })
+    const box = page.getByLabel("Your entry")
+    const prompt = page.locator("#write-prompt")
+    await page.getByRole("button", { name: "Morning" }).click()
+    await expect(prompt).toContainText("How am I feeling this morning?")
+    await expect(box).toHaveValue("")
+    await expect(save).toBeDisabled()
+    await page.getByRole("button", { name: "Goals" }).click()
+    await expect(prompt).toContainText("Goal I'm reflecting on:")
+    await expect(prompt).not.toContainText("this morning")
+    await box.fill("Ship the writing screen.")
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect(page.getByRole("dialog")).toContainText("What I heard")
+    const post = api.calls.find((c) => c.path === "/api/process-entry")
+    expect((post?.body as { text: string }).text).toBe("Ship the writing screen.")
+  })
+
+  test("a prompt from a link shows as a dismissible line, not as text", async ({ page, open }) => {
+    await open("/write?prompt=" + encodeURIComponent("What drained you today?"))
+    await settle(page)
+    await expect(page.locator("#write-prompt")).toHaveText("What drained you today?")
+    await expect(page.getByLabel("Your entry")).toHaveValue("")
+    await expect(page).not.toHaveURL(/prompt=/)
+    await page.getByRole("button", { name: "Remove prompt" }).click()
+    await expect(page.locator("#write-prompt")).toHaveCount(0)
+  })
+
+  test("an old draft holding prompt text is kept, and Save waits for the person's own words", async ({ page, open }) => {
+    await page.addInitScript((uid) => {
+      localStorage.setItem(`becoming.writeDraft:${uid}`, "How am I feeling this morning?\n\n")
+    }, UID)
+    await open("/write")
+    await settle(page)
+    const box = page.getByLabel("Your entry")
+    await expect(box).toHaveValue(/How am I feeling this morning\?/)
+    const save = page.getByRole("button", { name: "Save", exact: true })
+    await expect(save).toBeDisabled()
+    await box.press("End")
+    await box.type("Rested.")
+    await expect(save).toBeEnabled()
+  })
+
+  test("Back closes the More prompts sheet and stays on Write", async ({ page, open }) => {
+    await open("/today")
+    await settle(page)
+    await open("/write")
+    await settle(page)
+    await page.getByRole("button", { name: "More", exact: true }).click()
+    await expect(page.getByRole("dialog", { name: "Pick a prompt" })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect(page).toHaveURL(/\/write/)
+    await page.getByRole("button", { name: "More", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => history.state?.becomingSheet ?? null)).toBeNull()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/today/)
+  })
+
+  test("Back closes the result sheet and leaves an empty page to write another", async ({ page, open, api }) => {
+    api.handler = async (c, route) => {
+      if (c.path === "/api/process-entry") {
+        await route.fulfill({ json: processed() })
+        return true
+      }
+    }
+    await open("/write")
+    await settle(page)
+    await writeAndSave(page)
+    await expect(page.getByRole("dialog")).toContainText("What I heard")
+    await page.goBack()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect(page).toHaveURL(/\/write/)
+    await expect(page.getByLabel("Your entry")).toHaveValue("")
   })
 })

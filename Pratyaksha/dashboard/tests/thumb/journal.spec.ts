@@ -12,11 +12,14 @@ function mixed() {
 }
 
 test.describe("signed in: Journal", () => {
-  test("pending and failed cards say Waiting for analysis; banner counts them", async ({ page, open, api }) => {
+  test("pending and failed cards name their state and show the person's words; banner counts them", async ({ page, open, api }) => {
     api.entries = mixed()
     await open("/journal")
     await settle(page)
-    await expect(page.getByText("Waiting for analysis", { exact: true })).toHaveCount(2)
+    await expect(page.getByText("Waiting for analysis", { exact: true })).toHaveCount(1)
+    await expect(page.getByText("Analysis did not finish", { exact: true })).toHaveCount(1)
+    await expect(page.getByText("pending words", { exact: true })).toBeVisible()
+    await expect(page.getByText("failed words", { exact: true })).toBeVisible()
     await expect(page.getByText("Done one")).toBeVisible()
     await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toContainText("2 entries waiting for analysis")
     await expectLayout(page, "journal-mixed")
@@ -38,7 +41,7 @@ test.describe("signed in: Journal", () => {
     await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toHaveCount(0)
     const reprocess = api.calls.filter((c) => c.path.endsWith("/reprocess"))
     expect(reprocess.map((c) => c.path).sort()).toEqual(["/api/entry/f1/reprocess", "/api/entry/p1/reprocess"])
-    await expect(page.getByText("Waiting for analysis")).toHaveCount(0)
+    await expect(page.getByText(/^(Waiting for analysis|Analysis did not finish)$/)).toHaveCount(0)
   })
 
   test("a failing Retry keeps the banner and says why", async ({ page, open, api }) => {
@@ -88,21 +91,45 @@ test.describe("signed in: Journal", () => {
     await expect.poll(() => api.calls.some((c) => c.path === "/api/entry/d1/bookmark")).toBe(true)
   })
 
-  test("delete asks first and only calls the API after confirming", async ({ page, open, api }) => {
+  test("delete sits behind More, asks first, and only calls the API after confirming", async ({ page, open, api }) => {
     api.entries = mixed()
     await open("/journal")
     await settle(page)
     await page.getByText("Done two").click()
-    await page.getByRole("dialog").getByRole("button", { name: /delete/i }).click()
-    await expect(page.getByText("Delete this entry?")).toBeVisible()
+    await page.getByRole("dialog").getByRole("button", { name: "More" }).click()
+    await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Delete entry" }).click()
+    const confirm = page.getByRole("dialog", { name: "Delete this entry?" })
+    await expect(confirm).toBeVisible()
     expect(api.calls.some((c) => c.method === "DELETE")).toBe(false)
     await page.waitForTimeout(800)
     await expectLayout(page, "journal-delete-confirm")
-    await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Cancel" }).click()
+    await confirm.getByRole("button", { name: "Keep it" }).click()
+    await expect(confirm).toHaveCount(0)
     expect(api.calls.some((c) => c.method === "DELETE")).toBe(false)
-    await page.getByRole("button", { name: "Delete", exact: true }).last().click()
-    await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Delete", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "More" }).click()
+    await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Delete entry" }).click()
+    await page.getByRole("dialog", { name: "Delete this entry?" }).getByRole("button", { name: "Yes, delete this entry" }).click()
     await expect.poll(() => api.calls.find((c) => c.method === "DELETE")?.path).toBe("/api/entry/d2")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+  })
+
+  test("Back closes the More sheet, then the entry sheet, and stays on Journal", async ({ page, open, api }) => {
+    api.entries = mixed()
+    await open("/journal")
+    await settle(page)
+    await page.getByText("Done two").click()
+    const entry = page.getByRole("dialog", { name: "Done two" })
+    await expect(entry).toBeVisible()
+    await entry.getByRole("button", { name: "More" }).click()
+    const more = page.getByRole("dialog", { name: "More" })
+    await expect(more).toBeVisible()
+    await page.goBack()
+    await expect(more).toHaveCount(0)
+    await expect(entry).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect(page).toHaveURL(/\/journal/)
+    await expect(page.getByText("Done one")).toBeVisible()
   })
 
   test("deep link /journal?mode=Anxious filters, shows a clearable chip", async ({ page, open, api }) => {
