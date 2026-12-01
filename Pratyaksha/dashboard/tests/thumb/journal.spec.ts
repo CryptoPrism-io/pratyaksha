@@ -77,6 +77,8 @@ test.describe("signed in: Journal", () => {
     api.entries = mixed()
     await open("/journal")
     await settle(page)
+    // The backlog banner arrives after the list and pushes the cards down; measure once it is in place.
+    await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toBeVisible()
     const card = page.getByText("Done one").locator("xpath=ancestor::*[@role='button'][1]")
     const b = (await card.boundingBox())!
     await page.touchscreen.tap(1, 1).catch(() => {})
