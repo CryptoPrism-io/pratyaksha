@@ -39,20 +39,22 @@ function OverviewView() {
 
   if (isLoading) return <LoadingLines />
   if (isError) return <LoadFailed onRetry={() => refetch()} />
-  if (inPeriod.length === 0) {
-    return (
-      <EmptyPeriod
-        message={describePeriod(entries, period.rangeRef, now)}
-        alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
-      />
-    )
-  }
+  const empty = inPeriod.length === 0
   const caption = periodCaption(entries, period.rangeRef, now)
   return (
     <>
-      <p className="text-base">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
-      <ScoreCard scores={scores} />
-      <ChartList charts={CHARTS} caption={caption} stars={stars} />
+      {empty ? (
+        <EmptyPeriod
+          message={describePeriod(entries, period.rangeRef, now)}
+          alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+        />
+      ) : (
+        <>
+          <p className="text-base">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
+          <ScoreCard scores={scores} />
+        </>
+      )}
+      <ChartList charts={CHARTS} caption={caption} stars={stars} listHidden={empty} />
     </>
   )
 }

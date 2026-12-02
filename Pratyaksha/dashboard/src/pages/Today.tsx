@@ -66,7 +66,6 @@ export function Today() {
           </p>
         )}
         <ScoreCard scores={scores} />
-        <ChartList charts={preview} caption={caption} stars={stars} showAll />
       </>
     )
   }
@@ -86,6 +85,9 @@ export function Today() {
           <PeriodButton variant="range" />
         </div>
         {body}
+        {!isLoading && !isError && (
+          <ChartList charts={preview} caption={caption} stars={stars} showAll listHidden={inPeriod.length === 0} />
+        )}
       </section>
       {!isLoading && !isError && (
         <section aria-labelledby="prompts-title">

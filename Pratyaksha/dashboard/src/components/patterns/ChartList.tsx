@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog"
 import { ChevronRight } from "lucide-react"
 import { useBackToClose } from "../../hooks/useBackToClose"
 import { Skeleton } from "../ui/skeleton"
+import { PeriodButton } from "../shared/PeriodControl"
 import { primaryAction } from "./journal"
 import type { ChartDef } from "./charts"
 import type { NorthStar } from "./scores"
@@ -37,8 +38,9 @@ function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null;
                   </Suspense>
                 </div>
               </div>
-              <div className="border-t px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2">
-                <Dialog.Close className={`${primaryAction} w-full`}>Close</Dialog.Close>
+              <div className="flex gap-2 border-t px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2">
+                <PeriodButton variant="range" />
+                <Dialog.Close className={`${primaryAction} flex-1`}>Close</Dialog.Close>
               </div>
             </>
           )}
@@ -50,19 +52,26 @@ function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null;
 
 const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
 
-/** Charts by name; each row opens that chart full-screen. `showAll` adds a row to the full list on Patterns. */
+/**
+ * Charts by name; each row opens that chart full-screen. `showAll` adds a row to the full list on Patterns.
+ * `listHidden` keeps an open chart on screen when the period picked inside it has no entries.
+ */
 export function ChartList({
   charts,
   caption,
   stars = {},
   showAll = false,
+  listHidden = false,
 }: {
   charts: ChartDef[]
   caption: string
   stars?: Stars
   showAll?: boolean
+  listHidden?: boolean
 }) {
   const [open, setOpen] = useState<ChartDef | null>(null)
+  const sheet = <ChartSheet chart={open} caption={caption} star={open ? (stars[open.id] ?? null) : null} onClose={() => setOpen(null)} />
+  if (listHidden) return sheet
   return (
     <section aria-labelledby="chart-list-title">
       <h2 id="chart-list-title" className="mb-2 text-sm font-medium text-muted-foreground">
@@ -95,7 +104,7 @@ export function ChartList({
           </li>
         )}
       </ul>
-      <ChartSheet chart={open} caption={caption} star={open ? (stars[open.id] ?? null) : null} onClose={() => setOpen(null)} />
+      {sheet}
     </section>
   )
 }
