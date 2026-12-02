@@ -13,17 +13,11 @@ name: Deploy Pratyaksha Backend (Lightsail)
 # ~10-min image rebuild (the canonical frontend is served by Firebase, not the
 # container). Manual runs available via workflow_dispatch.
 
+# Manual only: this job targets the Lightsail service, which no longer exists.
+# The backend runs as a docker compose service on cp-consolidated and is
+# deployed by hand until this workflow is pointed at it.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'Pratyaksha/dashboard/server/**'
-      - 'Pratyaksha/dashboard/Dockerfile'
-      - 'Pratyaksha/dashboard/package.json'
-      - 'Pratyaksha/dashboard/package-lock.json'
-      - 'Pratyaksha/dashboard/scripts/deploy-lightsail.sh'
-      - '.github/workflows/deploy-backend.yml'
 
 env:
   AWS_REGION: us-east-1

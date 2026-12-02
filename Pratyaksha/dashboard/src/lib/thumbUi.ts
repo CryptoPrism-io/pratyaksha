@@ -1,12 +1,12 @@
 /**
- * The thumb-first phone UI ships behind a per-device switch so it can be tried
- * on the live site before it becomes the default. `?ui=thumb` turns it on,
- * `?ui=classic` turns it off; the choice is remembered on the device.
+ * Phones get the thumb-first UI by default. `?ui=classic` switches a device
+ * back to the classic layout and `?ui=thumb` returns it; the choice is
+ * remembered on the device.
  */
 export type UiMode = "thumb" | "classic"
 
 const STORAGE_KEY = "becoming.ui"
-export const DEFAULT_UI_MODE: UiMode = "classic"
+export const DEFAULT_UI_MODE: UiMode = "thumb"
 export const PHONE_MAX_SHORT_SIDE_PX = 768
 
 function parse(value: string | null): UiMode | null {
