@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom"
 import { ChartList } from "../components/patterns/ChartList"
 import { CHARTS } from "../components/patterns/charts"
 import { CompareView } from "../components/patterns/CompareView"
+import { ScoreCard } from "../components/patterns/ScoreCard"
+import { northStar, periodScores } from "../components/patterns/scores"
 import { usePeriod } from "../components/patterns/period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
 import { useJournal } from "../components/patterns/journal"
@@ -27,7 +29,13 @@ function parseView(value: string | null): View {
 function OverviewView() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
   const period = usePeriod()
-  const inPeriod = useMemo(() => entriesIn(entries, periodWindow(period.rangeRef, now)), [entries, period.rangeRef, now])
+  const window = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
+  const inPeriod = useMemo(() => entriesIn(entries, window), [entries, window])
+  const scores = useMemo(() => periodScores(inPeriod, window, now), [inPeriod, window, now])
+  const stars = useMemo(
+    () => Object.fromEntries(CHARTS.map((c) => [c.id, northStar(c.id, inPeriod, entries, window, now)])),
+    [inPeriod, entries, window, now],
+  )
 
   if (isLoading) return <LoadingLines />
   if (isError) return <LoadFailed onRetry={() => refetch()} />
@@ -43,7 +51,8 @@ function OverviewView() {
   return (
     <>
       <p className="text-base">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
-      <ChartList charts={CHARTS} caption={caption} />
+      <ScoreCard scores={scores} />
+      <ChartList charts={CHARTS} caption={caption} stars={stars} />
     </>
   )
 }

@@ -3,14 +3,34 @@ import { Link } from "react-router-dom"
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { StepNav } from "../shared/PeriodControl"
-import { comparePeriods, latestEntryDay, offsetOf, periodWindow, type CompareRow } from "../today/periodSentences"
+import {
+  comparePeriods,
+  entriesIn,
+  latestEntryDay,
+  offsetOf,
+  periodWindow,
+  previousPeriod,
+  type CompareRow,
+} from "../today/periodSentences"
+import { SCORE_PARTS, periodScores, type Scores } from "./scores"
 import { usePeriod } from "./period"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "./states"
 import { primaryAction, useJournal } from "./journal"
 import { useTimeSwipe } from "./useTimeSwipe"
 
 /** Rows where a rise is good news get teal for up and rose for down. */
-const UP_IS_GOOD = new Set(["Entries", "Share positive"])
+const UP_IS_GOOD = new Set(["Entries", "Share positive", "Score", ...SCORE_PARTS.map((p) => p.label)])
+
+/** Score rows for the comparison: the overall score, then each part, before and after. */
+function scoreRows(before: Scores, after: Scores): CompareRow[] {
+  const row = (label: string, a: number | null, b: number | null): CompareRow => ({
+    label,
+    before: a === null ? null : String(a),
+    after: b === null ? "No data" : String(b),
+    direction: a === null || b === null ? null : b > a ? "up" : b < a ? "down" : "same",
+  })
+  return [row("Score", before.overall, after.overall), ...SCORE_PARTS.map((p) => row(p.label, before[p.key], after[p.key]))]
+}
 
 function Trend({ row }: { row: CompareRow }) {
   if (!row.direction) return null
@@ -37,6 +57,13 @@ export function CompareView() {
   const period = usePeriod()
   const swipe = useTimeSwipe()
   const comparison = useMemo(() => comparePeriods(entries, period.stepRef, now), [entries, period.stepRef, now])
+  const scores = useMemo(() => {
+    const of = (ref: typeof period.stepRef) => {
+      const window = periodWindow(ref, now)
+      return periodScores(entriesIn(entries, window), window, now)
+    }
+    return scoreRows(of(previousPeriod(period.stepRef) ?? period.stepRef), of(period.stepRef))
+  }, [entries, period.stepRef, now])
 
   let body
   if (isLoading) body = <LoadingLines />
@@ -59,7 +86,7 @@ export function CompareView() {
       <div className="space-y-4">
         <p className="text-xl leading-snug">{comparison.sentence}</p>
         <dl className="divide-y rounded-lg border">
-          {comparison.rows.map((row) => (
+          {[...scores, ...comparison.rows].map((row) => (
             <div key={row.label} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <dt className="w-28 shrink-0 text-sm text-muted-foreground">{row.label}</dt>
               <dd className="min-w-0 flex-1 break-words">

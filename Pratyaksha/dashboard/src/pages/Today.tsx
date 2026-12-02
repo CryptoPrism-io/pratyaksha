@@ -5,6 +5,8 @@ import { useDemoPersona } from "../contexts/DemoPersonaContext"
 import { ChartList } from "../components/patterns/ChartList"
 import { CHARTS } from "../components/patterns/charts"
 import { usePeriod } from "../components/patterns/period"
+import { ScoreCard } from "../components/patterns/ScoreCard"
+import { northStar, periodScores } from "../components/patterns/scores"
 import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
 import { useJournal } from "../components/patterns/journal"
 import { PeriodButton } from "../components/shared/PeriodControl"
@@ -29,7 +31,14 @@ export function Today() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
   const period = usePeriod()
 
-  const inPeriod = useMemo(() => entriesIn(entries, periodWindow(period.rangeRef, now)), [entries, period.rangeRef, now])
+  const window = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
+  const inPeriod = useMemo(() => entriesIn(entries, window), [entries, window])
+  const scores = useMemo(() => periodScores(inPeriod, window, now), [inPeriod, window, now])
+  const preview = CHARTS.slice(0, 2)
+  const stars = useMemo(
+    () => Object.fromEntries(CHARTS.slice(0, 2).map((c) => [c.id, northStar(c.id, inPeriod, entries, window, now)])),
+    [inPeriod, entries, window, now],
+  )
   const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
   const caption = periodCaption(entries, period.rangeRef, now)
 
@@ -56,7 +65,8 @@ export function Today() {
             {notice}
           </p>
         )}
-        <ChartList charts={CHARTS.slice(0, 2)} caption={caption} showAll />
+        <ScoreCard scores={scores} />
+        <ChartList charts={preview} caption={caption} stars={stars} showAll />
       </>
     )
   }

@@ -6,8 +6,12 @@ import { useBackToClose } from "../../hooks/useBackToClose"
 import { Skeleton } from "../ui/skeleton"
 import { primaryAction } from "./journal"
 import type { ChartDef } from "./charts"
+import type { NorthStar } from "./scores"
 
-function ChartSheet({ chart, caption, onClose }: { chart: ChartDef | null; caption: string; onClose: () => void }) {
+/** Headline number per chart id; a chart with none shows only its name. */
+export type Stars = Record<string, NorthStar | null>
+
+function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null; caption: string; star: NorthStar | null; onClose: () => void }) {
   useBackToClose(chart !== null, onClose)
   return (
     <Dialog.Root open={chart !== null} onOpenChange={(open) => !open && onClose()}>
@@ -18,6 +22,12 @@ function ChartSheet({ chart, caption, onClose }: { chart: ChartDef | null; capti
               <div className="px-4 pb-2 pt-4">
                 <Dialog.Title className="text-lg font-semibold">{chart.name}</Dialog.Title>
                 <Dialog.Description className="text-base">{chart.howToRead}</Dialog.Description>
+                {star && (
+                  <p className="mt-3 flex items-baseline gap-2" data-testid="north-star">
+                    <span className="text-4xl font-semibold tabular-nums leading-none">{star.value}</span>
+                    <span className="text-base text-muted-foreground">{star.label}</span>
+                  </p>
+                )}
                 <p className="mt-1 text-sm text-muted-foreground">{caption}</p>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4">
@@ -41,7 +51,17 @@ function ChartSheet({ chart, caption, onClose }: { chart: ChartDef | null; capti
 const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
 
 /** Charts by name; each row opens that chart full-screen. `showAll` adds a row to the full list on Patterns. */
-export function ChartList({ charts, caption, showAll = false }: { charts: ChartDef[]; caption: string; showAll?: boolean }) {
+export function ChartList({
+  charts,
+  caption,
+  stars = {},
+  showAll = false,
+}: {
+  charts: ChartDef[]
+  caption: string
+  stars?: Stars
+  showAll?: boolean
+}) {
   const [open, setOpen] = useState<ChartDef | null>(null)
   return (
     <section aria-labelledby="chart-list-title">
@@ -56,6 +76,12 @@ export function ChartList({ charts, caption, showAll = false }: { charts: ChartD
                 <span className="block font-medium">{chart.name}</span>
                 <span className="block truncate text-sm text-muted-foreground">{chart.description}</span>
               </span>
+              {stars[chart.id] && (
+                <span className="shrink-0 text-right">
+                  <span className="block font-semibold tabular-nums">{stars[chart.id]!.value}</span>
+                  <span className="block text-xs text-muted-foreground">{stars[chart.id]!.label}</span>
+                </span>
+              )}
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           </li>
@@ -69,7 +95,7 @@ export function ChartList({ charts, caption, showAll = false }: { charts: ChartD
           </li>
         )}
       </ul>
-      <ChartSheet chart={open} caption={caption} onClose={() => setOpen(null)} />
+      <ChartSheet chart={open} caption={caption} star={open ? (stars[open.id] ?? null) : null} onClose={() => setOpen(null)} />
     </section>
   )
 }
