@@ -1,7 +1,10 @@
 import { useState, useCallback, useMemo, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { DashboardGrid, ChartCard } from "../components/layout/DashboardGrid"
-import { useStats, useEntries } from "../hooks/useEntries"
+import { useStats, useEntries, useAnalysedEntries, useEntriesRaw } from "../hooks/useEntries"
+import { useDateFilter } from "../contexts/DateFilterContext"
+import { ScoreCard } from "../components/patterns/ScoreCard"
+import { northStar, periodScores } from "../components/patterns/scores"
 import { useAuth } from "../contexts/AuthContext"
 import { useKarma } from "../contexts/KarmaContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
@@ -41,6 +44,13 @@ export function Dashboard() {
   // Entries, Recent and Words count what the person wrote; Positive reads the analysed stats.
   const { data: entries, refetch } = useEntries()
   const written = entries ? calculateStats(entries) : undefined
+  // The score and each chart's headline number read the same analysed entries the charts draw.
+  const { data: analysed } = useAnalysedEntries()
+  const { data: everyEntry } = useEntriesRaw()
+  const { dateRange } = useDateFilter()
+  const scoreNow = useMemo(() => new Date(), [])
+  const scores = useMemo(() => periodScores(analysed ?? [], dateRange ?? null, scoreNow), [analysed, dateRange, scoreNow])
+  const metric = (chartId: string) => northStar(chartId, analysed ?? [], everyEntry ?? [], dateRange ?? null, scoreNow)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const { theme, setTheme } = useTheme()
   const queryClient = useQueryClient()
@@ -162,6 +172,9 @@ export function Dashboard() {
         </div>
       ) : (
         <DashboardGrid>
+          <div className="col-span-2 md:col-span-2 lg:col-span-12">
+            <ScoreCard scores={scores} wide />
+          </div>
           {/* Row 1: Streak Calendar + Contradiction Flow (hero tier) */}
           <div data-tour="streak-widget" className="col-span-1 lg:col-span-4 animate-card-mount stagger-1">
             <StreakWidget />
@@ -169,6 +182,7 @@ export function Dashboard() {
 
           <ChartCard
             data-tour="contradiction-flow"
+            metric={metric("flow")}
             title="Contradiction Flow"
             description="Type → Contradiction → Mode"
             tooltip="Sankey diagram showing how entry types flow through contradictions to cognitive modes. Reveals hidden connections in your thought patterns."
@@ -182,6 +196,7 @@ export function Dashboard() {
           {/* Row 2: Energy Patterns - Full width overview */}
           <ChartCard
             data-tour="energy-patterns"
+            metric={metric("energy")}
             title="Energy Patterns"
             description="Growth, Stability & Challenge patterns with benchmarks"
             tooltip="Shows your energy distribution across Growth, Stability, and Challenge categories compared to optimal ranges. Helps identify which areas need attention."
@@ -195,6 +210,7 @@ export function Dashboard() {
           {/* Row 3: Energy-Mode Matrix + Mode Distribution */}
           <ChartCard
             data-tour="energy-matrix"
+            metric={metric("energy-mode")}
             title="Energy-Mode Matrix"
             description="Click to filter logs"
             tooltip="Visualizes the relationship between your energy levels and cognitive modes. Click any bar or bubble to see related entries."
@@ -207,6 +223,7 @@ export function Dashboard() {
 
           <ChartCard
             data-tour="mode-distribution"
+            metric={metric("modes")}
             title="Mode Distribution"
             description="Cognitive modes breakdown"
             tooltip="Pie chart showing the distribution of your cognitive modes (Reflective, Calm, Hopeful, etc.). Understand your dominant mental patterns."
@@ -220,6 +237,7 @@ export function Dashboard() {
           {/* Row 4: Emotional Timeline + Contradiction Tracker */}
           <ChartCard
             data-tour="emotional-timeline"
+            metric={metric("mood")}
             title="Emotional Timeline"
             description="Sentiment trends over time"
             tooltip="Track how your emotions evolve over time. The line shows sentiment score trends, helping you identify patterns and cycles in your mental states."
@@ -232,6 +250,7 @@ export function Dashboard() {
 
           <ChartCard
             data-tour="contradiction-tracker"
+            metric={metric("conflicts")}
             title="Contradiction Tracker"
             description="Monitor recurring patterns"
             tooltip="Tracks internal conflicts like Hope vs. Hopelessness, Control vs. Surrender. High counts may indicate areas needing attention or integration."
@@ -249,6 +268,7 @@ export function Dashboard() {
 
           <ChartCard
             data-tour="theme-tags"
+            metric={metric("themes")}
             title="Theme Tags"
             description="Most frequent themes"
             tooltip="Word cloud of AI-extracted themes from your entries. Larger words appear more frequently. Helps identify recurring topics in your thoughts."
@@ -261,6 +281,7 @@ export function Dashboard() {
 
           <ChartCard
             data-tour="daily-rhythm"
+            metric={metric("rhythm")}
             title="Daily Rhythm"
             description="Entry patterns by time"
             tooltip="Shows when you typically journal during the week. Identify your most productive reflection times and build better habits."

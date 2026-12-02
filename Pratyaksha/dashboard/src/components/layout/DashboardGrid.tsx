@@ -49,6 +49,8 @@ interface ChartCardProps {
   defaultCollapsed?: boolean
   /** AI Explainer - chart type for AI explanations (Sprint 14) */
   aiExplainer?: ChartType
+  /** The chart's one headline number, shown beside the title. */
+  metric?: { value: string; label: string } | null
   /** AI Explainer - chart data for AI analysis */
   aiExplainerData?: Record<string, unknown>
   /** AI Explainer - summary context */
@@ -72,6 +74,7 @@ export function ChartCard({
   collapsible = true,
   defaultCollapsed = false,
   aiExplainer,
+  metric,
   aiExplainerData,
   aiExplainerSummary,
 }: ChartCardProps) {
@@ -163,6 +166,12 @@ export function ChartCard({
             </div>
           )}
           <div className="flex-1" />
+          {metric && (
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap" data-testid="chart-metric">
+              <span className="text-sm sm:text-2xl font-semibold tabular-nums leading-none">{metric.value}</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">{metric.label}</span>
+            </p>
+          )}
           {tooltip && (
             <TooltipProvider>
               <Tooltip>
