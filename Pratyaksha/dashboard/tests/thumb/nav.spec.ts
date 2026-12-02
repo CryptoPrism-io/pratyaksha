@@ -22,27 +22,32 @@ test.describe("signed out: tab bar and routing", () => {
     await expect(page).toHaveURL(/\/write$/)
   })
 
-  test("Write is full screen with no tab bar", async ({ page, open }) => {
+  test("Write keeps the tab bar and offers a way to start on an empty page", async ({ page, open }) => {
     await open("/write")
     await settle(page)
     await expect(page.getByLabel("Your entry")).toBeVisible()
-    await expect(tabBar(page)).toHaveCount(0)
+    await expect(tabBar(page)).toBeVisible()
+    const ideas = page.getByRole("region", { name: "Ideas to start" })
+    await expect(ideas.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/)
+    await ideas.getByRole("button").first().click()
+    await expect(page.locator("#write-prompt")).toBeVisible()
+    await expect(ideas).toHaveCount(0)
+    await page.getByRole("button", { name: "Remove prompt" }).click()
+    await tabBar(page).getByRole("link", { name: "Journal" }).click()
+    await expect(page).toHaveURL(/\/journal$/)
+    await page.goBack()
     await expectLayout(page, "signedout-write")
   })
 
-  test("welcome karma toast does not cover the Write header controls", async ({ page, open }) => {
+  test("welcome karma toast does not cover the Write header", async ({ page, open }) => {
     await open("/write")
     const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })
     await expect(toast).toBeVisible({ timeout: 5000 })
     await page.waitForTimeout(500)
-    const close = page.getByRole("button", { name: "Close", exact: true })
-    const header = (await close.locator("xpath=ancestor::header[1]").boundingBox())!
+    const header = (await page.locator("header").filter({ has: page.getByRole("status") }).last().boundingBox())!
     const box = (await toast.boundingBox())!
     if (box.y < header.y + header.height) await page.screenshot({ path: "tests/thumb/shots/write-toast-covers-close.png" })
-    expect(box.y, "the toast starts below the date / draft / Close row").toBeGreaterThanOrEqual(header.y + header.height - 1)
-    const b = (await close.boundingBox())!
-    const onTop = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-sonner-toast]") !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 })
-    expect(onTop, "Close button is under the karma toast").toBe(false)
+    expect(box.y, "the toast starts below the date / draft row").toBeGreaterThanOrEqual(header.y + header.height - 1)
   })
 
   test("the three Patterns views switch from the bottom control", async ({ page, open }) => {
@@ -78,8 +83,8 @@ test.describe("signed out: tab bar and routing", () => {
     })
   }
 
-  test("tab bar is present on every thumb screen except Write", async ({ page, open }) => {
-    for (const p of ["/today", "/journal", "/patterns", "/patterns?view=compare", "/chat"]) {
+  test("tab bar is present on every thumb screen", async ({ page, open }) => {
+    for (const p of ["/today", "/journal", "/write", "/patterns", "/patterns?view=compare", "/chat"]) {
       await open(p)
       await settle(page)
       await expect(tabBar(page), p).toBeVisible()

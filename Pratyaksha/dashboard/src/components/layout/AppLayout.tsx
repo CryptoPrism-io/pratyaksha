@@ -17,9 +17,6 @@ const standaloneRoutes = ['/', '/blog', '/research']
 // App-shaped routes that are not part of the signed-in app, so no tab bar
 const noTabBarRoutes = ['/login', '/signup', '/home-old']
 
-// The writing view is full screen with its own bottom dock
-const WRITE_ROUTE = '/write'
-
 // Thumb pages that show data: a signed-out visitor must be told it is a demo journal.
 // Chat renders its own banner.
 const demoBannerRoutes = ['/today', '/journal', '/patterns']
@@ -43,7 +40,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     return <>{children}</>
   }
 
-  const showTabBar = thumb && location.pathname !== WRITE_ROUTE && !noTabBarRoutes.includes(location.pathname)
+  const showTabBar = thumb && !noTabBarRoutes.includes(location.pathname)
 
   // Regular app pages with main Header
   return (

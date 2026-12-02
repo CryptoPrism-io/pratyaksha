@@ -79,7 +79,7 @@ export function MicButton({ recording, transcribing, seconds, disabled, onStart,
         </>
       ) : (
         <>
-          <Mic className="h-5 w-5" aria-hidden />
+          <Mic className="h-5 w-5 text-teal-500" aria-hidden />
           Hold to talk
         </>
       )}

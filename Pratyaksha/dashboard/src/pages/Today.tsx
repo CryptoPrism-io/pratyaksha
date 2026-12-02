@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
+import { greeting } from "../components/today/greeting"
 import { useAuth } from "../contexts/AuthContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
 import { ChartList } from "../components/patterns/ChartList"
@@ -19,11 +20,6 @@ import {
   suggestPrompts,
   thingToNotice,
 } from "../components/today/periodSentences"
-
-function greeting(now: Date): string {
-  const h = now.getHours()
-  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
-}
 
 export function Today() {
   const { user } = useAuth()

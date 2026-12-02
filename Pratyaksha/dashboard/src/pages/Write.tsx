@@ -11,8 +11,11 @@ import { hasOwnWords } from "../components/write/prompt"
 import { WhatIHeardSheet } from "../components/write/WhatIHeardSheet"
 import { WriteHeader } from "../components/write/WriteHeader"
 import { WriteNotice } from "../components/write/WriteNotice"
+import { WriteWelcome } from "../components/write/WriteWelcome"
+import { suggestPrompts } from "../components/today/periodSentences"
 import { describeSaveError, streakNote, toOutcome, type SaveOutcome } from "../components/write/saveOutcome"
 import { useAuth } from "../contexts/AuthContext"
+import { useDemoPersona } from "../contexts/DemoPersonaContext"
 import { useOffline } from "../contexts/OfflineContext"
 import { useKarma } from "../contexts/KarmaContext"
 import { useEntries } from "../hooks/useEntries"
@@ -21,7 +24,7 @@ import { useKeyboardInset } from "../hooks/useKeyboardInset"
 import { useSpeechToText } from "../hooks/useSpeechToText"
 import { useStreak } from "../hooks/useStreak"
 import { useWriteDraft } from "../hooks/useWriteDraft"
-import { DOCK_AT_BOTTOM } from "../lib/thumbLayout"
+import { TAB_BAR_HEIGHT_PX } from "../lib/thumbLayout"
 
 type SaveState =
   | { status: "idle" }
@@ -29,9 +32,7 @@ type SaveState =
   | { status: "saved"; outcome: SaveOutcome; rewardLine: string }
   | { status: "failed"; message: string }
 
-/** Chips row (44) + button row (48) + padding and gap (24). */
-const DOCK_HEIGHT_PX = 116
-/** The date / draft / Close row (44px) plus room for the close badge sonner hangs off each toast's corner. */
+/** The date / draft row (44px) plus room for the close badge sonner hangs off each toast's corner. */
 const HEADER_HEIGHT_PX = 60
 
 const SIGN_IN_TO_SAVE = "Sign in to save entries to your journal."
@@ -45,6 +46,7 @@ export function Write() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
+  const { personaConfig } = useDemoPersona()
   const draft = useWriteDraft(user?.uid)
   const { text, setText, prompt, setPrompt } = draft
   const [save, setSave] = useState<SaveState>({ status: "idle" })
@@ -83,11 +85,6 @@ export function Write() {
       { replace: true },
     )
   }, [linkedPrompt, setPrompt, setSearchParams])
-
-  const close = () => {
-    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1)
-    else navigate("/today")
-  }
 
   const busy = save.status === "saving" || speech.isRecording || speech.isProcessing
   const canSave = hasOwnWords(text) && !busy
@@ -132,19 +129,27 @@ export function Write() {
   }
 
   const heldCount = recordings.held.length
+  const keyboardOpen = keyboardInset > 0
+  const showWelcome = !text && !prompt && !keyboardOpen && save.status === "idle" && !speech.isRecording && !speech.isProcessing
+  const pickPrompt = (next: string | null) => {
+    setPrompt(next)
+    textarea.current?.focus()
+  }
 
   // Portalled out of the app layout's stacking context so it covers the app header and sits above the
   // app-wide offline badge (z-50), which would otherwise cover Save; the header shows offline instead.
+  // It stops at the tab bar so the other places stay one tap away, and takes the whole screen while
+  // the keyboard is up, when every row counts.
   return createPortal(
-    <div className="fixed inset-0 z-[55] flex flex-col bg-background text-foreground">
-      {/* App-wide toasts sit at the top, exactly where Close is; drop them below this screen's header. */}
+    <div
+      className="fixed inset-x-0 top-0 z-[55] flex flex-col bg-background text-foreground"
+      style={{ bottom: keyboardOpen ? keyboardInset : `calc(${TAB_BAR_HEIGHT_PX}px + env(safe-area-inset-bottom))` }}
+    >
+      {/* App-wide toasts sit at the top; drop them below this screen's header. */}
       <style>{`[data-sonner-toaster][data-y-position="top"]{top:calc(${HEADER_HEIGHT_PX}px + env(safe-area-inset-top)) !important}`}</style>
-      <WriteHeader draftStatus={draft.status} offline={!isOnline} onClose={close} />
+      <WriteHeader draftStatus={draft.status} offline={!isOnline} />
 
-      <main
-        className="flex min-h-0 flex-1 flex-col px-4"
-        style={{ paddingBottom: `calc(${DOCK_HEIGHT_PX + keyboardInset}px + env(safe-area-inset-bottom))` }}
-      >
+      <main className="flex min-h-0 flex-1 flex-col px-4">
         {prompt && <PromptLine prompt={prompt} onDismiss={() => setPrompt(null)} />}
         <label htmlFor="write-text" className="sr-only">
           Your entry
@@ -169,8 +174,19 @@ export function Write() {
                 ? "Write your answer, or hold the mic to talk."
                 : "Start writing, or hold the mic to talk."
           }
-          className="-mx-2 mt-1 min-h-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-2 text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0"
+          className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded-lg bg-transparent px-2 py-2 text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
         />
+
+        {showWelcome && (
+          <WriteWelcome
+            name={user ? user.displayName?.split(" ")[0] : personaConfig.name}
+            streak={streak}
+            loggedToday={loggedToday}
+            hasEntries={entries.length > 0}
+            prompts={suggestPrompts(entries)}
+            onPick={pickPrompt}
+          />
+        )}
 
         <div className="space-y-2 pb-2" aria-live="polite">
           {save.status === "failed" && (
@@ -200,15 +216,12 @@ export function Write() {
         </div>
       </main>
 
-      <div className={`${DOCK_AT_BOTTOM} z-10 border-t bg-background`} style={{ bottom: keyboardInset }}>
+      <div className="shrink-0 border-t bg-background">
         <div className="space-y-2 px-4 py-3">
           <PromptChips
             disabled={busy}
             selected={prompt}
-            onPick={(p) => {
-              setPrompt(p)
-              textarea.current?.focus()
-            }}
+            onPick={pickPrompt}
           />
           <div className="flex items-center gap-3">
             {voiceSupported ? (

@@ -12,8 +12,7 @@ for (const signedIn of [false, true]) {
         await settle(page)
         await page.waitForTimeout(500)
         await expectLayout(page, `${signedIn ? "in" : "out"}-${url.replace(/[^a-z]+/gi, "_")}`)
-        if (url === "/write") await expect(tabBar(page)).toHaveCount(0)
-        else await expect(tabBar(page)).toBeVisible()
+        await expect(tabBar(page)).toBeVisible()
       })
     }
   })
