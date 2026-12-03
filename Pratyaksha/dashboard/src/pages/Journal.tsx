@@ -11,6 +11,8 @@ import { EntrySheet } from "../components/journal/EntrySheet"
 import { FilterDock } from "../components/journal/FilterDock"
 import { EditEntrySheet } from "../components/journal/EditEntrySheet"
 import { TypeSheet } from "../components/journal/TypeSheet"
+import { DayLabel } from "../components/journal/DayLabel"
+import { LABEL } from "../components/journal/folio"
 import { formatDay, groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
 
 /** Query keys charts and chat citations use to open the list already filtered. */
@@ -31,7 +33,7 @@ const CLEARED_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "date"
 function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="font-serif text-xl font-medium">{title}</h2>
       <p className="mt-1 max-w-xs text-sm text-muted-foreground">{body}</p>
       <div className="mt-5">{children}</div>
     </div>
@@ -40,9 +42,12 @@ function Message({ title, body, children }: { title: string; body: string; child
 
 function Placeholders() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading entries">
+    <div className="divide-y border-t" aria-busy="true" aria-label="Loading entries">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-24 animate-pulse rounded-xl bg-muted/60" />
+        <div key={i} className="py-4">
+          <div className="h-3 w-1/3 animate-pulse rounded-sm bg-muted" />
+          <div className="mt-2 h-3 w-3/4 animate-pulse rounded-sm bg-muted" />
+        </div>
       ))}
     </div>
   )
@@ -102,7 +107,7 @@ export function Journal() {
   }
   const onDockHeight = useCallback((px: number) => setDockHeight(px), [])
   const writeLink = (
-    <Button asChild className="min-h-11 px-6">
+    <Button asChild className="min-h-11 px-6 shadow-none">
       <Link to="/write">Write an entry</Link>
     </Button>
   )
@@ -111,7 +116,7 @@ export function Journal() {
     if (error) {
       return (
         <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
-          <Button className="min-h-11 px-6" onClick={() => refetch()}>
+          <Button className="min-h-11 px-6 shadow-none" onClick={() => refetch()}>
             Retry
           </Button>
         </Message>
@@ -121,7 +126,7 @@ export function Journal() {
     if (entries.length === 0) {
       return (
         <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
-          <Button asChild className="min-h-11 px-6">
+          <Button asChild className="min-h-11 px-6 shadow-none">
             <Link to="/write">Write your first entry</Link>
           </Button>
         </Message>
@@ -138,7 +143,7 @@ export function Journal() {
       return (
         <Message title="No entries match" body="Nothing fits the filters you have on right now.">
           <Button
-            className="min-h-11 px-6"
+            className="min-h-11 px-6 shadow-none"
             onClick={() => {
               setFilters(NO_FILTERS)
               setSearching(false)
@@ -150,11 +155,14 @@ export function Journal() {
       )
     }
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         {groups.map((group) => (
           <section key={group.label} aria-label={group.label}>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</h2>
-            <div className="space-y-3">
+            {/* !text-xs: a global `.min-h-screen section h2` rule would otherwise set this label at 20px. */}
+            <h2 className={`${LABEL} pb-1.5 !text-xs`}>
+              <DayLabel date={group.date} />
+            </h2>
+            <div className="divide-y border-y">
               {group.entries.map((entry) => (
                 <JournalCard
                   key={entry.id}
@@ -178,16 +186,18 @@ export function Journal() {
         style={{ paddingBottom: `calc(56px + env(safe-area-inset-bottom) + ${dockHeight}px + 1rem)` }}
       >
         <header className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-semibold">Journal</h1>
+          <h1 className="font-serif text-3xl font-medium">Journal</h1>
           {entries && (
             <p className="text-sm text-muted-foreground">
-              {hasAnyFilter(filters) ? `${visible.length} of ${entries.length}` : entries.length}{" "}
+              <span className="font-mono tabular-nums">
+                {hasAnyFilter(filters) ? `${visible.length} of ${entries.length}` : entries.length}
+              </span>{" "}
               {entries.length === 1 ? "entry" : "entries"}
             </p>
           )}
         </header>
         <BacklogBanner />
-        <div className="mt-4">{body()}</div>
+        <div className="mt-3 border-t-2 border-foreground pt-4">{body()}</div>
       </div>
 
       <FilterDock

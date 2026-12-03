@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { quietButton, tealButton } from "./styles"
+import { quietButton, primaryButton } from "./styles"
 
 interface ComposerProps {
   /** Returns false when the message was refused (say, not enough XP), so the words stay in the box. */
@@ -43,7 +43,7 @@ export function Composer({ onSend, onStop, busy, streaming }: ComposerProps) {
             }
           }}
           placeholder="Ask about your journal. Enter sends, Shift+Enter adds a line."
-          className="block w-full resize-none rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="block w-full resize-none rounded border border-border bg-card px-3 py-2 text-sm transition-colors placeholder:text-muted-foreground hover:border-foreground/40"
         />
       </label>
       {streaming ? (
@@ -51,7 +51,7 @@ export function Composer({ onSend, onStop, busy, streaming }: ComposerProps) {
           Stop
         </button>
       ) : (
-        <button type="button" onClick={send} disabled={busy || !text.trim()} className={tealButton}>
+        <button type="button" onClick={send} disabled={busy || !text.trim()} className={primaryButton}>
           Send
         </button>
       )}

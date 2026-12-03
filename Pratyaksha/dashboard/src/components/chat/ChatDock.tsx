@@ -34,20 +34,21 @@ export const ChatDock = forwardRef<HTMLDivElement, ChatDockProps>(function ChatD
     >
       {suggestions.length > 0 && (
         <div className="mb-2">
-          <p className="mb-1 text-xs font-medium text-muted-foreground">Try asking</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="text-xs text-muted-foreground">Try asking</p>
+          <ul className="mt-1 divide-y border-y">
             {suggestions.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => onSend(s.message)}
-                disabled={isLoading}
-                className="min-h-[44px] rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-2 text-left text-sm disabled:opacity-50"
-              >
-                {s.label}
-              </button>
+              <li key={s.label}>
+                <button
+                  type="button"
+                  onClick={() => onSend(s.message)}
+                  disabled={isLoading}
+                  className="min-h-[44px] w-full py-2 text-left text-sm transition-colors hover:text-primary disabled:opacity-50"
+                >
+                  {s.label}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
       <ChatInput docked onSend={onSend} isLoading={isLoading} isStreaming={isStreaming} onStop={onStop} />

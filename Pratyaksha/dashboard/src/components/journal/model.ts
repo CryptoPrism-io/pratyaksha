@@ -134,6 +134,16 @@ export function formatDay(value: string, now = new Date()): string {
   return day.getFullYear() === now.getFullYear() ? base : `${base} ${day.getFullYear()}`
 }
 
+/** A day split for display: the spoken word (Today, Yesterday, Sat) and the calendar date ("28 Nov"). */
+export function dayParts(value: string, now = new Date()): { word: string; date: string } {
+  const day = parseDay(value)
+  if (Number.isNaN(day.getTime())) return { word: "Earlier", date: "" }
+  const label = formatDay(value, now)
+  const word = label === "Today" || label === "Yesterday" ? label : WEEKDAYS[day.getDay()]
+  const base = `${day.getDate()} ${MONTHS[day.getMonth()]}`
+  return { word, date: day.getFullYear() === now.getFullYear() ? base : `${base} ${day.getFullYear()}` }
+}
+
 /** The one title an entry has, on its card and in its sheet. */
 export function titleOf(entry: Entry): string {
   return summaryOf(entry) || entry.name || "Journal entry"
@@ -147,6 +157,8 @@ export const TONE_LABEL: Record<Tone, string> = {
 
 export interface DayGroup {
   label: string
+  /** The day's raw date, for display with dayParts. */
+  date: string
   entries: Entry[]
 }
 
@@ -157,13 +169,13 @@ export function groupByDay(entries: Entry[], now = new Date()): DayGroup[] {
     const label = formatDay(entry.date, now)
     const last = groups[groups.length - 1]
     if (last && last.label === label) last.entries.push(entry)
-    else groups.push({ label, entries: [entry] })
+    else groups.push({ label, date: entry.date, entries: [entry] })
   }
   return groups
 }
 
 export const TONE_DOT: Record<Tone, string> = {
-  positive: "bg-teal-500",
-  negative: "bg-rose-500",
-  neutral: "bg-amber-500",
+  positive: "bg-positive",
+  negative: "bg-negative",
+  neutral: "bg-neutral",
 }

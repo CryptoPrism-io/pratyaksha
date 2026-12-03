@@ -38,7 +38,7 @@ function isTyping(target: EventTarget | null): boolean {
 function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="font-serif text-xl font-medium">{title}</h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>
       <div className="mt-5">{children}</div>
     </div>
@@ -47,9 +47,12 @@ function Message({ title, body, children }: { title: string; body: string; child
 
 function Placeholders() {
   return (
-    <div className="space-y-3 p-3" aria-busy="true" aria-label="Loading entries">
+    <div className="divide-y" aria-busy="true" aria-label="Loading entries">
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-16 animate-pulse rounded-md bg-muted/60" />
+        <div key={i} className="py-3">
+          <div className="h-3 w-1/3 animate-pulse rounded-sm bg-muted" />
+          <div className="mt-2 h-3 w-2/3 animate-pulse rounded-sm bg-muted" />
+        </div>
       ))}
     </div>
   )
@@ -173,7 +176,7 @@ export function DesktopJournal() {
     if (error) {
       return (
         <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
-          <Button className="min-h-8" onClick={() => refetch()}>
+          <Button className="min-h-8 shadow-none" onClick={() => refetch()}>
             Retry
           </Button>
         </Message>
@@ -185,7 +188,7 @@ export function DesktopJournal() {
     if (entries.length === 0) {
       return (
         <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
-          <Button asChild className="min-h-8">
+          <Button asChild className="min-h-8 shadow-none">
             <Link to="/write">Write your first entry</Link>
           </Button>
         </Message>
@@ -194,7 +197,7 @@ export function DesktopJournal() {
     if (visible.length === 0) {
       return (
         <Message title="No entries match" body="Nothing fits the filters you have on right now.">
-          <Button className="min-h-8" onClick={clearFilters}>
+          <Button className="min-h-8 shadow-none" onClick={clearFilters}>
             Clear filters
           </Button>
         </Message>
@@ -215,13 +218,13 @@ export function DesktopJournal() {
         </div>
       )}
       {!showPanes ? (
-        <div className="rounded-lg border">{state}</div>
+        <div className="border-t-2 border-foreground">{state}</div>
       ) : (
-        <div className="grid h-[calc(100dvh-15rem)] min-h-[420px] grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-6">
-          <nav aria-label="Entries" ref={listRef} className="overflow-y-auto rounded-lg border">
+        <div className="grid h-[calc(100dvh-15rem)] min-h-[420px] grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-8 border-t-2 border-foreground">
+          <nav aria-label="Entries" ref={listRef} className="overflow-y-auto border-r">
             <EntryList groups={groups} selectedId={selected?.id ?? null} onSelect={(id) => select(id)} />
           </nav>
-          <div className="overflow-y-auto pr-1">
+          <div className="overflow-y-auto pr-1 pt-5">
             {selected && (
               <ReadingPane
                 key={selected.id}

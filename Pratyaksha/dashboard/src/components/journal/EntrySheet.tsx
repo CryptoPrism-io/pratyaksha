@@ -4,7 +4,9 @@ import type { Entry } from "../../lib/airtable"
 import { Button } from "../ui/button"
 import { GlossaryTerm } from "../glossary/GlossaryTerm"
 import { BottomSheet } from "./BottomSheet"
-import { TONE_DOT, TONE_LABEL, formatDay, statusLabel, isWaitingForAnalysis, titleOf, toneOf } from "./model"
+import { DayLabel } from "./DayLabel"
+import { HAIRLINE_BUTTON, LABEL } from "./folio"
+import { TONE_DOT, TONE_LABEL, statusLabel, isWaitingForAnalysis, titleOf, toneOf } from "./model"
 import { cn } from "../../lib/utils"
 
 interface EntrySheetProps {
@@ -20,9 +22,9 @@ interface EntrySheetProps {
 function Field({ label, children }: { label: string; children: string }) {
   if (!children.trim()) return null
   return (
-    <section>
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</h3>
-      <p className="mt-1 text-base leading-relaxed">{children}</p>
+    <section className="border-t pt-3">
+      <h3 className={LABEL}>{label}</h3>
+      <p className="mt-1.5 text-base leading-relaxed">{children}</p>
     </section>
   )
 }
@@ -53,7 +55,7 @@ function MoreSheet({ entry, open, onOpenChange, onDelete, deleting, onGone }: {
         <div className="flex flex-col gap-2 pb-2">
           <Button
             variant="outline"
-            className="min-h-12 w-full justify-start gap-2 border-destructive/50 text-destructive"
+            className={cn(HAIRLINE_BUTTON, "min-h-12 w-full justify-start gap-2 border-destructive/60 text-destructive hover:border-destructive hover:text-destructive")}
             disabled={deleting}
             onClick={async () => {
               if (await onDelete(entry)) {
@@ -66,7 +68,7 @@ function MoreSheet({ entry, open, onOpenChange, onDelete, deleting, onGone }: {
             <Trash2 className="h-4 w-4" aria-hidden />
             {deleting ? "Deleting" : "Yes, delete this entry"}
           </Button>
-          <Button className="min-h-12 w-full" disabled={deleting} onClick={() => close(false)}>
+          <Button className="min-h-12 w-full shadow-none" disabled={deleting} onClick={() => close(false)}>
             Keep it
           </Button>
         </div>
@@ -74,7 +76,7 @@ function MoreSheet({ entry, open, onOpenChange, onDelete, deleting, onGone }: {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex min-h-12 w-full items-center gap-2 text-left text-base text-destructive"
+          className="flex min-h-12 w-full items-center gap-2 border-y text-left text-base text-destructive"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
           Delete entry
@@ -98,18 +100,18 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
         open
         onOpenChange={(open) => !open && onClose()}
         title={title}
-        description={formatDay(entry.date)}
+        description={<DayLabel date={entry.date} />}
         footer={
           <div className="grid grid-cols-3 gap-2">
-            <Button variant="outline" className="min-h-11 gap-1.5" onClick={() => onToggleStar(entry)}>
-              <Star className={cn("h-4 w-4", entry.isBookmarked && "fill-current")} aria-hidden />
+            <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-11")} onClick={() => onToggleStar(entry)}>
+              <Star className={cn("h-4 w-4", entry.isBookmarked && "fill-current text-primary")} aria-hidden />
               {entry.isBookmarked ? "Unstar" : "Star"}
             </Button>
-            <Button variant="outline" className="min-h-11 gap-1.5" onClick={() => onEdit(entry)}>
+            <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-11")} onClick={() => onEdit(entry)}>
               <Pencil className="h-4 w-4" aria-hidden />
               Edit
             </Button>
-            <Button variant="outline" className="min-h-11 gap-1.5" onClick={() => setMoreOpen(true)}>
+            <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-11")} onClick={() => setMoreOpen(true)}>
               <MoreHorizontal className="h-4 w-4" aria-hidden />
               More
             </Button>
@@ -120,7 +122,7 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
           <div className="flex flex-wrap items-center gap-x-2 text-sm">
             {!waiting && (
               <>
-                <span className={cn("h-2.5 w-2.5 rounded-full", TONE_DOT[tone])} aria-hidden />
+                <span className={cn("h-2 w-2 rounded-full", TONE_DOT[tone])} aria-hidden />
                 <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
                 <span className="text-muted-foreground">·</span>
               </>
@@ -143,7 +145,7 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
           </div>
           <Field label="Your words">{entry.text ?? ""}</Field>
           {waiting ? (
-            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <p className="border-t pt-3 text-sm text-muted-foreground">
               {entry.processingStatus === "failed" ? "The analysis did not finish. Your words are saved." : statusLabel(entry)}
             </p>
           ) : (
@@ -152,19 +154,19 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
               <Field label="Insight">{entry.actionableInsightsAI ?? ""}</Field>
               <Field label="Next action">{entry.nextAction ?? ""}</Field>
               {entry.contradiction && (
-                <section>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tension</h3>
+                <section className="border-t pt-3">
+                  <h3 className={LABEL}>Tension</h3>
                   <p className="mt-1 text-base">
                     <GlossaryTerm kind="contradiction" term={entry.contradiction} />
                   </p>
                 </section>
               )}
               {tags.length > 0 && (
-                <section>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tags</h3>
+                <section className="border-t pt-3">
+                  <h3 className={LABEL}>Tags</h3>
                   <ul className="mt-1.5 flex flex-wrap gap-1.5">
                     {tags.map((tag) => (
-                      <li key={tag} className="rounded-full bg-muted px-2.5 py-1 text-sm">
+                      <li key={tag} className="rounded border border-border px-2 py-0.5 text-sm">
                         {tag}
                       </li>
                     ))}
