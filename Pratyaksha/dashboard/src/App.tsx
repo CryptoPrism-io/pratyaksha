@@ -112,7 +112,7 @@ function App() {
               </AppLayout>
               <MothCursor />
               {/* Phone: bottom toasts would cover the tab bar. New desktop: bottom left, over the sidebar's empty lower part rather than charts or page controls. */}
-              <Toaster position={thumb ? "top-center" : desktop ? "bottom-left" : "bottom-right"} richColors closeButton />
+              <Toaster position={thumb ? "top-center" : desktop ? "bottom-left" : "bottom-right"} closeButton />
               <FirstTimeOnboarding />
               <InstallPrompt />
               {!thumb && <OfflineIndicator />}
