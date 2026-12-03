@@ -10,7 +10,7 @@ import { ERROR_MESSAGES } from "../../lib/errorMessages"
 import { ChartExplainer } from "./ChartExplainer"
 
 // Brand colors - Teal, Rose, Amber spectrum
-const COLORS = [
+export const COLORS = [
   "hsl(166, 76%, 47%)",  // teal-500
   "hsl(347, 77%, 64%)",  // rose-400
   "hsl(38, 92%, 50%)",   // amber-500

@@ -1,0 +1,95 @@
+import { useMemo, useState } from "react"
+import { CHARTS } from "../../patterns/charts"
+import { useJournal } from "../../patterns/journal"
+import { usePeriod } from "../../patterns/period"
+import { ScoreCard } from "../../patterns/ScoreCard"
+import { northStar, periodScores } from "../../patterns/scores"
+import { EmptyPeriod, LoadFailed } from "../../patterns/states"
+import { describePeriod, entriesIn, periodCaption, periodWindow } from "../../today/periodSentences"
+import { ChartCard, type ChartSummary } from "./ChartCard"
+import { ChartDialog } from "./ChartDialog"
+import { headlineFor, useVisionFacts } from "./headlines"
+import { Loading } from "./Loading"
+import { chartReading } from "./readings"
+
+/**
+ * Where each chart sits in the six-column grid: halves and thirds, rows always full. The energy chart
+ * draws three side-by-side panels and needs the whole width to stay legible.
+ */
+const LAYOUT: { id: string; span: string }[] = [
+  { id: "mood", span: "col-span-3" },
+  { id: "conflicts", span: "col-span-3" },
+  { id: "rhythm", span: "col-span-2" },
+  { id: "modes", span: "col-span-2" },
+  { id: "energy-mode", span: "col-span-2" },
+  { id: "energy", span: "col-span-6" },
+  { id: "flow", span: "col-span-3" },
+  { id: "themes", span: "col-span-3" },
+  { id: "vision", span: "col-span-3" },
+  { id: "streak", span: "col-span-3" },
+]
+
+/** The period in one sentence and its score, then every chart with its number and reading. */
+export function OverviewPanel() {
+  const { entries, isLoading, isError, refetch, now } = useJournal()
+  const period = usePeriod()
+  const window = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
+  const inPeriod = useMemo(() => entriesIn(entries, window), [entries, window])
+  const scores = useMemo(() => periodScores(inPeriod, window, now), [inPeriod, window, now])
+  const vision = useVisionFacts(entries)
+  const summaries = useMemo<ChartSummary[]>(
+    () =>
+      LAYOUT.map(({ id }) => CHARTS.find((c) => c.id === id)!).map((chart) => ({
+        chart,
+        headline: headlineFor(chart.id, northStar(chart.id, inPeriod, entries, window, now), vision),
+        reading: chartReading(chart.id, { inPeriod, all: entries, vision, now }),
+      })),
+    [inPeriod, entries, window, now, vision],
+  )
+  const [openId, setOpenId] = useState<string | null>(null)
+
+  if (isLoading) return <Loading onRetry={() => refetch()} />
+  if (isError) return <LoadFailed onRetry={() => refetch()} />
+
+  const caption = periodCaption(entries, period.rangeRef, now)
+  const dialog = (
+    <ChartDialog summary={summaries.find((s) => s.chart.id === openId) ?? null} caption={caption} onClose={() => setOpenId(null)} />
+  )
+
+  if (inPeriod.length === 0) {
+    return (
+      <>
+        <EmptyPeriod
+          message={describePeriod(entries, period.rangeRef, now)}
+          alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+        />
+        {dialog}
+      </>
+    )
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div>
+          <p className="text-xl leading-snug" data-testid="period-sentence">
+            {describePeriod(entries, period.rangeRef, now)}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{caption}</p>
+        </div>
+        <ScoreCard scores={scores} />
+      </div>
+      <section aria-labelledby="charts-title">
+        <h2 id="charts-title" className="mb-3 text-sm font-medium text-muted-foreground">
+          Charts
+        </h2>
+        <div className="grid grid-cols-6 gap-4">
+          {summaries.map((summary, i) => (
+            <ChartCard key={summary.chart.id} summary={summary} className={LAYOUT[i].span} onOpen={() => setOpenId(summary.chart.id)} />
+          ))}
+        </div>
+      </section>
+      {dialog}
+    </div>
+  )
+}

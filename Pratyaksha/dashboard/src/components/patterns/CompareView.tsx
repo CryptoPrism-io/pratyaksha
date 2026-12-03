@@ -22,7 +22,7 @@ import { useTimeSwipe } from "./useTimeSwipe"
 const UP_IS_GOOD = new Set(["Entries", "Share positive", "Score", ...SCORE_PARTS.map((p) => p.label)])
 
 /** Score rows for the comparison: the overall score, then each part, before and after. */
-function scoreRows(before: Scores, after: Scores): CompareRow[] {
+export function scoreRows(before: Scores, after: Scores): CompareRow[] {
   const row = (label: string, a: number | null, b: number | null): CompareRow => ({
     label,
     before: a === null ? null : String(a),
@@ -32,7 +32,7 @@ function scoreRows(before: Scores, after: Scores): CompareRow[] {
   return [row("Score", before.overall, after.overall), ...SCORE_PARTS.map((p) => row(p.label, before[p.key], after[p.key]))]
 }
 
-function Trend({ row }: { row: CompareRow }) {
+export function Trend({ row }: { row: CompareRow }) {
   if (!row.direction) return null
   const good = UP_IS_GOOD.has(row.label)
   const { Icon, text, tone } =
