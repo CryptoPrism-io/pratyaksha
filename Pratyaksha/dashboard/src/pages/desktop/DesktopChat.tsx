@@ -20,11 +20,10 @@ export function DesktopChat() {
   const { user } = useAuth()
   const signedIn = !!user
   const { canAfford, spendKarma, karma, isUnlimited } = useKarma()
-  const failedRef = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
   const [outOfXp, setOutOfXp] = useState(false)
 
-  const chat = useChat({ onError: () => { failedRef.current = true } })
+  const chat = useChat()
   const { messages, isLoading, isStreaming, error, mode, setMode, followups } = chat
 
   const meta = getModeMeta(mode)
@@ -46,9 +45,7 @@ export function DesktopChat() {
       return
     }
     setOutOfXp(false)
-    failedRef.current = false
-    await chat.sendMessage(text)
-    if (!failedRef.current) spendKarma(meta.costKey)
+    if ((await chat.sendMessage(text)) === "done") spendKarma(meta.costKey)
   }
 
   const retry = () => {

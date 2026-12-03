@@ -33,18 +33,18 @@ const LAYOUT: { id: string; span: string }[] = [
 export function OverviewPanel() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
   const period = usePeriod()
-  const window = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
-  const inPeriod = useMemo(() => entriesIn(entries, window), [entries, window])
-  const scores = useMemo(() => periodScores(inPeriod, window, now), [inPeriod, window, now])
+  const periodSpan = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
+  const inPeriod = useMemo(() => entriesIn(entries, periodSpan), [entries, periodSpan])
+  const scores = useMemo(() => periodScores(inPeriod, periodSpan, now), [inPeriod, periodSpan, now])
   const vision = useVisionFacts(entries)
   const summaries = useMemo<ChartSummary[]>(
     () =>
       LAYOUT.map(({ id }) => CHARTS.find((c) => c.id === id)!).map((chart) => ({
         chart,
-        headline: headlineFor(chart.id, northStar(chart.id, inPeriod, entries, window, now), vision),
+        headline: headlineFor(chart.id, northStar(chart.id, inPeriod, entries, periodSpan, now), vision),
         reading: chartReading(chart.id, { inPeriod, all: entries, vision, now }),
       })),
-    [inPeriod, entries, window, now, vision],
+    [inPeriod, entries, periodSpan, now, vision],
   )
   const [openId, setOpenId] = useState<string | null>(null)
 

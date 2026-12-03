@@ -26,15 +26,15 @@ import { ScopedPeriod } from "./ScopedPeriod"
 const SIDE_CHARTS = CHARTS.filter((c) => c.id === "mood" || c.id === "modes")
 
 function PeriodColumn({ entries, refOf, now, label }: { entries: readonly JournalEntry[]; refOf: PeriodRef; now: Date; label: string }) {
-  const window = periodWindow(refOf, now)!
-  const count = entriesIn(entries, window).length
+  const periodSpan = periodWindow(refOf, now)!
+  const count = entriesIn(entries, periodSpan).length
   return (
     <section aria-label={label} className="min-w-0 rounded-lg border bg-card p-4" data-testid="compare-column">
       <h3 className="font-medium">{periodCaption(entries, refOf, now)}</h3>
       {count === 0 ? (
         <p className="mt-3 text-base text-muted-foreground">Nothing to draw: no entries in this period.</p>
       ) : (
-        <ScopedPeriod window={window}>
+        <ScopedPeriod window={periodSpan}>
           <div className="mt-3 space-y-6">
             {SIDE_CHARTS.map((chart) => (
               <div key={chart.id}>
@@ -58,8 +58,8 @@ export function ComparePanel() {
   const comparison = useMemo(() => comparePeriods(entries, current, now), [entries, current, now])
   const rows = useMemo(() => {
     const of = (ref: PeriodRef) => {
-      const window = periodWindow(ref, now)
-      return periodScores(entriesIn(entries, window), window, now)
+      const periodSpan = periodWindow(ref, now)
+      return periodScores(entriesIn(entries, periodSpan), periodSpan, now)
     }
     return [...scoreRows(of(before), of(current)), ...comparison.rows]
   }, [entries, before, current, now, comparison.rows])

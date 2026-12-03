@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { cn } from "../../../lib/utils"
 import type { ChatThread } from "../../../lib/chatStorage"
 import { getModeMeta } from "../../../config/chatModes"
@@ -20,6 +21,8 @@ function when(ts: number): string {
 
 /** Past conversations, newest first, with the new-conversation button above them. */
 export function ThreadList({ threads, activeThreadId, onSelect, onDelete, onNew }: ThreadListProps) {
+  // Deleting is permanent (history lives only on this device), so it takes a second, explicit press.
+  const [confirming, setConfirming] = useState<string | null>(null)
   return (
     <aside aria-label="Past conversations" className="flex min-h-0 flex-col gap-3 border-r pr-4">
       <button type="button" onClick={onNew} className={cn(quietButton, "w-full justify-start")}>
@@ -45,14 +48,36 @@ export function ThreadList({ threads, activeThreadId, onSelect, onDelete, onNew 
                     {getModeMeta(t.modeId).label} · {when(t.updatedAt)}
                   </span>
                 </button>
-                {active && (
+                {active && confirming !== t.id && (
                   <button
                     type="button"
-                    onClick={() => onDelete(t.id)}
+                    onClick={() => setConfirming(t.id)}
                     className="mx-3 mb-2 min-h-8 rounded-md px-2 text-xs text-rose-700 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-rose-400"
                   >
                     Delete this conversation
                   </button>
+                )}
+                {active && confirming === t.id && (
+                  <div role="group" aria-label="Confirm delete" className="mx-3 mb-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Delete for good?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirming(null)
+                        onDelete(t.id)
+                      }}
+                      className="min-h-8 rounded-md bg-rose-600 px-3 font-medium text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className="min-h-8 rounded-md border px-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Keep
+                    </button>
+                  </div>
                 )}
               </li>
             )

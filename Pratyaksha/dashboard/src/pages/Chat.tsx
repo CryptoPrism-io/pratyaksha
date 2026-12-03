@@ -39,7 +39,6 @@ export function Chat() {
     return () => ro.disconnect()
   }, [thumb])
 
-  const failedRef = useRef(false)
   const { canAfford, spendKarma, karma, isUnlimited } = useKarma()
   const karmaDisplay = isUnlimited ? "∞" : `${karma}`
 
@@ -61,7 +60,6 @@ export function Chat() {
     deleteThread,
   } = useChat({
     onError: (err) => {
-      failedRef.current = true
       if (!thumb) toast.error(err.message || "Failed to get response")
     },
   })
@@ -113,11 +111,8 @@ export function Chat() {
     }
 
     setShowFollowUp(false)
-    failedRef.current = false
-    await sendMessage(message)
-
-    // Charge only when the reply was delivered; a failed request costs nothing
-    if (!failedRef.current) spendKarma(costKey)
+    // Charge only for a finished reply; a failed or stopped one costs nothing
+    if ((await sendMessage(message)) === "done") spendKarma(costKey)
   }
 
   const retryLast = () => {

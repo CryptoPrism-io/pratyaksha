@@ -117,6 +117,8 @@ export function Write() {
   }
 
   const retryHeld = async () => {
+    // A save clears the draft when it lands, which would wipe a transcript arriving at the same time
+    if (saving.current) return
     const oldest = recordings.held[0]
     if (!oldest) return
     const failure = await speech.retryTranscription(oldest.audio)
@@ -208,7 +210,7 @@ export function Write() {
                   ? "A recording couldn't be turned into text. It's kept on this device."
                   : `${heldCount} recordings couldn't be turned into text. They're kept on this device.`
               }
-              action={{ label: "Try again", onClick: () => void retryHeld(), busy: speech.isProcessing }}
+              action={{ label: "Try again", onClick: () => void retryHeld(), busy: busy }}
               secondary={{ label: "Delete", onClick: () => void recordings.remove(recordings.held[0].id) }}
             />
           )}

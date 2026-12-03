@@ -93,6 +93,21 @@ export function DesktopJournal() {
     )
   }
 
+  // Pin the entry shown by default into the address, so a refetch that brings a newer entry to the
+  // top cannot swap the reading pane (and an open edit) to a different entry.
+  const pinnedId = selected?.id
+  useEffect(() => {
+    if (urlId || !pinnedId) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.set("entry", pinnedId)
+        return next
+      },
+      { replace: true },
+    )
+  }, [urlId, pinnedId, setSearchParams])
+
   const toggleStar = async (entry: Entry) => {
     try {
       await toggleBookmark.mutateAsync({ recordId: entry.id, bookmarked: !entry.isBookmarked })
@@ -116,11 +131,13 @@ export function DesktopJournal() {
     }
   }
 
-  const keys = useRef({ ordered, selected, toggleStar, select })
-  keys.current = { ordered, selected, toggleStar, select }
+  const keys = useRef({ ordered, selected, toggleStar, select, editing })
+  keys.current = { ordered, selected, toggleStar, select, editing }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      // An open edit or dialog owns the keyboard; a letter must not move away from unsaved work.
+      if (keys.current.editing || document.querySelector('[role="dialog"],[role="alertdialog"]')) return
       const { ordered: list, selected } = keys.current
       // The address bar is the freshest record of the selection when keys arrive faster than renders.
       const urlEntry = new URLSearchParams(window.location.search).get("entry")

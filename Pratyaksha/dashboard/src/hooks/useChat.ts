@@ -128,6 +128,9 @@ interface UseChatOptions {
   onError?: (error: Error) => void
 }
 
+/** How a reply ended. Only a finished reply costs karma. */
+export type ReplyOutcome = "done" | "stopped" | "failed"
+
 export function useChat(options: UseChatOptions = {}) {
   const { user } = useAuth()
   const uid = user?.uid
@@ -144,6 +147,10 @@ export function useChat(options: UseChatOptions = {}) {
 
   const abortRef = useRef<AbortController | null>(null)
   const createdAtRef = useRef<number>(Date.now())
+  // The thread a reply is streaming into, and the latest messages, so a switch mid-reply can save that thread first.
+  const streamingThreadRef = useRef<string | null>(null)
+  const messagesRef = useRef<Message[]>([])
+  messagesRef.current = messages
 
   // keep the latest onError without re-creating sendMessage every render
   const onErrorRef = useRef(options.onError)
@@ -219,9 +226,9 @@ export function useChat(options: UseChatOptions = {}) {
   )
 
   const sendMessage = useCallback(
-    async (content: string) => {
+    async (content: string): Promise<ReplyOutcome> => {
       const trimmed = content.trim()
-      if (!trimmed) return
+      if (!trimmed) return "stopped"
 
       // Ensure we have a thread id for this conversation.
       let threadId = activeThreadId
@@ -259,6 +266,8 @@ export function useChat(options: UseChatOptions = {}) {
 
       const controller = new AbortController()
       abortRef.current = controller
+      streamingThreadRef.current = threadId
+      let outcome: ReplyOutcome = "done"
 
       let assistantText = ""
 
@@ -354,9 +363,11 @@ export function useChat(options: UseChatOptions = {}) {
       } catch (err) {
         const isAbort = err instanceof DOMException && err.name === "AbortError"
         if (isAbort) {
+          outcome = "stopped"
           // User stopped generation — keep whatever streamed so far.
           updateAssistant((c) => c || "_(stopped)_")
         } else {
+          outcome = "failed"
           const e = err instanceof Error ? err : new Error("Unknown error")
           setError(e)
           onErrorRef.current?.(e)
@@ -364,15 +375,20 @@ export function useChat(options: UseChatOptions = {}) {
           setMessages((prev) => prev.filter((m) => !(m.id === assistantId && m.content === "")))
         }
       } finally {
-        setIsLoading(false)
-        setIsStreaming(false)
-        abortRef.current = null
-        // Persist the final state.
-        setMessages((prev) => {
-          persist(prev, threadId!, mode)
-          return prev
-        })
+        // A thread switch or new chat replaced this reply; it already saved this thread, and the
+        // state now belongs to another conversation, so leave it alone.
+        if (abortRef.current === controller) {
+          setIsLoading(false)
+          setIsStreaming(false)
+          abortRef.current = null
+          streamingThreadRef.current = null
+          setMessages((prev) => {
+            persist(prev, threadId!, mode)
+            return prev
+          })
+        }
       }
+      return outcome
     },
     [messages, activeThreadId, uid, userContext, mode, persist, fetchFollowups]
   )
@@ -381,20 +397,32 @@ export function useChat(options: UseChatOptions = {}) {
     abortRef.current?.abort()
   }, [])
 
+  /** Save a reply that is still streaming into its own thread, then cut it loose from the state. */
+  const releaseStream = useCallback(() => {
+    const controller = abortRef.current
+    if (!controller) return
+    if (streamingThreadRef.current) persist(messagesRef.current, streamingThreadRef.current, mode)
+    abortRef.current = null
+    streamingThreadRef.current = null
+    controller.abort()
+    setIsLoading(false)
+    setIsStreaming(false)
+  }, [persist, mode])
+
   const newChat = useCallback(() => {
-    abortRef.current?.abort()
+    releaseStream()
     setMessages([])
     setActiveThreadId(null)
     setError(null)
     setFollowups([])
     createdAtRef.current = Date.now()
-  }, [])
+  }, [releaseStream])
 
   const loadThread = useCallback(
     (id: string) => {
       const thread = listThreads(uid).find((t) => t.id === id)
       if (!thread) return
-      abortRef.current?.abort()
+      releaseStream()
       setMessages(thread.messages.map(fromStored))
       setActiveThreadId(thread.id)
       setMode(thread.modeId ?? DEFAULT_MODE_ID)
@@ -402,7 +430,7 @@ export function useChat(options: UseChatOptions = {}) {
       setError(null)
       setFollowups([])
     },
-    [uid]
+    [uid, releaseStream]
   )
 
   const deleteThread = useCallback(
