@@ -11,7 +11,7 @@ interface BottomSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description: string
+  description: ReactNode
   children: ReactNode
   /** Pinned under the scrolling body, inside thumb reach. */
   footer?: ReactNode
@@ -35,27 +35,27 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background shadow-lg",
+            "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-lg border-t bg-popover text-popover-foreground",
             "data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
             className,
           )}
         >
           <div className="flex items-start justify-between gap-3 px-4 pt-4">
             <div className="min-w-0">
-              <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
-              <Dialog.Description className="text-sm text-muted-foreground">{description}</Dialog.Description>
+              <Dialog.Title className="font-serif text-xl font-medium leading-snug">{title}</Dialog.Title>
+              <Dialog.Description className="mt-0.5 text-sm text-muted-foreground">{description}</Dialog.Description>
             </div>
-            <Dialog.Close className="-mr-2 -mt-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-3 text-sm text-muted-foreground">
+            <Dialog.Close className="-mr-2 -mt-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
               <X className="h-4 w-4" aria-hidden />
               Close
             </Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
           {footer ? (
-            <div className="border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>
+            <div className="border-t bg-popover px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>
           ) : (
             <div className="pb-[env(safe-area-inset-bottom)]" />
           )}

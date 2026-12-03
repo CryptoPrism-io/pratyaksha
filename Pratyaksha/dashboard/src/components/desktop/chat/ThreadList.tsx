@@ -2,7 +2,7 @@ import { useState } from "react"
 import { cn } from "../../../lib/utils"
 import type { ChatThread } from "../../../lib/chatStorage"
 import { getModeMeta } from "../../../config/chatModes"
-import { quietButton } from "./styles"
+import { quietButton, smallLabel } from "./styles"
 
 interface ThreadListProps {
   threads: ChatThread[]
@@ -28,31 +28,32 @@ export function ThreadList({ threads, activeThreadId, onSelect, onDelete, onNew 
       <button type="button" onClick={onNew} className={cn(quietButton, "w-full justify-start")}>
         New conversation
       </button>
-      <h2 className="text-xs font-medium text-muted-foreground">Past conversations</h2>
+      <h2 className={smallLabel}>Past conversations</h2>
       {threads.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing yet. Your conversations are kept here, on this device.</p>
       ) : (
-        <ul className="-mr-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
+        <ul className="-mr-2 min-h-0 flex-1 overflow-y-auto border-t pr-2">
           {threads.map((t) => {
             const active = t.id === activeThreadId
+            const ago = when(t.updatedAt)
             return (
-              <li key={t.id} className={cn("rounded-md border", active ? "border-teal-600/50 bg-teal-500/10" : "border-transparent")}>
+              <li key={t.id} className={cn("border-b border-l-2", active ? "border-l-primary bg-muted/60" : "border-l-transparent")}>
                 <button
                   type="button"
                   onClick={() => onSelect(t.id)}
                   aria-current={active ? "true" : undefined}
-                  className="block min-h-8 w-full rounded-md px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="block min-h-8 w-full px-3 py-2 text-left transition-colors hover:bg-muted/50"
                 >
                   <span className="block truncate text-sm font-medium">{t.title}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {getModeMeta(t.modeId).label} · {when(t.updatedAt)}
+                    {getModeMeta(t.modeId).label} · <span className={/\d/.test(ago) ? "font-mono tabular-nums" : undefined}>{ago}</span>
                   </span>
                 </button>
                 {active && confirming !== t.id && (
                   <button
                     type="button"
                     onClick={() => setConfirming(t.id)}
-                    className="mx-3 mb-2 min-h-8 rounded-md px-2 text-xs text-rose-700 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-rose-400"
+                    className="mx-3 mb-2 min-h-8 rounded px-2 text-xs text-destructive transition-colors hover:bg-destructive/10"
                   >
                     Delete this conversation
                   </button>
@@ -66,14 +67,14 @@ export function ThreadList({ threads, activeThreadId, onSelect, onDelete, onNew 
                         setConfirming(null)
                         onDelete(t.id)
                       }}
-                      className="min-h-8 rounded-md bg-rose-600 px-3 font-medium text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="min-h-8 rounded bg-destructive px-3 font-medium text-destructive-foreground transition-colors hover:bg-destructive/90"
                     >
                       Delete
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className="min-h-8 rounded-md border px-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="min-h-8 rounded border border-border px-3 transition-colors hover:border-foreground/40 hover:text-primary"
                     >
                       Keep
                     </button>

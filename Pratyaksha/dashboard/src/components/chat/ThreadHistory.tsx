@@ -46,7 +46,7 @@ export function ThreadHistory({
           type="button"
           aria-label="Conversation history"
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-background/60 hover:bg-muted/60 transition-colors",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-border bg-transparent transition-colors hover:border-foreground/40",
             large && "min-h-[44px] px-3"
           )}
         >
@@ -54,18 +54,16 @@ export function ThreadHistory({
           <span className={cn("text-xs font-medium", !large && "hidden sm:inline")}>History</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-1.5">
+      <PopoverContent align="end" className="w-80 rounded p-1.5 shadow-none">
         <div className="flex items-center justify-between px-2.5 py-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Conversations
-          </p>
+          <p className="text-xs text-muted-foreground">Conversations</p>
           <button
             type="button"
             onClick={() => {
               onNew()
               setOpen(false)
             }}
-            className={cn("inline-flex items-center gap-1 text-xs hover:underline", thumb ? "min-h-[44px] px-2 text-foreground" : "text-violet-600 dark:text-violet-400")}
+            className={cn("inline-flex items-center gap-1 text-xs text-foreground transition-colors hover:text-primary", thumb && "min-h-[44px] px-2")}
           >
             <Plus className="h-3 w-3" /> New
           </button>
@@ -77,17 +75,16 @@ export function ThreadHistory({
             No saved conversations yet.
           </div>
         ) : (
-          <div className="max-h-80 overflow-y-auto space-y-0.5">
+          <div className="max-h-80 overflow-y-auto divide-y border-y">
             {threads.map((t) => {
               const meta = getModeMeta(t.modeId)
-              const Icon = meta.icon
               const isActive = t.id === activeThreadId
               return (
                 <div
                   key={t.id}
                   className={cn(
-                    "group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
-                    isActive ? "bg-muted" : "hover:bg-muted/60"
+                    "group flex items-center gap-2 border-l-2 px-2 py-1.5 transition-colors",
+                    isActive ? "border-l-primary bg-muted/60" : "border-l-transparent hover:bg-muted/40"
                   )}
                 >
                   <button
@@ -99,18 +96,10 @@ export function ThreadHistory({
                     className={cn("flex flex-1 min-w-0 items-center gap-2 text-left", thumb && "min-h-[44px]")}
                     aria-label={`Open conversation: ${t.title}`}
                   >
-                    <span
-                      className={cn(
-                        "h-6 w-6 flex-shrink-0 rounded-md flex items-center justify-center text-white",
-                        thumb ? "bg-teal-600" : meta.gradient
-                      )}
-                    >
-                      <Icon className="h-3 w-3" />
-                    </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-xs font-medium truncate">{t.title}</span>
-                      <span className="block text-[10px] text-muted-foreground">
-                        {meta.label} · {relativeTime(t.updatedAt)}
+                      <span className="block text-sm font-medium truncate">{t.title}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {meta.label} · <span className="font-mono tabular-nums">{relativeTime(t.updatedAt)}</span>
                       </span>
                     </span>
                   </button>
@@ -121,7 +110,7 @@ export function ThreadHistory({
                       e.stopPropagation()
                       onDelete(t.id)
                     }}
-                    className={cn("flex items-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors", thumb ? "h-11 w-11 justify-center" : "p-1")}
+                    className={cn("flex items-center rounded text-muted-foreground transition-colors hover:text-destructive", thumb ? "h-11 w-11 justify-center" : "p-1")}
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

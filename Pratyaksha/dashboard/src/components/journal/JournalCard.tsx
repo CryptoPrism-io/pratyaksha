@@ -60,13 +60,13 @@ export function JournalCard({ entry, onOpen, onToggleStar, onEdit }: JournalCard
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border bg-card">
+    <div className="relative overflow-hidden bg-background">
       {offset !== 0 && (
         <div className="absolute inset-y-0 right-0 flex" style={{ width: maxOffset }}>
           <button
             type="button"
             onClick={act(onToggleStar)}
-            className="flex w-1/2 flex-col items-center justify-center gap-1 bg-amber-500 text-xs font-medium text-white"
+            className="flex w-1/2 flex-col items-center justify-center gap-1 border-l bg-muted text-xs font-medium text-foreground"
           >
             <Star className="h-4 w-4" aria-hidden />
             {entry.isBookmarked ? "Unstar" : "Star"}
@@ -95,25 +95,25 @@ export function JournalCard({ entry, onOpen, onToggleStar, onEdit }: JournalCard
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         style={{ transform: `translateX(${offset}px)`, touchAction: "pan-y" }}
-        className={cn("relative min-h-11 bg-card px-4 py-3", !dragging && "transition-transform duration-200")}
+        className={cn("relative min-h-11 bg-background px-1 py-3.5 active:bg-muted/50", !dragging && "transition-transform duration-200")}
       >
         <div className="flex items-center gap-2 text-sm">
           {waiting ? (
-            <span className="font-medium text-muted-foreground">{statusLabel(entry)}</span>
+            <span className="text-muted-foreground">{statusLabel(entry)}</span>
           ) : (
             <>
               <span
                 role="img"
                 aria-label={TONE_LABEL[toneOf(entry)]}
-                className={cn("h-2.5 w-2.5 shrink-0 rounded-full", TONE_DOT[toneOf(entry)])}
+                className={cn("h-2 w-2 shrink-0 rounded-full", TONE_DOT[toneOf(entry)])}
               />
               <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
               <span className="text-muted-foreground">· {entry.type || "Entry"}</span>
             </>
           )}
           {entry.isBookmarked && (
-            <span className="ml-auto flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-              <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
+            <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+              <Star className="h-3.5 w-3.5 fill-current text-primary" aria-hidden />
               Starred
             </span>
           )}

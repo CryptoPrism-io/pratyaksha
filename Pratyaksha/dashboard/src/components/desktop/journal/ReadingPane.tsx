@@ -6,7 +6,9 @@ import { cn } from "../../../lib/utils"
 import { useUpdateEntry } from "../../../hooks/useEntries"
 import { Button } from "../../ui/button"
 import { GlossaryTerm } from "../../glossary/GlossaryTerm"
-import { TONE_DOT, TONE_LABEL, formatDay, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "../../journal/model"
+import { DayLabel } from "../../journal/DayLabel"
+import { HAIRLINE_BUTTON, LABEL } from "../../journal/folio"
+import { TONE_DOT, TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "../../journal/model"
 
 interface ReadingPaneProps {
   entry: Entry
@@ -21,9 +23,9 @@ interface ReadingPaneProps {
 function Field({ label, children }: { label: string; children: string }) {
   if (!children.trim()) return null
   return (
-    <section>
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</h3>
-      <p className="mt-1 whitespace-pre-wrap text-base leading-relaxed">{children}</p>
+    <section className="border-t pt-3">
+      <h3 className={LABEL}>{label}</h3>
+      <p className="mt-1.5 whitespace-pre-wrap text-base leading-relaxed">{children}</p>
     </section>
   )
 }
@@ -48,7 +50,7 @@ function EditForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
   }
   return (
     <div>
-      <label htmlFor="desktop-edit-text" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <label htmlFor="desktop-edit-text" className={LABEL}>
         Your words
       </label>
       <textarea
@@ -58,17 +60,17 @@ function EditForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
         onChange={(e) => setText(e.target.value)}
         disabled={saving}
         maxLength={5000}
-        className="mt-1 h-64 w-full resize-y rounded-lg border bg-background p-3 text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+        className="mt-1.5 h-64 w-full resize-y rounded border border-border bg-card p-3 text-base leading-relaxed disabled:opacity-60"
       />
       <p className="mt-2 text-xs text-muted-foreground">
-        {text.trim().split(/\s+/).filter(Boolean).length} words. Saving analyses the entry again.
+        <span className="font-mono tabular-nums">{text.trim().split(/\s+/).filter(Boolean).length}</span> words. Saving analyses the entry again.
       </p>
       <div className="mt-3 flex gap-2">
-        <Button className="min-h-8 gap-2" onClick={save} disabled={saving || !text.trim() || text === entry.text}>
+        <Button className="min-h-8 gap-2 shadow-none" onClick={save} disabled={saving || !text.trim() || text === entry.text}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {saving ? "Saving" : "Save"}
         </Button>
-        <Button variant="ghost" className="min-h-8" onClick={onDone} disabled={saving}>
+        <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8")} onClick={onDone} disabled={saving}>
           Cancel
         </Button>
       </div>
@@ -78,15 +80,15 @@ function EditForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
 
 function DeleteConfirm({ deleting, onConfirm, onCancel }: { deleting: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <div role="alertdialog" aria-label="Delete this entry?" className="rounded-lg border border-destructive/50 p-3">
-      <p className="text-sm font-medium">Delete this entry?</p>
+    <div role="alertdialog" aria-label="Delete this entry?" className="border-t-2 border-destructive pt-3">
+      <p className="text-sm font-medium text-destructive">Delete this entry?</p>
       <p className="mt-0.5 text-sm text-muted-foreground">This removes the entry and its analysis. It cannot be undone.</p>
       <div className="mt-3 flex gap-2">
-        <Button variant="outline" className="min-h-8 gap-1.5 border-destructive/50 text-destructive" disabled={deleting} onClick={onConfirm}>
+        <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8 border-destructive/60 text-destructive hover:border-destructive hover:text-destructive")} disabled={deleting} onClick={onConfirm}>
           <Trash2 className="h-4 w-4" aria-hidden />
           {deleting ? "Deleting" : "Yes, delete this entry"}
         </Button>
-        <Button className="min-h-8" disabled={deleting} onClick={onCancel} autoFocus>
+        <Button className="min-h-8 shadow-none" disabled={deleting} onClick={onCancel} autoFocus>
           Keep it
         </Button>
       </div>
@@ -104,16 +106,18 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
   const tags = entry.themeTagsAI ?? []
 
   return (
-    <article aria-label="Selected entry" className="space-y-5">
+    <article aria-label="Selected entry" className="max-w-[40rem] space-y-5">
       <header>
-        <h2 className="text-lg font-semibold leading-snug">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{formatDay(entry.date)}</p>
+        <h2 className="font-serif text-2xl font-medium leading-snug">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          <DayLabel date={entry.date} />
+        </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm">
           {waiting ? (
             <span className="text-muted-foreground">{statusLabel(entry)}</span>
           ) : (
             <>
-              <span className={cn("h-2.5 w-2.5 rounded-full", TONE_DOT[tone])} aria-hidden />
+              <span className={cn("h-2 w-2 rounded-full", TONE_DOT[tone])} aria-hidden />
               <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
               <span className="text-muted-foreground">·</span>
               {entry.inferredMode ? <GlossaryTerm kind="mode" term={entry.inferredMode} /> : <span>No mood yet</span>}
@@ -128,16 +132,16 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
             </>
           )}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="outline" className="min-h-8 gap-1.5" onClick={onToggleStar}>
-            <Star className={cn("h-4 w-4", entry.isBookmarked && "fill-current")} aria-hidden />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8")} onClick={onToggleStar}>
+            <Star className={cn("h-4 w-4", entry.isBookmarked && "fill-current text-primary")} aria-hidden />
             {entry.isBookmarked ? "Unstar" : "Star"}
           </Button>
-          <Button variant="outline" className="min-h-8 gap-1.5" onClick={() => onEditingChange(true)} disabled={editing}>
+          <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8")} onClick={() => onEditingChange(true)} disabled={editing}>
             <Pencil className="h-4 w-4" aria-hidden />
             Edit
           </Button>
-          <Button variant="outline" className="min-h-8 gap-1.5" onClick={() => setConfirming(true)} disabled={confirming}>
+          <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8")} onClick={() => setConfirming(true)} disabled={confirming}>
             <Trash2 className="h-4 w-4" aria-hidden />
             Delete
           </Button>
@@ -161,7 +165,7 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
       )}
 
       {waiting ? (
-        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+        <p className="border-t pt-3 text-sm text-muted-foreground">
           {entry.processingStatus === "failed" ? "The analysis did not finish. Your words are saved." : statusLabel(entry)}
         </p>
       ) : (
@@ -170,19 +174,19 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
           <Field label="Insight">{entry.actionableInsightsAI ?? ""}</Field>
           <Field label="Next step">{entry.nextAction ?? ""}</Field>
           {entry.contradiction && (
-            <section>
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tension</h3>
+            <section className="border-t pt-3">
+              <h3 className={LABEL}>Tension</h3>
               <p className="mt-1 text-base">
                 <GlossaryTerm kind="contradiction" term={entry.contradiction} />
               </p>
             </section>
           )}
           {tags.length > 0 && (
-            <section>
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tags</h3>
+            <section className="border-t pt-3">
+              <h3 className={LABEL}>Tags</h3>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {tags.map((tag) => (
-                  <li key={tag} className="rounded-full bg-muted px-2.5 py-1 text-sm">
+                  <li key={tag} className="rounded border border-border px-2 py-0.5 text-sm">
                     {tag}
                   </li>
                 ))}

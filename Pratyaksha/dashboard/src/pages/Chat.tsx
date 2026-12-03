@@ -3,7 +3,7 @@ import { useThumbUi } from "../lib/thumbUi"
 import { TAB_BAR_HEIGHT_PX } from "../lib/thumbLayout"
 import { ChatDock, type ChatSuggestion } from "../components/chat/ChatDock"
 import { QUICK_PROMPTS } from "../components/chat/QuickPrompts"
-import { AlertCircle, Sparkles, Plus, RotateCcw } from "lucide-react"
+import { AlertCircle, Plus, RotateCcw } from "lucide-react"
 import { useChat } from "../hooks/useChat"
 import { useKarma } from "../contexts/KarmaContext"
 import { ChatMessage } from "../components/chat/ChatMessage"
@@ -133,7 +133,7 @@ export function Chat() {
       {/* Header */}
       {thumb ? (
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-background">
-          <h1 className="text-base font-semibold text-foreground">Becoming AI</h1>
+          <h1 className="font-serif text-xl font-medium text-foreground">Becoming AI</h1>
           <div className="flex items-center gap-2">
             <ModePicker value={mode} onChange={setMode} disabled={isLoading || isStreaming} large />
             <ThreadHistory
@@ -147,17 +147,10 @@ export function Chat() {
           </div>
         </div>
       ) : (
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b bg-background/80 backdrop-blur-sm sticky top-0 z-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b bg-background sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="h-11 w-11 rounded-2xl bg-violet-600 flex items-center justify-center">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
-            {/* Online indicator */}
-            <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-teal-500 border-2 border-background" />
-          </div>
           <div>
-            <h1 className="text-lg font-semibold text-foreground">
+            <h1 className="font-serif text-2xl font-medium text-foreground">
               Becoming AI
             </h1>
             <p className="text-xs text-muted-foreground">
@@ -179,12 +172,9 @@ export function Chat() {
           />
 
           {/* XP badge */}
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/20">
-            <Sparkles className="h-3 w-3 text-teal-600 dark:text-teal-400 flex-shrink-0" />
-            <span className="text-xs font-medium text-teal-600 dark:text-teal-400 signal-data">
-              {karmaDisplay} XP
-            </span>
-          </div>
+          <span className="hidden md:inline text-xs text-muted-foreground">
+            <span className="font-mono tabular-nums text-foreground">{karmaDisplay}</span> XP
+          </span>
 
           {messages.length > 0 && (
             <Button
@@ -211,11 +201,7 @@ export function Chat() {
         ) : (
           <>
             {/* Conversation start indicator */}
-            <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground py-2">
-              <div className="h-px flex-1 bg-border" />
-              <span>Conversation started</span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
+            <p className="border-t pt-2 text-xs text-muted-foreground">Conversation started</p>
 
             {messages
               // Hide the assistant placeholder until its first token arrives
@@ -248,23 +234,17 @@ export function Chat() {
 
             {/* Error Display */}
             {error && (
-              <div className={cn(
-                "flex items-center gap-3 p-4 rounded-2xl",
-                "bg-red-500/10 border border-red-500/30",
-                "animate-in fade-in slide-in-from-bottom-2 duration-300"
-              )}>
-                <div className="h-10 w-10 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertCircle className="h-5 w-5 text-red-500" />
-                </div>
+              <div role="alert" className="flex items-center gap-3 border-t border-negative px-3 py-3">
+                <AlertCircle className="h-4 w-4 shrink-0 text-negative" aria-hidden />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-red-700 dark:text-red-400">{thumb ? "No reply" : "Something went wrong"}</p>
-                  <p className="text-xs text-red-600 dark:text-red-500">{thumb ? plainError : error.message}</p>
+                  <p className="text-sm font-medium text-negative">{thumb ? "No reply" : "Something went wrong"}</p>
+                  <p className="text-xs text-muted-foreground">{thumb ? plainError : error.message}</p>
                 </div>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={retryLast}
-                  className={cn("text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30", thumb && "min-h-[44px] min-w-[44px]")}
+                  className={cn("rounded border-border bg-transparent shadow-none hover:border-foreground/40 hover:bg-transparent hover:text-primary", thumb && "min-h-[44px] min-w-[44px]")}
                 >
                   <RotateCcw className="h-3.5 w-3.5 mr-1" />
                   Retry
@@ -279,12 +259,11 @@ export function Chat() {
 
       {/* XP cost notice — per active persona */}
       {!thumb && (
-      <div className="flex items-center justify-center gap-1.5 py-1.5 border-t bg-teal-500/5 text-xs text-teal-600 dark:text-teal-400">
-        <Sparkles className="h-3 w-3" />
+      <div className="flex items-center justify-center gap-1.5 py-1.5 border-t text-xs text-muted-foreground">
         <span>{isUnlimited ? (
-          <><strong>{activeMeta.label}</strong> · Unlimited access <strong>∞</strong></>
+          <><span className="text-foreground">{activeMeta.label}</span> · Unlimited access</>
         ) : (
-          <><strong>{activeMeta.label}</strong> costs <strong>{messageCost} XP</strong>/message · You have <strong>{karma} XP</strong></>
+          <><span className="text-foreground">{activeMeta.label}</span> costs <span className="font-mono tabular-nums text-foreground">{messageCost}</span> XP per message · You have <span className="font-mono tabular-nums text-foreground">{karma}</span> XP</>
         )}</span>
       </div>
       )}

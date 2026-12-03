@@ -1,6 +1,8 @@
 import { Star } from "lucide-react"
 import type { Entry } from "../../../lib/airtable"
 import { cn } from "../../../lib/utils"
+import { DayLabel } from "../../journal/DayLabel"
+import { LABEL } from "../../journal/folio"
 import { TONE_DOT, TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type DayGroup } from "../../journal/model"
 
 interface EntryListProps {
@@ -19,23 +21,23 @@ function Row({ entry, selected, onSelect }: { entry: Entry; selected: boolean; o
       aria-current={selected ? "true" : undefined}
       onClick={onSelect}
       className={cn(
-        "block min-h-8 w-full border-l-2 px-3 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-        selected ? "border-primary bg-muted" : "border-transparent",
+        "block min-h-8 w-full border-l-2 py-2.5 pl-3 pr-2 text-left transition-colors hover:bg-muted/50",
+        selected ? "border-primary bg-muted/60" : "border-transparent",
       )}
     >
       <span className="flex items-center gap-2 text-sm">
         {waiting ? (
-          <span className="font-medium text-muted-foreground">{statusLabel(entry)}</span>
+          <span className="text-muted-foreground">{statusLabel(entry)}</span>
         ) : (
           <>
-            <span role="img" aria-label={TONE_LABEL[tone]} className={cn("h-2.5 w-2.5 shrink-0 rounded-full", TONE_DOT[tone])} />
+            <span role="img" aria-label={TONE_LABEL[tone]} className={cn("h-2 w-2 shrink-0 rounded-full", TONE_DOT[tone])} />
             <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
             <span className="truncate text-muted-foreground">· {entry.type || "Entry"}</span>
           </>
         )}
         {entry.isBookmarked && (
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-            <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            <Star className="h-3.5 w-3.5 fill-current text-primary" aria-hidden />
             Starred
           </span>
         )}
@@ -45,14 +47,14 @@ function Row({ entry, selected, onSelect }: { entry: Entry; selected: boolean; o
   )
 }
 
-/** Entries grouped by day, newest first. */
+/** Entries grouped by day, newest first, as ruled rows. */
 export function EntryList({ groups, selectedId, onSelect }: EntryListProps) {
   return (
     <div>
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h2 className="sticky top-0 z-10 border-b bg-background px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {group.label}
+          <h2 className={cn(LABEL, "sticky top-0 z-10 border-b bg-background px-3 pb-1.5 pt-3")}>
+            <DayLabel date={group.date} />
           </h2>
           <div className="divide-y">
             {group.entries.map((entry) => (

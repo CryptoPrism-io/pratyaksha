@@ -15,7 +15,7 @@ export function TypeSheet({ open, onOpenChange, types, selected, onSelect }: Typ
   const options = ["", ...types]
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Entry type" description="Show only one kind of entry">
-      <ul>
+      <ul className="divide-y border-y">
         {options.map((type) => (
           <li key={type || "all"}>
             <button
@@ -24,7 +24,7 @@ export function TypeSheet({ open, onOpenChange, types, selected, onSelect }: Typ
                 onSelect(type)
                 onOpenChange(false)
               }}
-              className={cn("flex min-h-12 w-full items-center justify-between text-left text-base", selected === type && "font-semibold")}
+              className={cn("flex min-h-12 w-full items-center justify-between text-left text-base transition-colors hover:text-primary", selected === type && "font-medium text-primary")}
             >
               {type || "All types"}
               {selected === type && <Check className="h-4 w-4" aria-hidden />}

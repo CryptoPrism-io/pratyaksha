@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { Search, X } from "lucide-react"
 import { DOCK_ABOVE_TAB_BAR } from "../../lib/thumbLayout"
 import { cn } from "../../lib/utils"
+import { ACTIVE_FILTER, toggleClass } from "./folio"
 import { activeFilters, type JournalFilters } from "./model"
 
 interface FilterDockProps {
@@ -15,7 +16,7 @@ interface FilterDockProps {
   onHeight: (px: number) => void
 }
 
-const chip = "inline-flex min-h-11 min-w-11 shrink-0 justify-center items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap"
+const chip = "inline-flex min-h-11 min-w-11 shrink-0 justify-center items-center gap-1.5 rounded border px-3 text-sm font-medium whitespace-nowrap transition-colors"
 
 function Chip({ active, onClick, children, className }: { active?: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
@@ -23,7 +24,7 @@ function Chip({ active, onClick, children, className }: { active?: boolean; onCl
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={cn(chip, active ? "border-primary bg-primary text-primary-foreground" : "bg-background", "px-2.5", className)}
+      className={cn(chip, toggleClass(active), "px-2.5", className)}
     >
       {children}
     </button>
@@ -47,7 +48,7 @@ export function FilterDock({ filters, searching, onSearching, onChange, onOpenTy
 
   // Portaled because the app shell's backdrop-filter would otherwise become the containing block for position: fixed.
   return createPortal(
-    <div ref={ref} className={cn(DOCK_ABOVE_TAB_BAR, "z-30 border-t bg-background/95 backdrop-blur")}>
+    <div ref={ref} className={cn(DOCK_ABOVE_TAB_BAR, "z-30 border-t bg-background")}>
       {active.length > 0 && (
         <div className="flex gap-2 overflow-x-auto px-4 pt-2">
           {active.map((a) => (
@@ -56,7 +57,7 @@ export function FilterDock({ filters, searching, onSearching, onChange, onOpenTy
               type="button"
               onClick={() => set({ [a.key]: "" })}
               aria-label={`Clear filter ${a.label}`}
-              className={cn(chip, "border-primary/40 bg-primary/10")}
+              className={cn(chip, ACTIVE_FILTER)}
             >
               {a.label}
               <X className="h-4 w-4" aria-hidden />
@@ -74,7 +75,7 @@ export function FilterDock({ filters, searching, onSearching, onChange, onOpenTy
             onChange={(e) => set({ search: e.target.value })}
             placeholder="Search your entries"
             aria-label="Search your entries"
-            className="min-h-11 min-w-0 flex-1 rounded-full border bg-background px-4 text-base"
+            className="min-h-11 min-w-0 flex-1 rounded border border-border bg-background px-3 text-base placeholder:text-muted-foreground"
           />
           <button
             type="button"

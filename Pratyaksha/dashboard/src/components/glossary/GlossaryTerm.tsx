@@ -28,12 +28,12 @@ export function GlossaryTerm({ kind, term, children }: GlossaryTermProps) {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className={`${WORD} min-h-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+          <button type="button" className={`${WORD} min-h-8 rounded-sm transition-colors hover:text-primary`}>
             {children ?? term}
           </button>
         </PopoverTrigger>
-        <PopoverContent side="bottom" align="start" className="w-72 text-sm shadow-sm" data-glossary-popover>
-          <p className="font-medium">{term}</p>
+        <PopoverContent side="bottom" align="start" className="w-72 rounded border-border bg-popover text-sm shadow-none" data-glossary-popover>
+          <p className="font-serif text-base font-medium">{term}</p>
           <p className="mt-1 leading-relaxed text-muted-foreground">{definition}</p>
         </PopoverContent>
       </Popover>
@@ -42,7 +42,7 @@ export function GlossaryTerm({ kind, term, children }: GlossaryTermProps) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${WORD} min-h-11 min-w-11`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${WORD} min-h-11 min-w-11 transition-colors hover:text-primary`}>
         {children ?? term}
       </button>
       <BottomSheet open={open} onOpenChange={setOpen} title={term} description="What this word means">
