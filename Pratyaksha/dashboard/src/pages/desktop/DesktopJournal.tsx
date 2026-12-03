@@ -1,5 +1,223 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Link, useSearchParams } from "react-router-dom"
+import { toast } from "sonner"
+import { useDeleteEntry, useEntries, useToggleBookmark } from "../../hooks/useEntries"
+import type { Entry } from "../../lib/airtable"
+import { Button } from "../../components/ui/button"
+import { BacklogBanner } from "../../components/backlog/BacklogBanner"
 import { PageHeader } from "../../components/desktop/PageHeader"
+import { FilterBar } from "../../components/desktop/journal/FilterBar"
+import { EntryList } from "../../components/desktop/journal/EntryList"
+import { ReadingPane } from "../../components/desktop/journal/ReadingPane"
+import { groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../../components/journal/model"
+
+const FILTER_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "date"]
+/** Keys classic and chart links carry that are consumed on arrival; `entry` stays so Back and links work. */
+const CONSUMED_PARAMS = [...FILTER_PARAMS, "view"]
+
+function filtersFromUrl(params: URLSearchParams): JournalFilters {
+  const date = params.get("date") ?? ""
+  return {
+    ...NO_FILTERS,
+    type: params.get("type") ?? "",
+    mode: params.get("mode") ?? "",
+    energy: params.get("energy") ?? "",
+    contradiction: params.get("contradiction") ?? "",
+    tag: params.get("tag") ?? "",
+    day: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+  }
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
+}
+
+function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-16 text-center">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>
+      <div className="mt-5">{children}</div>
+    </div>
+  )
+}
+
+function Placeholders() {
+  return (
+    <div className="space-y-3 p-3" aria-busy="true" aria-label="Loading entries">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="h-16 animate-pulse rounded-md bg-muted/60" />
+      ))}
+    </div>
+  )
+}
 
 export function DesktopJournal() {
-  return <PageHeader title="Journal" />
+  const { data: entries, isLoading, error, refetch } = useEntries()
+  const deleteEntry = useDeleteEntry()
+  const toggleBookmark = useToggleBookmark()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [filters, setFilters] = useState<JournalFilters>(() => filtersFromUrl(searchParams))
+  const [editing, setEditing] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!CONSUMED_PARAMS.some((k) => searchParams.has(k))) return
+    if (FILTER_PARAMS.some((k) => searchParams.has(k))) setFilters(filtersFromUrl(searchParams))
+    const next = new URLSearchParams(searchParams)
+    CONSUMED_PARAMS.forEach((k) => next.delete(k))
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  const types = useMemo(() => [...new Set((entries ?? []).map((e) => e.type).filter(Boolean))].sort(), [entries])
+  const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
+  const groups = useMemo(() => groupByDay(visible), [visible])
+  const ordered = useMemo(() => groups.flatMap((g) => g.entries), [groups])
+
+  const urlId = searchParams.get("entry")
+  const selected: Entry | null =
+    (urlId ? entries?.find((e) => e.id === urlId) : undefined) ?? ordered[0] ?? null
+
+  const select = (id: string | null, replace = false) => {
+    setEditing(false)
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id) next.set("entry", id)
+        else next.delete("entry")
+        return next
+      },
+      { replace },
+    )
+  }
+
+  const toggleStar = async (entry: Entry) => {
+    try {
+      await toggleBookmark.mutateAsync({ recordId: entry.id, bookmarked: !entry.isBookmarked })
+      toast.success(entry.isBookmarked ? "Star removed" : "Entry starred")
+    } catch {
+      toast.error("Could not update the star. Try again.")
+    }
+  }
+
+  const removeEntry = async (entry: Entry) => {
+    const index = ordered.findIndex((e) => e.id === entry.id)
+    const after = ordered[index + 1] ?? ordered[index - 1] ?? null
+    try {
+      await deleteEntry.mutateAsync(entry.id)
+      toast.success("Entry deleted")
+      select(after?.id ?? null, true)
+      return true
+    } catch {
+      toast.error("Could not delete the entry. Try again.")
+      return false
+    }
+  }
+
+  const keys = useRef({ ordered, selected, toggleStar, select })
+  keys.current = { ordered, selected, toggleStar, select }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      const { ordered: list, selected } = keys.current
+      // The address bar is the freshest record of the selection when keys arrive faster than renders.
+      const urlEntry = new URLSearchParams(window.location.search).get("entry")
+      const current = list.find((x) => x.id === urlEntry) ?? selected
+      const key = e.key.toLowerCase()
+      if (key === "j" || key === "k") {
+        if (list.length === 0) return
+        const at = current ? list.findIndex((x) => x.id === current.id) : -1
+        const to = list[Math.max(0, Math.min(list.length - 1, at + (key === "j" ? 1 : -1)))]
+        keys.current.select(to.id)
+        requestAnimationFrame(() =>
+          listRef.current?.querySelector(`[data-entry-id="${to.id}"]`)?.scrollIntoView({ block: "nearest" }),
+        )
+      } else if (key === "s" && current) {
+        void keys.current.toggleStar(current)
+      } else if (key === "e" && current) {
+        e.preventDefault()
+        setEditing(true)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  const subtitle = entries
+    ? `${hasAnyFilter(filters) ? `${visible.length} of ${entries.length}` : entries.length} ${entries.length === 1 ? "entry" : "entries"}. J and K move, S stars, E edits.`
+    : undefined
+
+  const clearFilters = () => setFilters(NO_FILTERS)
+
+  const content = () => {
+    if (error) {
+      return (
+        <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
+          <Button className="min-h-8" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </Message>
+      )
+    }
+    if (isLoading || !entries) {
+      return <Placeholders />
+    }
+    if (entries.length === 0) {
+      return (
+        <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
+          <Button asChild className="min-h-8">
+            <Link to="/write">Write your first entry</Link>
+          </Button>
+        </Message>
+      )
+    }
+    if (visible.length === 0) {
+      return (
+        <Message title="No entries match" body="Nothing fits the filters you have on right now.">
+          <Button className="min-h-8" onClick={clearFilters}>
+            Clear filters
+          </Button>
+        </Message>
+      )
+    }
+    return null
+  }
+  const state = content()
+  const showPanes = !state
+
+  return (
+    <div>
+      <PageHeader title="Journal" subtitle={subtitle} />
+      <BacklogBanner />
+      {entries && entries.length > 0 && (
+        <div className="mb-3 mt-3">
+          <FilterBar filters={filters} types={types} onChange={setFilters} />
+        </div>
+      )}
+      {!showPanes ? (
+        <div className="rounded-lg border">{state}</div>
+      ) : (
+        <div className="grid h-[calc(100dvh-15rem)] min-h-[420px] grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-6">
+          <nav aria-label="Entries" ref={listRef} className="overflow-y-auto rounded-lg border">
+            <EntryList groups={groups} selectedId={selected?.id ?? null} onSelect={(id) => select(id)} />
+          </nav>
+          <div className="overflow-y-auto pr-1">
+            {selected && (
+              <ReadingPane
+                key={selected.id}
+                entry={selected}
+                editing={editing}
+                deleting={deleteEntry.isPending}
+                onEditingChange={setEditing}
+                onToggleStar={() => toggleStar(selected)}
+                onDelete={() => removeEntry(selected)}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
