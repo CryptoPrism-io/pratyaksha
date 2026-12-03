@@ -36,24 +36,19 @@ export function BottomTabBar() {
                 to={to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-full min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 text-[11px] font-medium transition-colors",
-                  active ? "text-foreground" : "text-muted-foreground"
+                  "flex h-full min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 text-[11px] transition-colors",
+                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span
                   className={cn(
                     "flex items-center justify-center",
-                    primary
-                      ? "h-8 w-12 rounded-full bg-primary text-primary-foreground"
-                      : cn(
-                          "h-6 w-10 rounded-full",
-                          active && "bg-[hsl(168_70%_48%)]/20 text-[hsl(168_70%_36%)] dark:text-[hsl(168_70%_60%)]"
-                        )
+                    primary ? "h-8 w-12 rounded bg-primary text-primary-foreground" : "h-6 w-10",
                   )}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className={cn(active && "font-semibold")}>{label}</span>
+                <span className={active ? "font-semibold" : "font-medium"}>{label}</span>
               </Link>
             </li>
           )

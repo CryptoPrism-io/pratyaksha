@@ -38,9 +38,9 @@ export function DesktopToday() {
     const notice = thingToNotice(inPeriod)
     summary = (
       <>
-        <p className="text-xl leading-snug">{describePeriod(entries, period.rangeRef, now)}</p>
+        <p className="font-serif text-2xl leading-snug">{describePeriod(entries, period.rangeRef, now)}</p>
         {notice && (
-          <p className="rounded-lg bg-muted px-4 py-3 text-sm">
+          <p className="text-sm leading-relaxed">
             <span className="font-medium">One thing to notice: </span>
             {notice}
           </p>
@@ -55,16 +55,16 @@ export function DesktopToday() {
     <>
       <PageHeader title="Today" subtitle={subtitle} actions={<PeriodButton />} />
       <div className="space-y-6">
-        <div className="grid grid-cols-[3fr_2fr] gap-8">
-          <section aria-label="This period" className="min-w-0 space-y-4">
+        <div className="grid grid-cols-[3fr_2fr] gap-10">
+          <section aria-label="This period" className="min-w-0 space-y-4 border-t-2 border-foreground pt-4">
             {summary}
           </section>
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-6">
             <WeekStrip entries={entries} now={now} />
             {loaded && <PromptList entries={inPeriod.length > 0 ? inPeriod : entries} />}
           </div>
         </div>
-        {loaded && inPeriod.length > 0 && <ChartPreviews previews={previews} caption={caption} />}
+        {loaded && inPeriod.length > 0 && <ChartPreviews previews={previews} caption={caption} count={inPeriod.length} />}
       </div>
     </>
   )

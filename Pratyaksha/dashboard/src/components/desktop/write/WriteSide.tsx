@@ -24,37 +24,35 @@ const DEEPER = [
   { to: "/profile#life-blueprint", label: "Life Blueprint", hint: "Your vision, goals and values" },
 ] as const
 
-const HEADING = "mb-2 text-sm font-medium text-muted-foreground"
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+const HEADING = "mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground"
 
 /** The quiet column beside the writing: a hello, the streak, two questions and where to go deeper. */
 export function WriteSide({ name, streak, loggedToday, hasEntries, prompts, onPick }: WriteSideProps) {
   return (
     <aside aria-label="Ideas to start" className="space-y-8">
       <div>
-        <p className="text-lg font-semibold">
+        <p className="font-serif text-2xl font-medium">
           {greeting(new Date())}
           {name ? `, ${name}` : ""}
         </p>
         <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-          <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+          <Flame className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {streakLine(streak, loggedToday, hasEntries)}
         </p>
       </div>
 
-      <section aria-labelledby="write-ideas">
+      <section aria-labelledby="write-ideas" className="border-t border-border pt-3">
         <h2 id="write-ideas" className={HEADING}>
           Something to write about
         </h2>
-        <ul className="space-y-2">
+        <ul>
           {prompts.map((prompt) => (
-            <li key={prompt}>
+            <li key={prompt} className="border-b border-border last:border-b-0">
               <button
                 type="button"
                 onClick={() => onPick(prompt)}
-                className={`flex min-h-10 w-full items-start gap-3 rounded-lg border border-teal-500/30 bg-teal-500/5 px-3 py-2 text-left text-sm transition-colors hover:bg-teal-500/10 ${FOCUS}`}
+                className="flex min-h-10 w-full items-start py-2 text-left text-sm transition-colors hover:text-primary"
               >
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-hidden />
                 {prompt}
               </button>
             </li>
@@ -62,22 +60,22 @@ export function WriteSide({ name, streak, loggedToday, hasEntries, prompts, onPi
         </ul>
       </section>
 
-      <section aria-labelledby="write-deeper">
+      <section aria-labelledby="write-deeper" className="border-t border-border pt-3">
         <h2 id="write-deeper" className={HEADING}>
           Go deeper
         </h2>
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y divide-border">
           {DEEPER.map((d) => (
             <li key={d.label}>
               <Link
                 to={d.to}
-                className={`flex min-h-12 items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-muted ${FOCUS}`}
+                className="group flex min-h-12 items-center gap-3 py-2 text-sm transition-colors hover:text-primary"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{d.label}</span>
                   <span className="block text-muted-foreground">{d.hint}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden />
               </Link>
             </li>
           ))}

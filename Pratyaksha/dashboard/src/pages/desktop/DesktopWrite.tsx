@@ -155,7 +155,7 @@ export function DesktopWrite() {
         >
           <BacklogBanner />
 
-          <div className="rounded-xl border bg-background px-5 pb-2 pt-3 focus-within:border-foreground/40 focus-within:ring-1 focus-within:ring-ring/30">
+          <div className="rounded border border-border bg-card px-5 pb-2 pt-3 transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground">
             {prompt && <PromptLine prompt={prompt} onDismiss={() => setPrompt(null)} />}
             <label htmlFor="write-text" className="sr-only">
               Your entry
@@ -174,7 +174,7 @@ export function DesktopWrite() {
                     ? "Write your answer, or hold the mic to talk."
                     : "Start writing, or hold the mic to talk."
               }
-              className="mt-2 block min-h-[320px] w-full resize-y bg-transparent text-base leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              className="mt-2 block min-h-[320px] w-full resize-y bg-transparent font-serif text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:!outline-none"
             />
           </div>
 
@@ -199,14 +199,14 @@ export function DesktopWrite() {
               <p className="text-sm text-muted-foreground">Voice isn't available in this browser.</p>
             )}
             <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" role="status">
-              {!isOnline && <span className="text-amber-600 dark:text-amber-400">Offline · </span>}
+              {!isOnline && <span className="text-amber-700 dark:text-amber-400">Offline · </span>}
               {DRAFT_TEXT[draft.status]}
             </p>
-            <span className="text-sm text-muted-foreground" aria-hidden>
+            <span className="font-mono text-xs text-muted-foreground" aria-hidden>
               {SAVE_KEYS}
             </span>
             <Button
-              className="h-12 min-w-28 rounded-xl text-base"
+              className="h-12 min-w-28 rounded text-base shadow-none"
               disabled={!canSave}
               aria-keyshortcuts="Control+Enter Meta+Enter"
               onClick={() => void handleSave()}

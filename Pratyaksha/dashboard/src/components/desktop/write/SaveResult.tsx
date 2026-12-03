@@ -2,6 +2,7 @@ import { Check, Laptop } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Button } from "../../ui/button"
 import type { EntryAnalysis } from "../../../lib/entryResult"
+import { MonoNumbers } from "../../write/MonoNumbers"
 import type { SaveOutcome } from "../../write/saveOutcome"
 
 interface SaveResultProps {
@@ -44,10 +45,10 @@ function wordingFor(outcome: SaveOutcome): Wording {
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-full border px-3 py-1 text-sm">
+    <p className="flex items-baseline justify-between gap-4 border-t border-border py-2 text-sm">
       <span className="text-muted-foreground">{label}: </span>
-      {value}
-    </span>
+      <span className="font-medium">{value}</span>
+    </p>
   )
 }
 
@@ -56,15 +57,15 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
   const line = summary ?? snapshot
   return (
     <>
+      {line && <p className="font-serif text-xl leading-snug">{line}</p>}
       {(type || mode) && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-3 border-b border-border">
           {type && <Fact label="Type" value={type} />}
           {mode && <Fact label="Mood" value={mode} />}
         </div>
       )}
-      {line && <p className="mt-3 text-base leading-relaxed">{line}</p>}
       {nextAction && (
-        <p className="mt-3 rounded-lg bg-muted/60 p-3 text-sm">
+        <p className="mt-3 text-sm leading-relaxed">
           <span className="font-medium">Next step: </span>
           {nextAction}
         </p>
@@ -73,23 +74,23 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
   )
 }
 
-/** What the AI understood, or where the entry is while it waits; shown under the editor after Save. */
+/** What the AI understood, or where the entry is while it waits; a ruled section under the editor after Save. */
 export function SaveResult({ outcome, rewardLine, onWriteAnother }: SaveResultProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Laptop : Check
   return (
-    <section aria-labelledby="save-result-title" className="rounded-xl border p-5">
+    <section aria-labelledby="save-result-title" className="border-t-2 border-foreground pt-4">
       <p
         className={
           onDevice
-            ? "flex items-center gap-2 text-sm font-medium text-muted-foreground"
-            : "flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400"
+            ? "flex items-center gap-2 text-xs text-muted-foreground"
+            : "flex items-center gap-2 text-xs text-positive"
         }
       >
         <Icon className="h-4 w-4" aria-hidden />
         {where}
       </p>
-      <h2 id="save-result-title" className="mt-1 mb-3 text-lg font-semibold">
+      <h2 id="save-result-title" className="mb-3 mt-1 font-serif text-2xl font-medium">
         {title}
       </h2>
       {outcome.kind === "analysed" ? (
@@ -97,12 +98,16 @@ export function SaveResult({ outcome, rewardLine, onWriteAnother }: SaveResultPr
       ) : (
         <p className="text-base leading-relaxed">{body}</p>
       )}
-      {rewardLine && <p className="mt-3 text-sm text-muted-foreground">{rewardLine}</p>}
+      {rewardLine && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          <MonoNumbers text={rewardLine} />
+        </p>
+      )}
       <div className="mt-4 flex items-center gap-2">
-        <Button variant="outline" className="h-10" onClick={onWriteAnother}>
+        <Button variant="outline" className="h-10 rounded border-border bg-transparent shadow-none hover:bg-transparent hover:text-primary" onClick={onWriteAnother}>
           Write another
         </Button>
-        <Button asChild variant="ghost" className="h-10">
+        <Button asChild variant="ghost" className="h-10 rounded hover:bg-transparent hover:text-primary">
           <Link to="/journal">Open journal</Link>
         </Button>
       </div>

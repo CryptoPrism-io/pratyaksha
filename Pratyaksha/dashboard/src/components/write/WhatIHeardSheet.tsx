@@ -1,6 +1,7 @@
 import { Check, Smartphone } from "lucide-react"
 import { Button } from "../ui/button"
 import { BottomSheet } from "./BottomSheet"
+import { MonoNumbers } from "./MonoNumbers"
 import type { EntryAnalysis } from "../../lib/entryResult"
 import type { SaveOutcome } from "./saveOutcome"
 
@@ -14,10 +15,10 @@ interface WhatIHeardSheetProps {
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-full border px-3 py-1 text-sm">
+    <p className="flex items-baseline justify-between gap-4 border-t border-border py-2 text-sm">
       <span className="text-muted-foreground">{label}: </span>
-      {value}
-    </span>
+      <span className="font-medium">{value}</span>
+    </p>
   )
 }
 
@@ -26,15 +27,15 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
   const line = summary ?? snapshot
   return (
     <>
+      {line && <p className="font-serif text-xl leading-snug">{line}</p>}
       {(type || mode) && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-3 border-b border-border">
           {type && <Fact label="Type" value={type} />}
           {mode && <Fact label="Mood" value={mode} />}
         </div>
       )}
-      {line && <p className="mt-4 text-base leading-relaxed">{line}</p>}
       {nextAction && (
-        <p className="mt-4 rounded-lg bg-muted/60 p-3 text-sm">
+        <p className="mt-3 text-sm leading-relaxed">
           <span className="font-medium">Next step: </span>
           {nextAction}
         </p>
@@ -86,10 +87,10 @@ export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }:
       onDismiss={onWriteAnother}
       footer={
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" className="h-12 text-base" onClick={onWriteAnother}>
+          <Button variant="outline" className="h-12 rounded border-border bg-transparent text-base shadow-none hover:bg-transparent hover:text-primary" onClick={onWriteAnother}>
             Write another
           </Button>
-          <Button className="h-12 text-base" onClick={onDone}>
+          <Button className="h-12 rounded text-base shadow-none" onClick={onDone}>
             Done
           </Button>
         </div>
@@ -98,8 +99,8 @@ export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }:
       <p
         className={
           onDevice
-            ? "mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground"
-            : "mb-3 flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400"
+            ? "mb-3 flex items-center gap-2 border-t-2 border-foreground pt-3 text-xs text-muted-foreground"
+            : "mb-3 flex items-center gap-2 border-t-2 border-foreground pt-3 text-xs text-positive"
         }
       >
         <Icon className="h-4 w-4" aria-hidden />
@@ -110,7 +111,9 @@ export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }:
       ) : (
         <p className="text-base leading-relaxed">{body}</p>
       )}
-      <p className="mt-4 text-sm text-muted-foreground">{rewardLine}</p>
+      <p className="mt-4 text-xs text-muted-foreground">
+        <MonoNumbers text={rewardLine} />
+      </p>
     </BottomSheet>
   )
 }

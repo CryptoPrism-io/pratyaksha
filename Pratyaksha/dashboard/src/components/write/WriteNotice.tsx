@@ -20,13 +20,13 @@ export function WriteNotice({ tone, message, action, secondary }: WriteNoticePro
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-xl border p-3 text-sm",
-        tone === "error" ? "border-rose-500/40 bg-rose-500/10" : "border-amber-500/40 bg-amber-500/10",
+        "rounded border-l-2 p-3 text-sm",
+        tone === "error" ? "border-negative bg-negative/10" : "border-amber-500 bg-amber-500/10",
       )}
     >
       <p className="flex gap-2">
         <AlertCircle
-          className={cn("mt-0.5 h-4 w-4 shrink-0", tone === "error" ? "text-rose-600" : "text-amber-600")}
+          className={cn("mt-0.5 h-4 w-4 shrink-0", tone === "error" ? "text-negative" : "text-amber-700 dark:text-amber-400")}
           aria-hidden
         />
         {message}
@@ -34,7 +34,7 @@ export function WriteNotice({ tone, message, action, secondary }: WriteNoticePro
       {(action || secondary) && (
         <div className="mt-2 flex justify-end gap-2">
           {secondary && (
-            <button type="button" onClick={secondary.onClick} className="h-11 rounded-lg px-4 font-medium hover:bg-muted">
+            <button type="button" onClick={secondary.onClick} className="h-11 rounded px-4 font-medium transition-colors hover:text-primary">
               {secondary.label}
             </button>
           )}
@@ -43,7 +43,7 @@ export function WriteNotice({ tone, message, action, secondary }: WriteNoticePro
               type="button"
               onClick={action.onClick}
               disabled={action.busy}
-              className="flex h-11 items-center gap-2 rounded-lg border bg-background px-4 font-medium hover:bg-muted disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded border border-border bg-transparent px-4 font-medium transition-colors hover:text-primary disabled:opacity-50"
             >
               {action.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {action.label}

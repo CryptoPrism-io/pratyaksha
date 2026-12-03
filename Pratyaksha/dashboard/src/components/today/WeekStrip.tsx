@@ -11,8 +11,8 @@ const SPOKEN = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long"
 type DayState = "wrote" | "empty" | "future"
 
 const CIRCLE: Record<DayState, string> = {
-  wrote: "bg-primary text-primary-foreground",
-  empty: "border border-dashed border-muted-foreground/60 text-muted-foreground",
+  wrote: "border border-primary/50 bg-primary/15 text-foreground hover:bg-primary/25",
+  empty: "border border-dashed border-muted-foreground/60 text-muted-foreground hover:text-foreground",
   future: "text-muted-foreground/50",
 }
 
@@ -42,12 +42,20 @@ export function WeekStrip({ entries, now }: { entries: Entry[]; now: Date }) {
   const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i))
 
   return (
-    <section aria-labelledby="week-strip-title">
+    <section aria-labelledby="week-strip-title" className="border-t border-border pt-3">
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 id="week-strip-title" className="text-sm font-medium text-muted-foreground">
+        <h2 id="week-strip-title" className="font-sans text-xs font-normal tracking-normal text-muted-foreground">
           This week at a glance
         </h2>
-        <p className="text-sm text-muted-foreground">{streak > 0 ? `${streak}-day streak` : "No streak yet"}</p>
+        <p className="text-xs text-muted-foreground">
+          {streak > 0 ? (
+            <>
+              <span className="font-mono tabular-nums text-foreground">{streak}</span>-day streak
+            </>
+          ) : (
+            "No streak yet"
+          )}
+        </p>
       </div>
       <ol className="grid grid-cols-7 gap-1">
         {days.map((d) => {
@@ -56,9 +64,9 @@ export function WeekStrip({ entries, now }: { entries: Entry[]; now: Date }) {
           const isToday = key === todayKey
           const state: DayState = d > now && !isToday ? "future" : count > 0 ? "wrote" : "empty"
           const circle = cn(
-            "flex h-11 w-11 items-center justify-center rounded-full text-sm font-medium",
+            "flex h-11 w-11 items-center justify-center rounded-full font-mono text-sm tabular-nums transition-colors",
             CIRCLE[state],
-            isToday && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+            isToday && "ring-1 ring-foreground ring-offset-2 ring-offset-background",
           )
           return (
             <li key={key} className="flex flex-col items-center gap-1">
@@ -85,7 +93,7 @@ export function WeekStrip({ entries, now }: { entries: Entry[]; now: Date }) {
       </ol>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-3 w-3 rounded-full bg-primary" />
+          <span aria-hidden className="h-3 w-3 rounded-full border border-primary/50 bg-primary/15" />
           Wrote
         </span>
         <span className="flex items-center gap-1.5">

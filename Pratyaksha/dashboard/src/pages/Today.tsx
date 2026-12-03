@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
+import { ArrowRight } from "lucide-react"
 import { greeting } from "../components/today/greeting"
 import { useAuth } from "../contexts/AuthContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
@@ -54,9 +55,9 @@ export function Today() {
     const notice = thingToNotice(inPeriod)
     body = (
       <>
-        <p className="text-xl leading-snug">{describePeriod(entries, period.rangeRef, now)}</p>
+        <p className="font-serif text-xl leading-snug">{describePeriod(entries, period.rangeRef, now)}</p>
         {notice && (
-          <p className="rounded-lg bg-muted px-4 py-3 text-base">
+          <p className="text-base leading-relaxed">
             <span className="font-medium">One thing to notice: </span>
             {notice}
           </p>
@@ -68,14 +69,14 @@ export function Today() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6 overflow-x-hidden px-4 pb-[calc(56px+2rem+env(safe-area-inset-bottom))] pt-4">
-      <h1 className="text-2xl font-semibold">
+      <h1 className="font-serif text-3xl font-medium">
         {greeting(now)}
         {name ? `, ${name}` : ""}
       </h1>
       <WeekStrip entries={entries} now={now} />
       <section aria-labelledby="period-title" className="space-y-4">
-        <div className="flex items-center justify-between gap-2 border-t pt-4">
-          <h2 id="period-title" className="text-sm font-medium text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 border-t-2 border-foreground pt-3">
+          <h2 id="period-title" className="font-sans text-xs font-normal tracking-normal text-muted-foreground">
             Your journal
           </h2>
           <PeriodButton />
@@ -86,18 +87,19 @@ export function Today() {
         )}
       </section>
       {!isLoading && !isError && (
-        <section aria-labelledby="prompts-title">
-          <h2 id="prompts-title" className="mb-2 text-sm font-medium text-muted-foreground">
+        <section aria-labelledby="prompts-title" className="border-t border-border pt-3">
+          <h2 id="prompts-title" className="mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground">
             Something to write about
           </h2>
-          <ul className="space-y-2">
+          <ul>
             {suggestPrompts(inPeriod.length > 0 ? inPeriod : entries).map((prompt) => (
-              <li key={prompt}>
+              <li key={prompt} className="border-b border-border last:border-b-0">
                 <Link
                   to={`/write?prompt=${encodeURIComponent(prompt)}`}
-                  className="flex min-h-11 items-center rounded-lg border px-4 py-2 text-base"
+                  className="group flex min-h-11 items-center justify-between gap-3 py-2 text-base transition-colors hover:text-primary"
                 >
                   {prompt}
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden />
                 </Link>
               </li>
             ))}

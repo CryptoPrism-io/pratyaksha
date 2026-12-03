@@ -126,7 +126,7 @@ test("the sidebar stays in view after scrolling Overview to the bottom", async (
   expect(hit).toBe("Chat")
 })
 
-test("one sidebar item is current, and Write is outlined, not filled like the current one", async ({ page }) => {
+test("one sidebar item is current, and Write is a flat green button, not styled like the current one", async ({ page }) => {
   await demo(page)
   const nav = page.getByRole("navigation", { name: "Main" })
   const look = (name: string) =>
