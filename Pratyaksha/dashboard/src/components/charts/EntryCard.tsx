@@ -26,7 +26,7 @@ const ENERGY_BADGE = {
   "Balanced": { color: "bg-green-500/20 text-green-600 border-green-500/30", icon: Battery },
   "High": { color: "bg-emerald-500/20 text-emerald-600 border-emerald-500/30", icon: BatteryFull },
   "Elevated": { color: "bg-blue-500/20 text-blue-600 border-blue-500/30", icon: BatteryFull },
-  "Scattered": { color: "bg-purple-500/20 text-purple-600 border-purple-500/30", icon: BatteryWarning },
+  "Scattered": { color: "bg-muted text-muted-foreground border-border", icon: BatteryWarning },
   "Drained": { color: "bg-gray-500/20 text-gray-700 dark:text-gray-400 border-gray-500/30", icon: BatteryLow },
   "Flat": { color: "bg-slate-500/20 text-slate-700 dark:text-slate-400 border-slate-500/30", icon: Battery },
   "Restorative": { color: "bg-teal-500/20 text-teal-600 border-teal-500/30", icon: BatteryMedium },
@@ -35,14 +35,14 @@ const ENERGY_BADGE = {
 // Entry Type Icons (#7 Quick Win)
 const ENTRY_TYPE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   Emotional: { icon: Heart, color: "text-pink-500" },
-  Cognitive: { icon: Brain, color: "text-purple-500" },
+  Cognitive: { icon: Brain, color: "text-muted-foreground" },
   Family: { icon: Users, color: "text-amber-500" },
   Work: { icon: Briefcase, color: "text-blue-500" },
   Relationship: { icon: HeartHandshake, color: "text-rose-500" },
   Health: { icon: Activity, color: "text-green-500" },
   Creativity: { icon: Palette, color: "text-orange-500" },
   Social: { icon: MessageCircle, color: "text-cyan-500" },
-  Reflection: { icon: BookOpen, color: "text-indigo-500" },
+  Reflection: { icon: BookOpen, color: "text-muted-foreground" },
   Decision: { icon: GitBranch, color: "text-yellow-500" },
   Avoidance: { icon: EyeOff, color: "text-gray-500" },
   Growth: { icon: TrendingUp, color: "text-emerald-500" },
@@ -85,7 +85,7 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
   const analysed = isAnalysed(entry)
 
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
+    <div className="border-t py-4">
       {/* Header */}
       <div className="mb-3 flex items-start justify-between">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -170,7 +170,7 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
         })()}
         {/* AI Analyzed Badge (#9 Quick Win) */}
         {(entry.summaryAI || entry.actionableInsightsAI) && (
-          <span className="flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 text-xs font-medium text-violet-600 border border-violet-500/30">
+          <span className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
             <Sparkles className="h-3 w-3" />
             AI Analyzed
           </span>
@@ -204,29 +204,29 @@ export function EntryCard({ entry, onView, onEdit, onDelete, onToggleBookmark }:
               e.stopPropagation()
               setIsExpanded(!isExpanded)
             }}
-            className="flex items-center gap-1.5 text-xs text-violet-600 hover:text-violet-700 font-medium w-full"
+            className="flex items-center gap-1.5 w-full text-xs font-medium text-foreground hover:text-primary"
           >
             <Sparkles className="h-3 w-3" />
             <span>AI Snapshot</span>
             <ChevronDown className={cn("h-3 w-3 ml-auto transition-transform", isExpanded && "rotate-180")} />
           </button>
           {isExpanded && (
-            <div className="mt-2 space-y-2 rounded-lg bg-violet-50 dark:bg-violet-950/30 p-3 text-xs">
+            <div className="mt-2 space-y-2 border-t pt-2 text-xs">
               {entry.snapshot && (
                 <div>
-                  <span className="font-medium text-violet-700 dark:text-violet-400">Snapshot: </span>
+                  <span className="font-medium text-foreground">Snapshot: </span>
                   <span className="text-foreground">{entry.snapshot}</span>
                 </div>
               )}
               {entry.summaryAI && (
                 <div>
-                  <span className="font-medium text-violet-700 dark:text-violet-400">Summary: </span>
+                  <span className="font-medium text-foreground">Summary: </span>
                   <span className="text-muted-foreground">{entry.summaryAI}</span>
                 </div>
               )}
               {entry.actionableInsightsAI && (
                 <div>
-                  <span className="font-medium text-violet-700 dark:text-violet-400">Insight: </span>
+                  <span className="font-medium text-foreground">Insight: </span>
                   <span className="text-muted-foreground">{entry.actionableInsightsAI}</span>
                 </div>
               )}

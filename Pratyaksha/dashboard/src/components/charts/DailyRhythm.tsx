@@ -10,6 +10,7 @@ import { SafeResponsiveContainer } from "../ui/safe-responsive-container"
 import { useEntries } from "../../hooks/useEntries"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { EmptyState } from "../ui/empty-state"
+import { AXIS_PROPS, GRID, SERIES, TOOLTIP_CURSOR, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "./chartTheme"
 import { Calendar } from "lucide-react"
 
 export function DailyRhythm() {
@@ -54,26 +55,11 @@ export function DailyRhythm() {
   return (
     <SafeResponsiveContainer width="100%" height={250}>
       <BarChart data={dayCounts} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-        <XAxis
-          dataKey="day"
-          stroke="hsl(var(--muted-foreground))"
-          fontSize={12}
-        />
-        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
-        />
-        <Bar
-          dataKey="count"
-          fill="#14b8a6"
-          radius={[4, 4, 0, 0]}
-          name="Entries"
-        />
+        <CartesianGrid stroke={GRID} vertical={false} />
+        <XAxis dataKey="day" {...AXIS_PROPS} />
+        <YAxis {...AXIS_PROPS} allowDecimals={false} />
+        <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} cursor={TOOLTIP_CURSOR} />
+        <Bar dataKey="count" fill={SERIES} name="Entries" isAnimationActive={false} />
       </BarChart>
     </SafeResponsiveContainer>
   )

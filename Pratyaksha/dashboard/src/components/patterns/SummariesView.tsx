@@ -85,7 +85,7 @@ export function SummariesView() {
   if (rangeRef.kind === "all") {
     return (
       <section aria-labelledby="summary-title">
-        <h2 id="summary-title" className="mb-4 text-xl font-semibold">
+        <h2 id="summary-title" className="mb-4 !text-2xl">
           All time
         </h2>
         <PickAUnit message={PICK_TO_SUMMARISE} />
@@ -124,9 +124,9 @@ function PeriodSummary({ period: ref }: { period: { kind: Granularity; offset: n
     const nextStep = ai.status === "ready" && ai.nextStep ? ai.nextStep : latestNextStep(inPeriod)
     body = (
       <div className="space-y-4">
-        <p className="text-xl leading-snug">{describePeriod(entries, ref, now)}</p>
+        <p className="border-t-2 border-foreground pt-4 font-serif !text-xl leading-snug">{describePeriod(entries, ref, now)}</p>
         {ai.status === "ready" ? (
-          <p className="text-base leading-relaxed">{ai.narrative}</p>
+          <p className="!text-base leading-relaxed">{ai.narrative}</p>
         ) : ai.status === "loading" ? (
           <div className="space-y-2" aria-label="Loading the AI summary">
             <Skeleton className="h-4 w-full" />
@@ -134,7 +134,7 @@ function PeriodSummary({ period: ref }: { period: { kind: Granularity; offset: n
             <Skeleton className="h-4 w-2/3" />
           </div>
         ) : ai.status === "signed-out" ? (
-          <div className="rounded-lg border p-4">
+          <div className="border-t pt-4">
             <p className="text-base">Want a written summary of each day, week and month? Sign in to get one for your own entries.</p>
             <Link to="/login" className={`${primaryAction} mt-3`}>
               Sign in
@@ -144,8 +144,8 @@ function PeriodSummary({ period: ref }: { period: { kind: Granularity; offset: n
           <p className="text-sm text-muted-foreground">{AI_NOTE[ai.status]}</p>
         )}
         {nextStep && (
-          <p className="rounded-lg bg-muted px-4 py-3 text-base">
-            <span className="font-medium">Next step: </span>
+          <p className="border-l-2 border-primary pl-4 text-base">
+            <span className="block text-xs text-muted-foreground">Next step</span>
             {nextStep}
           </p>
         )}
@@ -155,7 +155,7 @@ function PeriodSummary({ period: ref }: { period: { kind: Granularity; offset: n
 
   return (
     <section aria-labelledby="summary-title" className="touch-pan-y" {...swipe}>
-      <h2 id="summary-title" className="text-xl font-semibold">
+      <h2 id="summary-title" className="!text-2xl">
         {name.title}
       </h2>
       <p className="mb-4 text-sm text-muted-foreground">

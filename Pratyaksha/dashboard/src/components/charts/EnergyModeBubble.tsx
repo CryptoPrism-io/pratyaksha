@@ -11,6 +11,7 @@ import {
 } from "recharts"
 import { useNavigate } from "react-router-dom"
 import { useAnalysedEntries } from "../../hooks/useEntries"
+import { AXIS_PROPS, GRID, SERIES, TONE_COLOR, TOOLTIP_CLASS, type Tone } from "./chartTheme"
 import { useIsMobile } from "../../hooks/useMediaQuery"
 
 // All actual modes from the data (ordered by positivity)
@@ -37,18 +38,24 @@ const ENERGY_LEVELS = [
   "High",
 ]
 
-// Color by mode category - Teal, Rose, Amber brand palette
-const MODE_COLORS: Record<string, string> = {
-  "Hopeful": "hsl(166, 76%, 47%)",      // Teal-500 - positive
-  "Calm": "hsl(168, 84%, 36%)",         // Teal-600
-  "Grounded": "hsl(167, 77%, 72%)",     // Teal-300
-  "Curious": "hsl(38, 92%, 50%)",       // Amber-500 - exploratory
-  "Reflective": "hsl(43, 96%, 56%)",    // Amber-400
-  "Conflicted": "hsl(48, 96%, 53%)",    // Yellow-400 (amber adjacent)
-  "Agitated": "hsl(347, 77%, 64%)",     // Rose-400 - stress
-  "Overthinking": "hsl(350, 89%, 60%)", // Rose-500
-  "Self-critical": "hsl(352, 70%, 82%)", // Rose-200
+/** Each mode takes the colour of how it usually feels: settled modes gain, exploring ones neutral, stressed ones loss. */
+const MODE_TONE: Record<string, Tone> = {
+  "Hopeful": "positive",
+  "Calm": "positive",
+  "Grounded": "positive",
+  "Curious": "neutral",
+  "Reflective": "neutral",
+  "Conflicted": "neutral",
+  "Agitated": "negative",
+  "Overthinking": "negative",
+  "Self-critical": "negative",
 }
+
+const TONE_LEGEND: { tone: Tone; label: string }[] = [
+  { tone: "positive", label: "Settled" },
+  { tone: "neutral", label: "Exploring" },
+  { tone: "negative", label: "Stressed" },
+]
 
 export function EnergyModeBubble() {
   const navigate = useNavigate()
@@ -109,14 +116,14 @@ export function EnergyModeBubble() {
     z: item.count,
     mode: item.mode,
     energy: item.energy,
-    color: MODE_COLORS[item.mode] || "hsl(var(--primary))",
+    color: MODE_TONE[item.mode] ? TONE_COLOR[MODE_TONE[item.mode]] : SERIES,
   }))
 
   return (
     <div className="flex flex-col h-full min-h-[400px]">
       <ResponsiveContainer width="100%" height={350}>
         <ScatterChart margin={{ top: 20, right: 30, bottom: 20, left: 80 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <CartesianGrid stroke={GRID} />
           <XAxis
             type="number"
             dataKey="x"
@@ -124,8 +131,7 @@ export function EnergyModeBubble() {
             domain={[0.5, MODES.length + 0.5]}
             ticks={MODES.map((_, i) => i + 1)}
             tickFormatter={(v) => MODES[v - 1] || ""}
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={isMobile ? 8 : 10}
+            {...AXIS_PROPS}
             angle={-45}
             textAnchor="end"
             height={isMobile ? 50 : 60}
@@ -138,9 +144,8 @@ export function EnergyModeBubble() {
             domain={[0.5, ENERGY_LEVELS.length + 0.5]}
             ticks={ENERGY_LEVELS.map((_, i) => i + 1)}
             tickFormatter={(v) => ENERGY_LEVELS[v - 1] || ""}
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={isMobile ? 8 : 10}
-            width={isMobile ? 55 : 70}
+            {...AXIS_PROPS}
+            width={isMobile ? 64 : 76}
             interval={isMobile ? 1 : 0}
           />
           <ZAxis
@@ -150,15 +155,15 @@ export function EnergyModeBubble() {
             name="Count"
           />
           <Tooltip
-            cursor={{ strokeDasharray: "3 3" }}
+            cursor={{ stroke: GRID }}
             content={({ active, payload }) => {
               if (active && payload && payload.length) {
                 const data = payload[0].payload
                 return (
-                  <div className="bg-card border rounded-lg shadow-lg p-2 text-sm">
+                  <div className={TOOLTIP_CLASS}>
                     <p className="font-medium">{data.mode}</p>
                     <p className="text-muted-foreground">Energy: {data.energy}</p>
-                    <p className="text-primary font-bold">{data.z} {data.z === 1 ? "entry" : "entries"}</p>
+                    <p><span className="font-mono tabular-nums">{data.z}</span> {data.z === 1 ? "entry" : "entries"}</p>
                     <p className="text-xs text-muted-foreground mt-1">Click to view in logs</p>
                   </div>
                 )
@@ -175,14 +180,15 @@ export function EnergyModeBubble() {
               }
             }}
             cursor="pointer"
+            isAnimationActive={false}
           >
             {scatterData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
                 fill={entry.color}
-                fillOpacity={0.7}
+                fillOpacity={0.1}
                 stroke={entry.color}
-                strokeWidth={2}
+                strokeWidth={1.5}
               />
             ))}
           </Scatter>
@@ -190,14 +196,11 @@ export function EnergyModeBubble() {
       </ResponsiveContainer>
 
       {/* Summary stats */}
-      <div className="flex flex-wrap gap-2 justify-center pt-2 text-[10px]">
-        {MODES.slice(0, 5).map((mode) => (
-          <div key={mode} className="flex items-center gap-1">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: MODE_COLORS[mode] }}
-            />
-            <span className="text-muted-foreground">{mode}</span>
+      <div className="flex flex-wrap justify-center gap-3 pt-2 text-xs">
+        {TONE_LEGEND.map(({ tone, label }) => (
+          <div key={tone} className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: TONE_COLOR[tone] }} />
+            <span className="text-muted-foreground">{label}</span>
           </div>
         ))}
       </div>

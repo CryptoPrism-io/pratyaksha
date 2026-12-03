@@ -9,6 +9,7 @@ import {
   ZAxis,
 } from "recharts"
 import { useAnalysedEntries } from "../../hooks/useEntries"
+import { AXIS_PROPS, GRID, SERIES, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "./chartTheme"
 
 // Map modes to numeric values for scatter plot
 const MODE_VALUES: Record<string, number> = {
@@ -67,7 +68,7 @@ export function EnergyModeMatrix() {
   return (
     <ResponsiveContainer width="100%" height={250}>
       <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+        <CartesianGrid stroke={GRID} />
         <XAxis
           type="number"
           dataKey="x"
@@ -76,8 +77,7 @@ export function EnergyModeMatrix() {
           tickFormatter={(v) =>
             Object.entries(MODE_VALUES).find(([, val]) => val === v)?.[0] || ""
           }
-          stroke="hsl(var(--muted-foreground))"
-          fontSize={10}
+          {...AXIS_PROPS}
         />
         <YAxis
           type="number"
@@ -87,16 +87,12 @@ export function EnergyModeMatrix() {
           tickFormatter={(v) =>
             Object.entries(ENERGY_VALUES).find(([, val]) => val === v)?.[0] || ""
           }
-          stroke="hsl(var(--muted-foreground))"
-          fontSize={10}
+          {...AXIS_PROPS}
         />
         <ZAxis type="number" dataKey="z" range={[50, 400]} name="Words" />
         <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
           formatter={(value, name) => {
             if (name === "x") return [scatterData[0]?.mode, "Mode"]
             if (name === "y") return [scatterData[0]?.energy, "Energy"]
@@ -106,8 +102,9 @@ export function EnergyModeMatrix() {
         <Scatter
           name="Entries"
           data={scatterData}
-          fill="hsl(var(--primary))"
+          fill={SERIES}
           fillOpacity={0.6}
+          isAnimationActive={false}
         />
       </ScatterChart>
     </ResponsiveContainer>

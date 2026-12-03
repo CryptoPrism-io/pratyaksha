@@ -46,8 +46,8 @@ interface Block {
 
 function SignInNotice() {
   return (
-    <div className="rounded-lg border p-6" data-testid="summaries-sign-in">
-      <p className="text-xl font-semibold">Sign in to see your summaries</p>
+    <div className="border-t pt-4" data-testid="summaries-sign-in">
+      <p className="font-serif text-xl">Sign in to see your summaries</p>
       <p className="mt-1 text-base text-muted-foreground">
         Written summaries of each day, week and month are made from your own entries, so they need you signed in.
       </p>
@@ -65,8 +65,8 @@ function SummaryBody({ state, emptyText }: { state: SummaryState; emptyText: str
         <>
           <p className="text-base leading-relaxed">{state.narrative}</p>
           {state.nextStep && (
-            <p className="mt-3 rounded-lg bg-muted px-4 py-3 text-base">
-              <span className="font-medium">Next step: </span>
+            <p className="mt-4 border-l-2 border-primary pl-4 text-base">
+              <span className="block text-xs text-muted-foreground">Next step</span>
               {state.nextStep}
             </p>
           )}
@@ -101,7 +101,7 @@ export function SummariesPanel() {
   if (rangeRef.kind === "all") {
     return (
       <section aria-labelledby="summaries-title" className="mx-auto max-w-3xl">
-        <h2 id="summaries-title" className="mb-6 text-xl font-semibold">
+        <h2 id="summaries-title" className="mb-6 text-2xl">
           All time
         </h2>
         <PickAUnit message={PICK_TO_SUMMARISE} />
@@ -148,8 +148,8 @@ function PeriodSummaries({ period: ref }: { period: { kind: Granularity; offset:
     )
   } else
     body = (
-      <div className="space-y-6">
-        <p className="text-xl leading-snug" data-testid="period-sentence">
+      <div className="space-y-8">
+        <p className="border-t-2 border-foreground pt-5 font-serif text-2xl leading-snug" data-testid="period-sentence">
           {describePeriod(entries, ref, now)}
         </p>
         {signIn ? (
@@ -157,9 +157,9 @@ function PeriodSummaries({ period: ref }: { period: { kind: Granularity; offset:
         ) : (
           ORDER[ref.kind].map((kind) => (
             <section key={kind} aria-labelledby={`summary-${kind}`} className="border-t pt-4">
-              <h3 id={`summary-${kind}`} className="font-medium">
+              <h3 id={`summary-${kind}`} className="text-xl">
                 {KIND_LABEL[kind]}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">{periodName(blocks[kind].ref, now).title}</span>
+                <span className="ml-2 font-sans text-sm text-muted-foreground">{periodName(blocks[kind].ref, now).title}</span>
               </h3>
               <div className="mt-2">
                 <SummaryBody state={states[kind]} emptyText={describePeriod(entries, blocks[kind].ref, now)} />
@@ -167,6 +167,7 @@ function PeriodSummaries({ period: ref }: { period: { kind: Granularity; offset:
             </section>
           ))
         )}
+        {!signIn && <p className="text-xs text-muted-foreground">Written by Becoming's AI from your journal entries.</p>}
       </div>
     )
 
@@ -174,10 +175,10 @@ function PeriodSummaries({ period: ref }: { period: { kind: Granularity; offset:
     <section aria-labelledby="summaries-title" className="mx-auto max-w-3xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 id="summaries-title" className="text-xl font-semibold">
+          <h2 id="summaries-title" className="text-2xl">
             {periodName(ref, now).title}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="font-mono text-sm tabular-nums text-muted-foreground">
             {ref.kind === "day" ? RANGE_FORMAT.format(span.start) : `${RANGE_FORMAT.format(span.start)} to ${RANGE_FORMAT.format(span.end)}`}
           </p>
         </div>

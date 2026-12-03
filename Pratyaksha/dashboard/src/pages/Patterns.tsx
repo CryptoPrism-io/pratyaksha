@@ -50,7 +50,12 @@ function OverviewView() {
         />
       ) : (
         <>
-          <p className="text-base">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
+          <div role="group" aria-label="This period" className="border-t-2 border-foreground pt-4">
+            <p className="font-serif text-xl leading-snug" data-testid="period-sentence">
+              {describePeriod(entries, period.rangeRef, now)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
+          </div>
           <ScoreCard scores={scores} />
         </>
       )}
@@ -74,7 +79,7 @@ function ViewTabs({ value, onChange }: { value: View; onChange: (view: View) => 
             v.value === value ? "text-foreground" : "text-muted-foreground",
           )}
         >
-          {v.value === value && <span aria-hidden className="absolute inset-x-2 top-0 h-0.5 rounded-full bg-primary" />}
+          {v.value === value && <span aria-hidden className="absolute inset-x-2 top-0 h-0.5 bg-primary" />}
           {v.label}
         </button>
       ))}
@@ -92,9 +97,9 @@ export function Patterns() {
 
   return (
     <div className="mx-auto max-w-xl space-y-4 overflow-x-hidden px-4 pb-[calc(56px+45px+1.5rem+env(safe-area-inset-bottom))] pt-4">
-      <h1 className="text-sm font-medium text-muted-foreground">Patterns</h1>
+      <h1 className="text-3xl">Patterns</h1>
       {view === "overview" ? <OverviewView /> : view === "summaries" ? <SummariesView /> : <CompareView />}
-      <div className={cn(DOCK_ABOVE_TAB_BAR, "z-30 flex items-center gap-2 border-t bg-background/95 px-2 backdrop-blur")}>
+      <div className={cn(DOCK_ABOVE_TAB_BAR, "z-30 flex items-center gap-2 border-t bg-background px-2")}>
         <ViewTabs value={view} onChange={(next) => setParams({ view: next }, { replace: true })} />
         <PeriodButton className="border-0 px-2" />
       </div>

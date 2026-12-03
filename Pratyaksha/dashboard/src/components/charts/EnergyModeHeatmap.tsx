@@ -29,17 +29,17 @@ const ENERGY_LEVELS = [
 function getHeatColor(count: number, maxCount: number): string {
   if (count === 0) return "bg-muted/30"
   const intensity = count / maxCount
-  if (intensity <= 0.25) return "bg-primary/20"
-  if (intensity <= 0.5) return "bg-primary/40"
-  if (intensity <= 0.75) return "bg-primary/60"
-  return "bg-primary/90"
+  if (intensity <= 0.25) return "bg-[hsl(var(--chart-1)/0.2)]"
+  if (intensity <= 0.5) return "bg-[hsl(var(--chart-1)/0.4)]"
+  if (intensity <= 0.75) return "bg-[hsl(var(--chart-1)/0.7)]"
+  return "bg-[hsl(var(--chart-1))]"
 }
 
 function getTextColor(count: number, maxCount: number): string {
   if (count === 0) return "text-muted-foreground/50"
   const intensity = count / maxCount
   if (intensity <= 0.5) return "text-foreground"
-  return "text-primary-foreground"
+  return "text-background"
 }
 
 export function EnergyModeHeatmap() {
@@ -104,11 +104,11 @@ export function EnergyModeHeatmap() {
       {/* Summary */}
       <div className="flex items-center justify-between text-xs">
         <span className="text-muted-foreground">
-          {entries.length} entries mapped
+          <span className="font-mono tabular-nums">{entries.length}</span> entries mapped
         </span>
         {topCombo.count > 0 && (
           <span className="text-muted-foreground">
-            Most common: <span className="font-medium text-foreground">{topCombo.mode}</span> + <span className="font-medium text-foreground">{topCombo.energy}</span> ({topCombo.count})
+            Most common: <span className="font-medium text-foreground">{topCombo.mode}</span> + <span className="font-medium text-foreground">{topCombo.energy}</span> (<span className="font-mono tabular-nums">{topCombo.count}</span>)
           </span>
         )}
       </div>
@@ -122,7 +122,7 @@ export function EnergyModeHeatmap() {
             {ENERGY_LEVELS.map((energy) => (
               <div
                 key={energy}
-                className="flex-1 text-center text-[10px] font-medium text-muted-foreground pb-1 px-0.5"
+                className="flex-1 px-0.5 pb-1 text-center text-xs text-muted-foreground"
               >
                 {energy}
               </div>
@@ -133,7 +133,7 @@ export function EnergyModeHeatmap() {
           {MODES.map((mode) => (
             <div key={mode} className="flex">
               {/* Row label */}
-              <div className="w-24 shrink-0 text-[11px] font-medium text-right pr-2 py-1.5 flex items-center justify-end">
+              <div className="flex w-24 shrink-0 items-center justify-end py-1.5 pr-2 text-right text-xs">
                 {mode}
               </div>
               {/* Cells */}
@@ -143,7 +143,7 @@ export function EnergyModeHeatmap() {
                   <div
                     key={`${mode}-${energy}`}
                     className={cn(
-                      "flex-1 aspect-square m-0.5 rounded-md flex items-center justify-center text-xs font-medium transition-all hover:scale-105 cursor-default",
+                      "m-0.5 flex aspect-square flex-1 cursor-default items-center justify-center rounded-sm font-mono text-xs tabular-nums",
                       getHeatColor(count, maxCount),
                       getTextColor(count, maxCount)
                     )}
@@ -159,14 +159,14 @@ export function EnergyModeHeatmap() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground pt-1">
+      <div className="flex items-center justify-center gap-2 pt-1 text-xs text-muted-foreground">
         <span>Less</span>
         <div className="flex gap-0.5">
-          <div className="w-4 h-4 rounded bg-muted/30" />
-          <div className="w-4 h-4 rounded bg-primary/20" />
-          <div className="w-4 h-4 rounded bg-primary/40" />
-          <div className="w-4 h-4 rounded bg-primary/60" />
-          <div className="w-4 h-4 rounded bg-primary/90" />
+          <div className="h-3 w-3 rounded-sm bg-muted/30" />
+          <div className="h-3 w-3 rounded-sm bg-[hsl(var(--chart-1)/0.2)]" />
+          <div className="h-3 w-3 rounded-sm bg-[hsl(var(--chart-1)/0.4)]" />
+          <div className="h-3 w-3 rounded-sm bg-[hsl(var(--chart-1)/0.7)]" />
+          <div className="h-3 w-3 rounded-sm bg-[hsl(var(--chart-1))]" />
         </div>
         <span>More</span>
       </div>

@@ -2,7 +2,6 @@ import { useState, useMemo } from "react"
 import { createPortal } from "react-dom"
 import {
   ComposedChart,
-  Area,
   Scatter,
   XAxis,
   YAxis,
@@ -20,6 +19,7 @@ import { EmptyState } from "../ui/empty-state"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { useIsMobile } from "../../hooks/useMediaQuery"
 import { ChartExplainer } from "./ChartExplainer"
+import { AXIS, AXIS_TICK, GRID, LOSS, GAIN, TONE_COLOR, TOOLTIP_CLASS, toneTint } from "./chartTheme"
 import type { EnrichedTimelineEntry } from "../../lib/transforms"
 
 /**
@@ -31,12 +31,7 @@ function localDay(date: string): Date {
   return new Date(y, m - 1, d)
 }
 
-// Sentiment color palette - Teal, Rose, Amber
-const SENTIMENT_COLORS = {
-  positive: "#14b8a6",  // Teal-500
-  negative: "#f43f5e",  // Rose-500
-  neutral: "#f59e0b",   // Amber-500
-}
+const SENTIMENT_COLORS = TONE_COLOR
 
 // Get dot radius based on entry length
 function getRadiusFromLength(length: number, isMobile: boolean): number {
@@ -66,11 +61,9 @@ function CustomDot({ cx, cy, payload, isMobile = false }: CustomDotProps) {
       cy={cy}
       r={radius}
       fill={fillColor}
-      fillOpacity={0.85}
-      stroke="white"
-      strokeWidth={1.5}
+      stroke="hsl(var(--background))"
+      strokeWidth={1}
       style={{ cursor: "pointer" }}
-      className="transition-transform duration-150 hover:scale-125"
     />
   )
 }
@@ -88,10 +81,10 @@ function CustomTooltip({ active, payload }: TooltipProps) {
   const sentimentColor = SENTIMENT_COLORS[entry.sentimentCategory]
 
   return (
-    <div className="rounded-lg border bg-card px-3 py-2 shadow-lg pointer-events-none">
+    <div className={TOOLTIP_CLASS}>
       <div className="flex items-center gap-2">
         <span
-          className="w-2.5 h-2.5 rounded-full"
+          className="h-2 w-2 rounded-full"
           style={{ backgroundColor: sentimentColor }}
         />
         <span className="text-sm font-medium">{entry.sentimentLabel}</span>
@@ -114,14 +107,14 @@ function EntryModal({ entry, onClose }: EntryModalProps) {
   const sentimentColor = SENTIMENT_COLORS[entry.sentimentCategory]
 
   return createPortal(
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40">
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="w-full max-w-lg rounded-xl glass-card p-6 shadow-2xl">
+        <div className="w-full max-w-lg rounded-lg border bg-popover p-6 text-popover-foreground">
           {/* Header */}
           <div className="mb-4 flex items-start justify-between">
             <div>
-              <h3 className="text-lg font-semibold">{entry.name}</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-serif text-lg font-medium">{entry.name}</h3>
+              <p className="font-mono text-sm tabular-nums text-muted-foreground">
                 {localDay(entry.date).toLocaleDateString("en-US", {
                   weekday: "long",
                   year: "numeric",
@@ -143,7 +136,7 @@ function EntryModal({ entry, onClose }: EntryModalProps) {
           <div className="flex flex-wrap gap-2 mb-4">
             <span
               className="rounded-full px-3 py-1 text-sm font-medium"
-              style={{ backgroundColor: sentimentColor + "20", color: sentimentColor }}
+              style={{ backgroundColor: toneTint(entry.sentimentCategory), color: sentimentColor }}
             >
               {entry.sentimentLabel}
             </span>
@@ -158,7 +151,7 @@ function EntryModal({ entry, onClose }: EntryModalProps) {
           </div>
 
           {/* Entry Text */}
-          <div className="mb-4 rounded-lg bg-muted/50 p-4 max-h-48 overflow-y-auto">
+          <div className="mb-4 max-h-48 overflow-y-auto border-t pt-4">
             <p className="whitespace-pre-wrap text-sm leading-relaxed">
               {entry.text || "No content"}
             </p>
@@ -166,8 +159,8 @@ function EntryModal({ entry, onClose }: EntryModalProps) {
 
           {/* AI Insights */}
           {entry.actionableInsightsAI && (
-            <div className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3">
-              <p className="text-xs font-medium text-primary mb-1">AI Insight</p>
+            <div className="mb-4 border-t pt-3">
+              <p className="mb-1 text-xs text-muted-foreground">AI insight</p>
               <p className="text-sm text-foreground">{entry.actionableInsightsAI}</p>
             </div>
           )}
@@ -216,21 +209,21 @@ function SentimentLegend() {
     <div className="flex justify-center gap-4 mt-2 text-xs text-muted-foreground">
       <div className="flex items-center gap-1.5">
         <div
-          className="w-3 h-3 rounded-full"
+          className="h-2 w-2 rounded-full"
           style={{ backgroundColor: SENTIMENT_COLORS.positive }}
         />
         <span>Positive</span>
       </div>
       <div className="flex items-center gap-1.5">
         <div
-          className="w-3 h-3 rounded-full"
+          className="h-2 w-2 rounded-full"
           style={{ backgroundColor: SENTIMENT_COLORS.neutral }}
         />
         <span>Neutral</span>
       </div>
       <div className="flex items-center gap-1.5">
         <div
-          className="w-3 h-3 rounded-full"
+          className="h-2 w-2 rounded-full"
           style={{ backgroundColor: SENTIMENT_COLORS.negative }}
         />
         <span>Negative</span>
@@ -345,27 +338,14 @@ export function EmotionalTimeline() {
       )}
       <ResponsiveContainer width="100%" height={isMobile ? 220 : 280}>
         <ComposedChart data={entries} margin={chartMargin}>
-          <defs>
-            <linearGradient id="trendGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15} />
-              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="hsl(var(--border))"
-            opacity={0.3}
-            horizontal={true}
-            vertical={false}
-          />
+          <CartesianGrid stroke={GRID} vertical={false} />
 
           <XAxis
             dataKey="entryIndex"
             type="number"
             domain={[0, totalEntries - 1]}
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={isMobile ? 9 : 11}
+            stroke={AXIS}
+            tick={AXIS_TICK}
             tickLine={false}
             axisLine={false}
             angle={-45}
@@ -383,11 +363,11 @@ export function EmotionalTimeline() {
             dataKey="sentiment"
             type="number"
             domain={[-1.3, 1.3]}
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={isMobile ? 8 : 10}
+            stroke={AXIS}
+            tick={AXIS_TICK}
             tickLine={false}
             axisLine={false}
-            width={isMobile ? 50 : 60}
+            width={isMobile ? 58 : 64}
             ticks={[1, 0, -1]}
             tickFormatter={(value) => {
               if (value === 1) return "Positive"
@@ -399,27 +379,15 @@ export function EmotionalTimeline() {
 
           <Tooltip content={<CustomTooltip />} />
 
-          {/* Reference lines for sentiment bands */}
-          <ReferenceLine y={1} stroke="hsl(var(--positive))" strokeOpacity={0.2} />
-          <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" opacity={0.4} />
-          <ReferenceLine y={-1} stroke="hsl(var(--negative))" strokeOpacity={0.2} />
-
-          {/* Individual entry dots - connected by a subtle line */}
-          <Area
-            type="monotone"
-            dataKey="sentiment"
-            stroke="hsl(var(--primary))"
-            strokeWidth={1}
-            strokeOpacity={0.3}
-            fill="url(#trendGradient)"
-            animationDuration={800}
-            dot={false}
-          />
+          <ReferenceLine y={1} stroke={GAIN} strokeOpacity={0.3} />
+          <ReferenceLine y={0} stroke={GRID} />
+          <ReferenceLine y={-1} stroke={LOSS} strokeOpacity={0.3} />
 
           {/* Scatter dots on top */}
           <Scatter
             dataKey="sentiment"
             onClick={handleDotClick}
+            isAnimationActive={false}
             shape={(props: CustomDotProps) => <CustomDot {...props} isMobile={isMobile} />}
           >
             {entries.map((entry) => (

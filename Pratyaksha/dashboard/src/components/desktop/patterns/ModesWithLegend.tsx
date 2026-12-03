@@ -38,16 +38,16 @@ export function ModesWithLegend() {
       </div>
       {items.length > 0 && (
         <>
-          <ul aria-label="Modes legend" data-legend className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+          <ul aria-label="Modes legend" data-legend className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
             {items.map((item) => (
               <li key={item.label} data-legend-item className="flex items-center gap-1.5">
                 <span aria-hidden data-swatch className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
                 {item.label}
-                <span className="tabular-nums text-muted-foreground">{item.count}</span>
+                <span className="font-mono tabular-nums text-muted-foreground">{item.count}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-center text-xs text-muted-foreground">Teal felt positive, rose negative, amber neutral.</p>
+          <p className="mt-1 text-center text-xs text-muted-foreground">Teal felt positive, red negative, grey neutral.</p>
         </>
       )}
     </div>

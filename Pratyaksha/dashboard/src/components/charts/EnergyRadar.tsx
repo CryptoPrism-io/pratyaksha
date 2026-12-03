@@ -11,6 +11,7 @@ import { useEnergyShapeData } from "../../hooks/useEntries"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { EmptyState } from "../ui/empty-state"
 import { Activity } from "lucide-react"
+import { AXIS_TICK, GRID, SERIES, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "./chartTheme"
 
 export function EnergyRadar() {
   const { data, isLoading, error } = useEnergyShapeData()
@@ -46,28 +47,25 @@ export function EnergyRadar() {
   return (
     <ResponsiveContainer width="100%" height={400}>
       <RadarChart cx="50%" cy="50%" outerRadius="75%" data={data}>
-        <PolarGrid stroke="hsl(var(--border))" />
-        <PolarAngleAxis
-          dataKey="shape"
-          tick={{ fill: "hsl(var(--foreground))", fontSize: 12, fontWeight: 500 }}
-        />
+        <PolarGrid stroke={GRID} />
+        <PolarAngleAxis dataKey="shape" tick={AXIS_TICK} />
         <PolarRadiusAxis
-          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+          axisLine={false}
+          tick={AXIS_TICK}
           tickCount={5}
         />
         <Radar
           name="Count"
           dataKey="count"
-          stroke="hsl(var(--primary))"
-          fill="hsl(var(--primary))"
-          fillOpacity={0.4}
+          stroke={SERIES}
+          fill={SERIES}
+          fillOpacity={0.1}
+          strokeWidth={1.5}
+          isAnimationActive={false}
         />
         <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
         />
       </RadarChart>
     </ResponsiveContainer>

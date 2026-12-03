@@ -4,9 +4,9 @@ import { EmptyState } from "../ui/empty-state"
 import { CalendarDays } from "lucide-react"
 
 const SENTIMENT_COLORS = {
-  positive: "bg-positive/70",
-  negative: "bg-negative/70",
-  neutral: "bg-neutral/50",
+  positive: "bg-[hsl(var(--chart-2))]",
+  negative: "bg-[hsl(var(--chart-3))]",
+  neutral: "bg-[hsl(var(--chart-4))]",
   none: "bg-muted",
 }
 
@@ -53,15 +53,15 @@ export function CalendarHeatmap() {
       {/* Legend */}
       <div className="flex items-center justify-end gap-4 text-xs">
         <div className="flex items-center gap-1">
-          <div className={`h-3 w-3 rounded ${SENTIMENT_COLORS.positive}`} />
+          <div className={`h-2 w-2 rounded-full ${SENTIMENT_COLORS.positive}`} />
           <span>Positive</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className={`h-3 w-3 rounded ${SENTIMENT_COLORS.neutral}`} />
+          <div className={`h-2 w-2 rounded-full ${SENTIMENT_COLORS.neutral}`} />
           <span>Neutral</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className={`h-3 w-3 rounded ${SENTIMENT_COLORS.negative}`} />
+          <div className={`h-2 w-2 rounded-full ${SENTIMENT_COLORS.negative}`} />
           <span>Negative</span>
         </div>
       </div>
@@ -71,7 +71,7 @@ export function CalendarHeatmap() {
         {recentData.map((day) => (
           <div
             key={day.date}
-            className={`h-4 w-4 rounded-sm ${SENTIMENT_COLORS[day.sentiment]} transition-all hover:scale-125`}
+            className={`h-4 w-4 rounded-sm ${SENTIMENT_COLORS[day.sentiment]}`}
             title={`${new Date(day.date).toLocaleDateString()}: ${day.count} entries (${day.sentiment})`}
           />
         ))}
@@ -80,7 +80,7 @@ export function CalendarHeatmap() {
       {/* Summary */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>Last 90 days</span>
-        <span>{recentData.length} active days</span>
+        <span><span className="font-mono tabular-nums">{recentData.length}</span> active days</span>
       </div>
     </div>
   )

@@ -13,7 +13,7 @@ export function Loading({ onRetry }: { onRetry: () => void }) {
   }, [])
   if (!slow) return <LoadingLines />
   return (
-    <div className="rounded-lg border p-4">
+    <div className="border-t pt-4">
       <p>Your entries are taking longer than usual to load.</p>
       <button type="button" onClick={onRetry} className={`${secondaryAction} mt-3`}>
         Try again

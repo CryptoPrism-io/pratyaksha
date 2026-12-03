@@ -21,29 +21,20 @@ const renderActiveShape = (props: any) => {
 
   return (
     <g>
-      <text x={cx} y={cy - 10} dy={8} textAnchor="middle" className="fill-foreground text-lg font-semibold">
+      <text x={cx} y={cy - 10} dy={8} textAnchor="middle" className="fill-foreground font-serif text-base font-medium">
         {payload?.mode || ""}
       </text>
-      <text x={cx} y={cy + 15} dy={8} textAnchor="middle" className="fill-muted-foreground text-sm">
+      <text x={cx} y={cy + 15} dy={8} textAnchor="middle" className="fill-muted-foreground font-mono text-xs">
         {payload?.count || 0} entries ({payload?.percentage || 0}%)
       </text>
-      <Sector
-        cx={cx}
-        cy={cy}
-        innerRadius={innerRadius}
-        outerRadius={outerRadius + 8}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        fill={fill}
-        style={{ filter: "drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1))" }}
-      />
+      <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius} startAngle={startAngle} endAngle={endAngle} fill={fill} />
       <Sector
         cx={cx}
         cy={cy}
         startAngle={startAngle}
         endAngle={endAngle}
-        innerRadius={outerRadius + 10}
-        outerRadius={outerRadius + 14}
+        innerRadius={outerRadius + 3}
+        outerRadius={outerRadius + 4}
         fill={fill}
       />
     </g>
@@ -110,7 +101,7 @@ export function ModeDistribution({ height = DEFAULT_HEIGHT }: { height?: number 
         </p>
         <button
           onClick={() => refetch?.()}
-          className="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm hover:bg-muted/80"
+          className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:text-foreground"
         >
           <RefreshCw className="h-3 w-3" />
           Try Again
@@ -149,27 +140,28 @@ export function ModeDistribution({ height = DEFAULT_HEIGHT }: { height?: number 
           cy="50%"
           innerRadius={Math.round(height * 0.175)}
           outerRadius={Math.round(height * 0.3)}
-          paddingAngle={2}
+          paddingAngle={1}
+          stroke="hsl(var(--background))"
+          strokeWidth={1}
           dataKey="count"
           nameKey="mode"
           activeIndex={activeIndex}
           activeShape={renderActiveShape}
           onMouseEnter={onPieEnter}
           onMouseLeave={onPieLeave}
-          animationDuration={800}
-          animationEasing="ease-out"
+          isAnimationActive={false}
         >
           {data.map((d, index) => (
             <Cell
               key={`cell-${index}`}
               fill={modeColor(d.mode)}
-              style={{ cursor: "pointer", transition: "opacity 0.2s" }}
-              opacity={activeIndex === undefined || activeIndex === index ? 1 : 0.6}
+              style={{ cursor: "pointer" }}
+              opacity={activeIndex === undefined || activeIndex === index ? 1 : 0.5}
             />
           ))}
         </Pie>
         <Legend
-          formatter={(value) => <span className="text-xs sm:text-sm text-foreground">{value}</span>}
+          formatter={(value) => <span className="text-xs text-foreground">{value}</span>}
           iconType="circle"
           iconSize={8}
           wrapperStyle={{

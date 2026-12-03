@@ -39,7 +39,7 @@ function Picker() {
   const { range, rangeRef, chooseRange } = usePeriod()
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Show by" className="grid grid-cols-4 rounded-lg border p-0.5">
+      <div role="radiogroup" aria-label="Show by" className="grid grid-cols-4 rounded-md border p-0.5">
         {UNITS.map((u) => (
           <button
             key={u.value}
@@ -48,7 +48,7 @@ function Picker() {
             aria-checked={u.value === range}
             onClick={() => chooseRange(u.value)}
             className={cn(
-              "flex min-h-10 items-center justify-center gap-1 rounded-md px-2 text-sm font-medium",
+              "flex min-h-10 items-center justify-center gap-1 rounded-sm px-2 text-sm font-medium",
               u.value === range ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -57,7 +57,7 @@ function Picker() {
           </button>
         ))}
       </div>
-      <p className="text-base font-medium" aria-live="polite" data-testid="period-picked">
+      <p className="font-serif text-lg" aria-live="polite" data-testid="period-picked">
         {periodName(rangeRef, new Date()).title}
       </p>
       {rangeRef.kind === "all" ? (
@@ -69,7 +69,9 @@ function Picker() {
   )
 }
 
-const triggerClass = "flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-3 text-sm font-medium"
+/** A hairline button: transparent, 1px border, text changes colour on hover. */
+const triggerClass =
+  "flex min-h-11 shrink-0 items-center gap-1 rounded-md border bg-transparent px-3 text-sm font-medium hover:text-primary data-[state=open]:text-primary"
 
 /**
  * The one period control: a button naming the period. On the desktop it opens a popover next to the
@@ -102,7 +104,7 @@ export function PeriodButton({ className }: { className?: string }) {
             sideOffset={8}
             aria-label="Choose a period"
             data-testid="period-popover"
-            className="z-50 w-[22rem] rounded-lg border bg-background p-4 shadow-sm outline-none"
+            className="z-50 w-[22rem] rounded-md border bg-popover p-4 text-popover-foreground outline-none"
           >
             <Picker />
             <p className="mt-3 text-sm text-muted-foreground">{NOTE}</p>
@@ -119,8 +121,8 @@ export function PeriodButton({ className }: { className?: string }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-2xl border-t bg-background px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
-          <Dialog.Title className="text-lg font-semibold">Period</Dialog.Title>
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-lg border-t bg-popover px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 text-popover-foreground">
+          <Dialog.Title className="font-serif text-xl font-medium">Period</Dialog.Title>
           <Dialog.Description className="mb-3 text-sm text-muted-foreground">{NOTE}</Dialog.Description>
           <Picker />
           <Dialog.Close className={cn(secondaryAction, "mt-4 w-full")}>Done</Dialog.Close>
