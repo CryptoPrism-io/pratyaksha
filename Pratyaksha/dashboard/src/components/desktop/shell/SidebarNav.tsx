@@ -25,12 +25,34 @@ const TOOLTIP =
 const LINK_BASE =
   `${TOOLTIP} relative flex min-h-10 items-center justify-center gap-3 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background min-[1100px]:justify-start`
 
-/** The Becoming logo and the five sections. */
+const WIDTH = "w-16 min-[1100px]:w-[var(--sidebar-w)]"
+const WIDTH_VAR = { "--sidebar-w": `${SIDEBAR_WIDTH_PX}px` } as CSSProperties
+
+/** The one look for the section you are on; Write uses it too when you are on Write. */
+const CURRENT = "bg-muted font-semibold text-foreground"
+/** Write is the main action, so it is outlined on every page, but outlined is not "current". */
+const WRITE = "border border-primary/50 text-foreground hover:bg-muted/60"
+const OTHER = "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+
+/**
+ * The Becoming logo and the five sections. The sidebar is fixed rather than sticky: the global
+ * `overflow-x: hidden` on html and body makes body the scroll container that sticky would pin to,
+ * and body never scrolls, so a sticky sidebar scrolled away with the page. A spacer keeps its room.
+ */
 export function SidebarNav() {
   return (
+    <>
+      <div aria-hidden className={cn("shrink-0", WIDTH)} style={WIDTH_VAR} />
+      <Sidebar />
+    </>
+  )
+}
+
+function Sidebar() {
+  return (
     <aside
-      className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r bg-background min-[1100px]:w-[var(--sidebar-w)]"
-      style={{ "--sidebar-w": `${SIDEBAR_WIDTH_PX}px` } as CSSProperties}
+      className={cn("fixed inset-y-0 left-0 z-30 flex flex-col overflow-y-auto border-r bg-background", WIDTH)}
+      style={WIDTH_VAR}
     >
       <Link
         to="/today"
@@ -44,24 +66,14 @@ export function SidebarNav() {
         <ul className="flex flex-col gap-1">
           {SECTIONS.map((s) => {
             const Icon = ICONS[s.path]
-            const primary = s.path === "/write"
+            const write = s.path === "/write"
             return (
               <li key={s.path}>
                 <NavLink
                   to={s.path}
                   aria-label={s.label}
                   data-label={s.label}
-                  className={({ isActive }) =>
-                    cn(
-                      LINK_BASE,
-                      primary
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : isActive
-                          ? "bg-muted font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                      primary && isActive && "ring-2 ring-foreground/40",
-                    )
-                  }
+                  className={({ isActive }) => cn(LINK_BASE, isActive ? CURRENT : write ? WRITE : OTHER, write && isActive && "border border-primary/50")}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   <span className="hidden min-[1100px]:inline">{s.label}</span>

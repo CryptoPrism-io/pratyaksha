@@ -24,6 +24,18 @@ interface UserContext {
   streakDays?: number
 }
 
+/** What the reader sees when an explanation cannot be shown. Never the raw error. */
+export const EXPLAIN_FAILED = "Could not explain this chart right now. Try again."
+export const EXPLAIN_SIGN_IN = "Sign in to explain charts"
+export const EXPLAIN_NO_KARMA = "You need more karma to explain this chart."
+
+interface ExplainResult {
+  success?: boolean
+  explanation?: string
+  error?: string
+  tokensUsed?: number
+}
+
 interface UseChartExplainerOptions {
   chartType: ChartType
   chartData: Record<string, unknown>
@@ -36,7 +48,10 @@ interface UseChartExplainerOptions {
 interface UseChartExplainerReturn {
   explanation: string | null
   isLoading: boolean
+  /** A plain sentence for the reader, or null. */
   error: string | null
+  /** The server asked for sign-in; offer a Sign in action. */
+  needsSignIn: boolean
   isFromCache: boolean
   insufficientKarma: boolean
   fetchExplanation: () => Promise<void>
@@ -56,12 +71,13 @@ export function useChartExplainer({
   const [error, setError] = useState<string | null>(null)
   const [isFromCache, setIsFromCache] = useState(false)
   const [insufficientKarma, setInsufficientKarma] = useState(false)
+  const [needsSignIn, setNeedsSignIn] = useState(false)
 
   const fetchExplanation = useCallback(async () => {
     // Check Karma if callback provided
     if (canAffordKarma && !canAffordKarma()) {
       setInsufficientKarma(true)
-      setError("Insufficient Karma")
+      setError(EXPLAIN_NO_KARMA)
       return
     }
 
@@ -74,6 +90,8 @@ export function useChartExplainer({
     setError(null)
     setIsFromCache(false)
     setInsufficientKarma(false)
+
+    setNeedsSignIn(false)
 
     try {
       const response = await apiFetch("/api/explain", {
@@ -89,10 +107,16 @@ export function useChartExplainer({
         })
       })
 
-      const result = await response.json()
+      if (response.status === 401 || response.status === 403) {
+        setNeedsSignIn(true)
+        setError(EXPLAIN_SIGN_IN)
+        return
+      }
 
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Failed to get explanation")
+      // An empty or non-JSON body (a proxy error page, a cut connection) reads as a failure, never a crash.
+      const result = (await response.json().catch(() => null)) as ExplainResult | null
+      if (!response.ok || !result?.success || !result.explanation) {
+        throw new Error(result?.error || `Explain failed with status ${response.status}`)
       }
 
       setExplanation(result.explanation)
@@ -100,13 +124,13 @@ export function useChartExplainer({
       setIsFromCache(result.tokensUsed === 0)
 
     } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : "Failed to get explanation"
-      setError(errorMessage)
+      // The reader sees one plain sentence; the technical detail stays in the console.
+      setError(EXPLAIN_FAILED)
       console.error("[ChartExplainer] Error:", e)
     } finally {
       setIsLoading(false)
     }
-  }, [chartType, chartData, summary, userContext])
+  }, [chartType, chartData, summary, userContext, canAffordKarma, spendKarma])
 
   const clearCache = useCallback(() => {
     setExplanation(null)
@@ -117,6 +141,7 @@ export function useChartExplainer({
     explanation,
     isLoading,
     error,
+    needsSignIn,
     isFromCache,
     insufficientKarma,
     fetchExplanation,

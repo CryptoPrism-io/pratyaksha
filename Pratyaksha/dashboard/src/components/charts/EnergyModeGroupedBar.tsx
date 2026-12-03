@@ -140,10 +140,10 @@ export function EnergyModeGroupedBar() {
             type="category"
             dataKey="mode"
             stroke="hsl(var(--muted-foreground))"
-            fontSize={9}
+            fontSize={12}
             tickLine={false}
             axisLine={false}
-            width={58}
+            width={88}
             tickFormatter={(value) => value.length > 10 ? value.slice(0, 9) + '…' : value}
           />
           <Tooltip

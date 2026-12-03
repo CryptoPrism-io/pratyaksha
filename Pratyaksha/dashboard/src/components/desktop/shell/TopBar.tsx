@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
 import { KarmaPoints } from "../../layout/Header"
 import { DemoLine } from "./DemoLine"
+import { KarmaBonusLine } from "./KarmaBonusLine"
 
 const BUTTON =
   "inline-flex min-h-8 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -55,13 +56,16 @@ function Account() {
 export function TopBar() {
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 border-b px-8">
-      <div className="min-w-0">
+      <div className="shrink-0">
         <DemoLine />
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <KarmaPoints />
-        <Account />
-        <ThemeButton />
+      <div className="flex min-w-0 items-center gap-1">
+        <KarmaBonusLine />
+        <div className="flex shrink-0 items-center gap-1">
+          <KarmaPoints />
+          <Account />
+          <ThemeButton />
+        </div>
       </div>
     </div>
   )

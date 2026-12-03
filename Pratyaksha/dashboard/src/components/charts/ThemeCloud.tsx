@@ -18,6 +18,9 @@ import { EmptyState } from "../ui/empty-state"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { Tags } from "lucide-react"
 
+/** Cloud word sizes, smallest to largest, from the app's type scale. */
+const CLOUD_SIZES = [12, 14, 16, 20, 24] as const
+
 type ViewMode = "cloud" | "list" | "compact"
 
 export function ThemeCloud() {
@@ -110,9 +113,10 @@ export function ThemeCloud() {
   const minValue = Math.min(...data.map((d) => d.value))
   const range = maxValue - minValue || 1
 
+  // Word size shows frequency in five steps of the app's type scale rather than any pixel size.
   const getFontSize = (value: number) => {
     const normalized = (value - minValue) / range
-    return 12 + normalized * 20 // 12px to 32px
+    return CLOUD_SIZES[Math.min(CLOUD_SIZES.length - 1, Math.floor(normalized * CLOUD_SIZES.length))]
   }
 
   const getOpacity = (value: number) => {
@@ -178,7 +182,7 @@ function FilterHeader({
   return (
     <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
       <Select value={viewMode} onValueChange={(v) => setViewMode(v as ViewMode)}>
-        <SelectTrigger className="h-7 w-[90px] text-xs">
+        <SelectTrigger aria-label="View" className="h-8 w-[90px] text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -189,7 +193,7 @@ function FilterHeader({
       </Select>
 
       <Select value={sortBy} onValueChange={(v) => setSortBy(v as TagSortBy)}>
-        <SelectTrigger className="h-7 w-[100px] text-xs">
+        <SelectTrigger aria-label="Sort by" className="h-8 w-[100px] text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -200,7 +204,7 @@ function FilterHeader({
       </Select>
 
       <Select value={String(limit)} onValueChange={(v) => setLimit(v === "all" ? "all" : Number(v) as TagLimit)}>
-        <SelectTrigger className="h-7 w-[80px] text-xs">
+        <SelectTrigger aria-label="How many themes" className="h-8 w-[80px] text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -212,7 +216,7 @@ function FilterHeader({
       </Select>
 
       <Select value={sentiment} onValueChange={(v) => setSentiment(v as TagSentimentFilter)}>
-        <SelectTrigger className="h-7 w-[90px] text-xs">
+        <SelectTrigger aria-label="Tone" className="h-8 w-[90px] text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -236,12 +240,13 @@ interface CloudViewProps {
 
 function CloudView({ data, getFontSize, getOpacity, onTagClick }: CloudViewProps) {
   return (
-    <div className="flex h-full flex-wrap items-center justify-center gap-2">
+    <div className="flex h-full flex-wrap content-center items-center justify-center gap-2">
       {data.map((tag, index) => (
         <button
           key={tag.text}
           onClick={() => onTagClick(tag.text)}
-          className="cursor-pointer rounded-lg px-2 py-1 transition-all hover:bg-primary/20 hover:scale-105"
+          data-cloud-word
+          className="min-h-8 cursor-pointer rounded-lg px-2 py-1 transition-all hover:bg-primary/20 hover:scale-105"
           style={{
             fontSize: `${getFontSize(tag.value)}px`,
             opacity: getOpacity(tag.value),
@@ -272,7 +277,7 @@ function ListView({ data, onTagClick }: ListViewProps) {
           <button
             key={tag.text}
             onClick={() => onTagClick(tag.text)}
-            className="group flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-all hover:bg-primary/10"
+            className="group flex min-h-8 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-all hover:bg-primary/10"
           >
             <span className="w-6 text-xs text-muted-foreground">
               {index + 1}.
@@ -311,7 +316,7 @@ function CompactView({ data, onTagClick }: CompactViewProps) {
         <button
           key={tag.text}
           onClick={() => onTagClick(tag.text)}
-          className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs transition-all hover:bg-primary/20 hover:scale-105"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs transition-all hover:bg-primary/20 hover:scale-105"
         >
           <span>{tag.text}</span>
           <span className="text-muted-foreground">({tag.value})</span>

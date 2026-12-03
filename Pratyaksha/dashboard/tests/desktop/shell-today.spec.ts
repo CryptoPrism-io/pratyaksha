@@ -67,7 +67,21 @@ test("Today shows the sentence, score, week and prompts above the fold at 1440x9
   expect(await prompts.count()).toBeGreaterThanOrEqual(2)
   await expect(prompts.first()).toHaveAttribute("href", /\/write\?prompt=/)
   await expect(page.getByTestId("north-star").first()).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(900)
+  // The chart previews start above the fold; they are drawn whole, so they may run a little below it.
+  const previews = await page.locator("[data-preview]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
+  for (const top of previews) expect(top).toBeLessThan(900)
+})
+
+test("the mood preview shows all three bands, Negative included", async ({ page }) => {
+  await open(page)
+  const mood = page.locator("article").filter({ hasText: "Mood over time" })
+  for (const band of ["Positive", "Neutral", "Negative"]) {
+    const label = mood.locator(".recharts-cartesian-axis-tick-value", { hasText: band })
+    await expect(label).toBeVisible()
+    const l = (await label.boundingBox())!
+    const card = (await mood.boundingBox())!
+    expect(l.y + l.height).toBeLessThanOrEqual(card.y + card.height)
+  }
 })
 
 test("there is a single period control and changing it updates the sentence", async ({ page }) => {

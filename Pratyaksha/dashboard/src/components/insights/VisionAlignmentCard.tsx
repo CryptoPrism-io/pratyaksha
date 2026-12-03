@@ -157,7 +157,7 @@ export function VisionAlignmentCard() {
           </p>
           <button
             onClick={() => navigate("/profile")}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-primary hover:underline"
           >
             Open Life Blueprint
             <ChevronRight className="h-4 w-4" />
@@ -265,7 +265,7 @@ export function VisionAlignmentCard() {
       <div className="px-4 py-3 border-t bg-muted/30">
         <button
           onClick={() => navigate("/profile")}
-          className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="w-full min-h-8 flex items-center justify-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline"
         >
           Update Vision & Goals
           <ChevronRight className="h-4 w-4" />
