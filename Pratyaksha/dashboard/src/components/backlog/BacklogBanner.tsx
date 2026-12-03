@@ -19,7 +19,7 @@ export function BacklogBanner() {
   if (pendingCount + serverWaitingCount === 0) return null
 
   return (
-    <section aria-label="Entries waiting for analysis" className="rounded-lg border bg-muted/40 px-3 py-2">
+    <section aria-label="Entries waiting for analysis" className="border-y border-border py-1">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-sm text-muted-foreground" aria-live="polite">
           {isRetrying ? "Retrying…" : backlogLine(pendingCount, serverWaitingCount)}
@@ -28,7 +28,7 @@ export function BacklogBanner() {
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 shrink-0 px-4"
+          className="min-h-11 shrink-0 rounded border-border bg-transparent px-4 shadow-none hover:bg-transparent hover:text-primary"
           onClick={retryAll}
           disabled={isRetrying}
         >
@@ -37,7 +37,7 @@ export function BacklogBanner() {
         </Button>
       </div>
       {retryError && !isRetrying && (
-        <p role="status" className="mt-1 text-sm text-rose-600 dark:text-rose-400">
+        <p role="status" className="mt-1 text-sm text-negative">
           {retryError}
         </p>
       )}

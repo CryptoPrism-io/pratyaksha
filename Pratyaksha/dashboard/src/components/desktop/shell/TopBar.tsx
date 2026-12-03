@@ -8,7 +8,7 @@ import { DemoLine } from "./DemoLine"
 import { KarmaBonusLine } from "./KarmaBonusLine"
 
 const BUTTON =
-  "inline-flex min-h-8 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  "inline-flex min-h-8 items-center gap-2 whitespace-nowrap rounded px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
 
 function ThemeButton() {
   const { setTheme, resolvedTheme } = useTheme()
@@ -26,7 +26,7 @@ function Account() {
   const { user, signOut } = useAuth()
   if (!user) {
     return (
-      <Link to="/login" className={`${BUTTON} bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>
+      <Link to="/login" className="inline-flex min-h-8 items-center gap-2 whitespace-nowrap rounded bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
         <LogIn className="h-4 w-4" aria-hidden />
         Sign in
       </Link>

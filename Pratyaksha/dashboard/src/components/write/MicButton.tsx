@@ -62,8 +62,8 @@ export function MicButton({ recording, transcribing, seconds, disabled, onStart,
       onClick={onClick}
       onContextMenu={(e) => e.preventDefault()}
       className={cn(
-        "flex h-12 min-w-0 flex-1 touch-none select-none items-center justify-center gap-2 rounded-xl border px-4 text-base font-medium transition-colors disabled:opacity-50",
-        recording ? "border-rose-500 bg-rose-500 text-white" : "bg-background hover:bg-muted",
+        "flex h-12 min-w-0 flex-1 touch-none select-none items-center justify-center gap-2 rounded border px-4 text-base font-medium transition-colors disabled:opacity-50",
+        recording ? "border-negative bg-negative/10 text-negative" : "border-border bg-transparent text-foreground hover:text-primary",
       )}
     >
       {transcribing ? (
@@ -74,12 +74,12 @@ export function MicButton({ recording, transcribing, seconds, disabled, onStart,
       ) : recording ? (
         <>
           <Square className="h-4 w-4 fill-current" aria-hidden />
-          <span className="tabular-nums" aria-label={`Recording, ${seconds} seconds`}>{clock(seconds)}</span>
+          <span className="font-mono tabular-nums" aria-label={`Recording, ${seconds} seconds`}>{clock(seconds)}</span>
           <span className="truncate">{stopHint}</span>
         </>
       ) : (
         <>
-          <Mic className="h-5 w-5 text-teal-500" aria-hidden />
+          <Mic className="h-5 w-5 text-primary" aria-hidden />
           Hold to talk
         </>
       )}

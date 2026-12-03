@@ -15,7 +15,7 @@ export function KarmaBonusLine() {
   if (!lastBonus) return null
   return (
     <p role="status" data-testid="karma-bonus" className="mr-2 min-w-0 truncate text-sm text-muted-foreground">
-      <span className="font-medium text-[hsl(168_70%_36%)] dark:text-[hsl(168_70%_60%)]">{lastBonus.title}</span>{" "}
+      <span className="font-medium text-positive">{lastBonus.title}</span>{" "}
       {lastBonus.description}
     </p>
   )

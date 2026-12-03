@@ -176,7 +176,7 @@ export function Write() {
                 ? "Write your answer, or hold the mic to talk."
                 : "Start writing, or hold the mic to talk."
           }
-          className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded-lg bg-transparent px-2 py-2 text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
+          className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded bg-transparent px-2 py-2 font-serif text-xl leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
         />
 
         {showWelcome && (
@@ -218,7 +218,7 @@ export function Write() {
         </div>
       </main>
 
-      <div className="shrink-0 border-t bg-background">
+      <div className="shrink-0 border-t border-border bg-background">
         <div className="space-y-2 px-4 py-3">
           <PromptChips
             disabled={busy}
@@ -242,7 +242,7 @@ export function Write() {
               <p className="flex-1 text-sm text-muted-foreground">Voice isn't available in this browser.</p>
             )}
             <Button
-              className="h-12 min-w-28 rounded-xl text-base"
+              className="h-12 min-w-28 rounded text-base shadow-none"
               disabled={!canSave}
               onClick={() => void handleSave()}
             >

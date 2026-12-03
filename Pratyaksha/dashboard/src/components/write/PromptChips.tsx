@@ -15,7 +15,7 @@ function sentenceCase(name: string) {
 }
 
 const CHIP =
-  "flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+  "flex h-11 shrink-0 items-center gap-1.5 rounded border bg-transparent px-3.5 text-sm transition-colors hover:text-primary disabled:opacity-50"
 
 interface PromptChipsProps {
   disabled: boolean
@@ -44,7 +44,7 @@ export function PromptChips({ disabled, selected, onPick }: PromptChipsProps) {
               type="button"
               disabled={disabled}
               aria-pressed={on}
-              className={cn(CHIP, on ? "border-foreground/40 bg-muted" : "bg-background")}
+              className={cn(CHIP, on ? "border-foreground font-medium text-foreground" : "border-border text-muted-foreground")}
               onClick={() => pick(t)}
             >
               {on && <Check className="h-4 w-4" aria-hidden />}
@@ -52,7 +52,7 @@ export function PromptChips({ disabled, selected, onPick }: PromptChipsProps) {
             </button>
           )
         })}
-        <button type="button" disabled={disabled} className={cn(CHIP, "bg-background")} onClick={() => setShowAll(true)}>
+        <button type="button" disabled={disabled} className={cn(CHIP, "border-border text-muted-foreground")} onClick={() => setShowAll(true)}>
           More
           <ChevronRight className="h-4 w-4" aria-hidden />
         </button>
@@ -64,7 +64,7 @@ export function PromptChips({ disabled, selected, onPick }: PromptChipsProps) {
               <button
                 type="button"
                 aria-pressed={t.prompt === selected}
-                className="flex min-h-12 w-full items-center gap-3 py-3 text-left text-base"
+                className="flex min-h-12 w-full items-center gap-3 py-3 text-left text-base transition-colors hover:text-primary"
                 onClick={() => pick(t)}
               >
                 {t.icon}

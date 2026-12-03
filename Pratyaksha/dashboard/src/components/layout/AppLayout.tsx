@@ -6,7 +6,6 @@ import { useThumbUi } from "../../lib/thumbUi"
 import { useLayout } from "../../lib/layoutMode"
 import { DesktopShell } from "../desktop/DesktopShell"
 import { TAB_BAR_HEIGHT_PX } from "../../lib/thumbLayout"
-import { BackgroundOrbs } from "../landing/BackgroundOrbs"
 
 interface AppLayoutProps {
   children: React.ReactNode
@@ -38,8 +37,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   })
 
   if (isStandaloneRoute) {
-    // Blog/Research pages have their own header via BlogLayout
-    // BackgroundOrbs is added in their respective layouts
+    // Blog/Research pages have their own header and background via their layouts
     return <>{children}</>
   }
 
@@ -52,9 +50,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Regular app pages with main Header
   return (
     <>
-      <BackgroundOrbs intensity="normal" />
-      {/* No blur on the thumb UI: backdrop-filter makes this wrapper the containing block of every fixed dock inside it */}
-      <div className={thumb ? "min-h-screen bg-background/80 text-foreground relative z-10" : "min-h-screen bg-background/80 text-foreground backdrop-blur-[1px] relative z-10"}>
+      {/* Plain paper, no decorative orbs. min-h-[100vh], not min-h-screen: the landing page's phone rules
+          shrink every `.min-h-screen section h2` and `p`, and would reach the app's sections through this wrapper. */}
+      <div className="relative z-10 min-h-[100vh] bg-background text-foreground">
         <Header />
         {thumb && demoBannerRoutes.includes(location.pathname) && <DemoBanner />}
         <main style={showTabBar ? { paddingBottom: `calc(${TAB_BAR_HEIGHT_PX}px + env(safe-area-inset-bottom))` } : undefined}>

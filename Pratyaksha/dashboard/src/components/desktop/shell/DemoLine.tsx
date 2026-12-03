@@ -14,7 +14,7 @@ export function DemoLine() {
         aria-label="Switch demo journal"
         value={persona}
         onChange={(e) => changePersona(e.target.value as DemoPersona)}
-        className="h-8 rounded-md border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-8 rounded border border-border bg-transparent px-2 text-sm text-foreground"
       >
         {allPersonas.map((p) => (
           <option key={p.id} value={p.id}>
@@ -22,7 +22,7 @@ export function DemoLine() {
           </option>
         ))}
       </select>
-      <Link to="/login" className="inline-flex min-h-8 items-center whitespace-nowrap font-medium text-primary hover:underline">
+      <Link to="/login" className="inline-flex min-h-8 items-center whitespace-nowrap font-medium text-primary underline-offset-4 hover:underline">
         Sign in to start your own
       </Link>
     </p>

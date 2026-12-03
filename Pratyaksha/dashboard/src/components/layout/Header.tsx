@@ -18,7 +18,7 @@ import { KARMA_REWARDS } from "../../lib/gamificationStorage"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { useBackToClose } from "../../hooks/useBackToClose"
 
-const THUMB_MENU_ROW = "flex w-full items-center gap-3 px-4 text-sm hover:bg-muted transition-colors min-h-[44px]"
+const THUMB_MENU_ROW = "flex w-full items-center gap-3 px-4 text-sm text-foreground hover:text-primary transition-colors min-h-[44px]"
 
 function useIsOnline(): boolean {
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine))
@@ -44,23 +44,23 @@ export function KarmaPoints() {
         <button
           type="button"
           aria-label={`Karma points: ${shown}. Tap to see what they are for.`}
-          className="flex h-11 min-w-[44px] items-center gap-1.5 rounded-md px-2 text-sm hover:bg-muted transition-colors"
+          className="group flex h-11 min-w-[44px] items-center gap-1.5 rounded px-2 text-sm transition-colors"
         >
-          <Sparkles className="h-4 w-4 text-[hsl(168_70%_36%)] dark:text-[hsl(168_70%_60%)]" aria-hidden="true" />
-          <span className="font-semibold tabular-nums">{shown}</span>
-          <span className="text-muted-foreground">karma</span>
+          <Sparkles className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+          <span className="font-mono font-medium tabular-nums">{shown}</span>
+          <span className="text-muted-foreground transition-colors group-hover:text-foreground">karma</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 text-sm">
-        <p className="font-semibold">Karma points</p>
+      <PopoverContent align="end" className="w-64 rounded-md text-sm shadow-none">
+        <p className="font-serif text-base font-medium">Karma points</p>
         <p className="mt-1 text-muted-foreground">
           You earn karma by writing. Chat messages spend it.
         </p>
         <ul className="mt-2 space-y-1">
-          <li className="flex justify-between"><span>Each journal entry</span><span className="font-medium">+{KARMA_REWARDS.JOURNAL_ENTRY}</span></li>
-          <li className="flex justify-between"><span>Opening Today, daily</span><span className="font-medium">+{KARMA_REWARDS.DAILY_DASHBOARD_VIEW}</span></li>
+          <li className="flex justify-between border-t pt-1"><span>Each journal entry</span><span className="font-mono tabular-nums">+{KARMA_REWARDS.JOURNAL_ENTRY}</span></li>
+          <li className="flex justify-between border-t pt-1"><span>Opening Today, daily</span><span className="font-mono tabular-nums">+{KARMA_REWARDS.DAILY_DASHBOARD_VIEW}</span></li>
         </ul>
-        <p className="mt-2 text-xs text-muted-foreground">You have {shown}.</p>
+        <p className="mt-2 text-xs text-muted-foreground">You have <span className="font-mono tabular-nums">{shown}</span>.</p>
       </PopoverContent>
     </Popover>
   )
@@ -127,12 +127,16 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
       <div className="container flex h-12 items-center justify-between px-2 sm:px-4 md:px-8 max-w-full">
         {/* Logo - Links to landing page */}
         <Link to={thumb ? "/today" : "/"} aria-label={thumb ? "Becoming, go to Today" : undefined} className={cn("flex items-center gap-2 sm:gap-3 flex-shrink-0 group min-h-[44px]", thumb && "min-w-[44px]")}>
-          <MothLogo size="md" animated />
-          <BrandWordmark size="md" variant="default" animated className="hidden sm:inline-flex" />
+          <MothLogo size="md" animated={!thumb} />
+          {thumb ? (
+            <span className="hidden font-serif text-xl font-medium tracking-tight sm:inline">Becoming</span>
+          ) : (
+            <BrandWordmark size="md" variant="default" animated className="hidden sm:inline-flex" />
+          )}
         </Link>
 
         {/* Navigation */}
@@ -193,7 +197,7 @@ export function Header() {
               ) : (
                 <Link
                   to="/login"
-                  className="flex h-11 items-center rounded-md px-2 text-sm font-medium text-primary hover:bg-muted transition-colors"
+                  className="flex h-11 items-center rounded px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
                   Sign in
                 </Link>
@@ -214,10 +218,10 @@ export function Header() {
             <div className="relative">
               <button
                 onClick={() => setShowMenu(!showMenu)}
-                className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted transition-colors"
+                className="group flex h-11 w-11 items-center justify-center rounded"
                 aria-label="More options"
               >
-                <MoreVertical className="h-5 w-5 text-muted-foreground" />
+                <MoreVertical className="h-5 w-5 text-muted-foreground transition-colors group-hover:text-foreground" />
               </button>
 
               {showMenu && (
@@ -228,7 +232,7 @@ export function Header() {
                     onClick={() => setShowMenu(false)}
                   />
                   {/* Menu */}
-                  <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] max-w-[calc(100vw-2rem)] rounded-md border border-border bg-card shadow-lg py-1">
+                  <div className={cn("absolute right-0 top-full mt-1 z-50 min-w-[180px] max-w-[calc(100vw-2rem)] rounded-md border border-border py-1", thumb ? "bg-popover text-popover-foreground" : "bg-card shadow-lg")}>
                     {thumb && (
                       <>
                         <button
@@ -338,7 +342,7 @@ export function Header() {
         </nav>
       </div>
       {thumb && !online && (
-        <div role="status" className="flex items-center gap-2 border-t border-border/50 bg-muted px-4 py-1.5 text-xs text-muted-foreground">
+        <div role="status" className="flex items-center gap-2 border-t border-border px-4 py-1.5 text-xs text-muted-foreground">
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Offline. Entries are kept here and sync later.</span>
         </div>

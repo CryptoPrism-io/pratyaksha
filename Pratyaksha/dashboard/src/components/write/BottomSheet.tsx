@@ -62,16 +62,16 @@ export function BottomSheet({ open, title, onDismiss, children, footer }: Bottom
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background shadow-lg outline-none animate-in slide-in-from-bottom-8"
+        className="relative flex max-h-[85dvh] flex-col rounded-t-lg border-t border-border bg-popover text-popover-foreground outline-none animate-in fade-in-0"
       >
-        <div aria-hidden className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-muted" />
-        <h2 id={titleId} className="px-4 pt-3 text-lg font-semibold">
+        <div aria-hidden className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-border" />
+        <h2 id={titleId} className="px-4 pt-3 font-serif text-2xl font-medium">
           {title}
         </h2>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
         <div className="border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {footer ?? (
-            <Button variant="outline" className="h-12 w-full text-base" onClick={onDismiss}>
+            <Button variant="outline" className="h-12 w-full rounded border-border bg-transparent text-base shadow-none hover:bg-transparent hover:text-primary" onClick={onDismiss}>
               Close
             </Button>
           )}

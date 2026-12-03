@@ -15,7 +15,7 @@ function sentenceCase(name: string) {
 }
 
 const CHIP =
-  "flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+  "flex h-9 shrink-0 items-center gap-1.5 rounded border bg-transparent px-3.5 text-sm transition-colors hover:text-primary disabled:opacity-50"
 
 interface DesktopPromptChipsProps {
   disabled: boolean
@@ -43,7 +43,7 @@ export function DesktopPromptChips({ disabled, selected, onPick }: DesktopPrompt
             type="button"
             disabled={disabled}
             aria-pressed={on}
-            className={cn(CHIP, on ? "border-foreground/40 bg-muted" : "bg-background")}
+            className={cn(CHIP, on ? "border-foreground font-medium text-foreground" : "border-border text-muted-foreground")}
             onClick={() => pick(t)}
           >
             {on && <Check className="h-4 w-4" aria-hidden />}
@@ -53,19 +53,19 @@ export function DesktopPromptChips({ disabled, selected, onPick }: DesktopPrompt
       })}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" disabled={disabled} className={cn(CHIP, "bg-background")}>
+          <button type="button" disabled={disabled} className={cn(CHIP, "border-border text-muted-foreground")}>
             More
             <ChevronDown className="h-4 w-4" aria-hidden />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-96 p-1 shadow-sm" aria-label="Pick a prompt">
+        <PopoverContent align="start" className="w-96 rounded-md p-1 shadow-none" aria-label="Pick a prompt">
           <ul>
             {ENTRY_TEMPLATES.map((t) => (
               <li key={t.id}>
                 <button
                   type="button"
                   aria-pressed={t.prompt === selected}
-                  className="flex min-h-9 w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-9 w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition-colors hover:text-primary"
                   onClick={() => pick(t)}
                 >
                   {t.icon}

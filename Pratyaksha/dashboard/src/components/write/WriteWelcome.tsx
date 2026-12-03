@@ -25,26 +25,25 @@ export function WriteWelcome({ name, streak, loggedToday, hasEntries, prompts, o
     <section aria-label="Ideas to start" className="flex min-h-0 flex-1 flex-col justify-end gap-4 overflow-hidden pb-3">
       {/* A short phone has room for the questions or the hello, not both. */}
       <div className="[@media(max-height:620px)]:hidden">
-        <h1 className="text-2xl font-semibold">
+        <h1 className="font-serif text-3xl font-medium">
           {greeting(new Date())}
           {name ? `, ${name}` : ""}
         </h1>
         <p className="mt-1 flex items-center gap-2 text-base text-muted-foreground">
-          <Flame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+          <Flame className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           {streakLine(streak, loggedToday, hasEntries)}
         </p>
       </div>
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Something to write about</h2>
-        <ul className="space-y-2">
+      <div className="border-t border-border pt-3">
+        <h2 className="mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground">Something to write about</h2>
+        <ul>
           {prompts.map((prompt) => (
-            <li key={prompt}>
+            <li key={prompt} className="border-b border-border last:border-b-0">
               <button
                 type="button"
                 onClick={() => onPick(prompt)}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-teal-500/30 bg-teal-500/5 px-4 py-2 text-left text-base transition-colors hover:bg-teal-500/10"
+                className="flex min-h-12 w-full items-center gap-3 py-2 text-left text-base transition-colors hover:text-primary"
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-hidden />
                 {prompt}
               </button>
             </li>
