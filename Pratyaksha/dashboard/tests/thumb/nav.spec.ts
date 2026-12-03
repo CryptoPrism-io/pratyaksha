@@ -93,14 +93,15 @@ test.describe("signed out: tab bar and routing", () => {
 })
 
 test.describe("classic mode", () => {
-  test("?ui=classic at 1280px renders classic pages and thumb routes bounce back", async ({ browser }) => {
+  test("?desktop=classic at 1280px renders classic pages and new routes bounce back", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })
     await context.addInitScript(() => localStorage.setItem("pratyaksha-first-time-onboarding-completed", "true"))
     const page = await context.newPage()
     await page.route("**/api/**", (r) => r.fulfill({ json: { success: true, entries: [] } }))
     const base = "http://localhost:4191"
     for (const p of ["/dashboard", "/logs", "/insights", "/compare"]) {
-      await page.goto(`${base}${p}?ui=classic`)
+      // Computers default to the new desktop; ?desktop=classic opts a device back into the classic pages
+      await page.goto(`${base}${p}?desktop=classic`)
       await settle(page)
       await expect(page).toHaveURL(new RegExp(`${p}`))
       await expect(tabBar(page)).toHaveCount(0)
