@@ -1,5 +1,6 @@
 // Monthly Summary API Route
 import { Request, Response } from "express"
+import { uidOf } from "../lib/auth"
 import {
   fetchEntriesByDateRange,
   findSummaryByPeriod,
@@ -104,7 +105,7 @@ export async function getMonthlySummary(req: Request, res: Response) {
     const regenerate = req.query.regenerate === "true"
 
     // Check for cached summary
-    const existingCached = await findSummaryByPeriod("monthly", monthId)
+    const existingCached = await findSummaryByPeriod(uidOf(res), "monthly", monthId)
 
     // Return cached if not regenerating and cache exists
     if (!regenerate && existingCached) {
@@ -145,7 +146,7 @@ export async function getMonthlySummary(req: Request, res: Response) {
     const startStr = formatDateISO(new Date(start.getTime() - 86400000))
     const endStr = formatDateISO(new Date(end.getTime() + 86400000))
 
-    const entries = await fetchEntriesByDateRange(startStr, endStr)
+    const entries = await fetchEntriesByDateRange(uidOf(res), startStr, endStr)
 
     // Filter to exact month (in case date range was too broad)
     const monthEntries = entries.filter((entry) => {
@@ -194,6 +195,7 @@ export async function getMonthlySummary(req: Request, res: Response) {
     let summaryRecordId: string | undefined
     try {
       summaryRecordId = await upsertSummary({
+        userId: uidOf(res),
         type: "monthly",
         periodStart: formatDateISO(start),
         periodEnd: formatDateISO(end),

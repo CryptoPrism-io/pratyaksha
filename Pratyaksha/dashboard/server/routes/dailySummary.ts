@@ -1,5 +1,6 @@
 // Daily Summary API Route
 import { Request, Response } from "express"
+import { uidOf } from "../lib/auth"
 import { fetchEntriesByDateRange } from "../lib/db"
 import { generateDailySummary } from "../agents/dailyAgent"
 import { DailySummaryResponse } from "../types"
@@ -64,7 +65,7 @@ export async function getDailySummary(req: Request, res: Response) {
     const startStr = formatLocalDate(dayBefore)
     const endStr = formatLocalDate(dayAfter)
 
-    const entries = await fetchEntriesByDateRange(startStr, endStr)
+    const entries = await fetchEntriesByDateRange(uidOf(res), startStr, endStr)
 
     // Filter to exact date
     const dayEntries = entries.filter((entry) => {

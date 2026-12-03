@@ -930,15 +930,25 @@ export async function findAbandonedEntries(rule: { staleMs: number; maxAttempts:
     .limit(rule.limit)
 }
 
-export async function fetchEntriesByDateRange(startDate: string, endDate: string): Promise<EntryRecord[]> {
+/** One person's entries between two dates, without deleted entries or stored summaries. */
+export async function fetchEntriesByDateRange(
+  firebaseUid: string,
+  startDate: string,
+  endDate: string
+): Promise<EntryRecord[]> {
+  const userId = await resolveUserId(firebaseUid)
+  if (!userId) return []
+
   const rows = await db
     .select()
     .from(schema.entries)
     .where(
       and(
+        eq(schema.entries.userId, userId),
         gte(schema.entries.date, startDate),
         lte(schema.entries.date, endDate),
-        or(eq(schema.entries.isSummary, false), isNull(schema.entries.isSummary))
+        or(eq(schema.entries.isSummary, false), isNull(schema.entries.isSummary)),
+        or(eq(schema.entries.isDeleted, false), isNull(schema.entries.isDeleted))
       )
     )
     .orderBy(asc(schema.entries.date))
@@ -984,9 +994,13 @@ export async function fetchAllEntries(): Promise<EntryRecord[]> {
 // ── Summary Queries (replaces findSummaryByWeek, createSummaryEntry, etc.) ──
 
 export async function findSummaryByPeriod(
+  firebaseUid: string,
   type: "weekly" | "monthly",
   periodId: string
 ): Promise<{ id: string; data: typeof schema.summaries.$inferSelect } | null> {
+  const userId = await resolveUserId(firebaseUid)
+  if (!userId) return null
+
   // Weekly: periodId like "2026-W05", monthly: "2026-01"
   // We search for summaries that match the type and contain the periodId somewhere
   // More robustly: search by period_start matching the week/month start date
@@ -995,6 +1009,7 @@ export async function findSummaryByPeriod(
     .from(schema.summaries)
     .where(
       and(
+        eq(schema.summaries.userId, userId),
         eq(schema.summaries.summaryType, type),
         // Use the narrative or a pattern match — but simpler: just use SQL LIKE on a generated label
         sql`${schema.summaries.narrative} IS NOT NULL`
@@ -1026,6 +1041,7 @@ export async function findSummaryByPeriod(
     .from(schema.entries)
     .where(
       and(
+        eq(schema.entries.userId, userId),
         eq(schema.entries.isSummary, true),
         sql`${schema.entries.name} LIKE ${"%" + periodId + "%"}`
       )
@@ -1072,7 +1088,7 @@ export async function findSummaryByPeriod(
 }
 
 export async function upsertSummary(data: {
-  userId?: string  // firebase_uid
+  userId: string  // firebase_uid
   type: "daily" | "weekly" | "monthly"
   periodStart: string
   periodEnd: string
@@ -1094,17 +1110,7 @@ export async function upsertSummary(data: {
   activeDays?: number
   activeWeeks?: number
 }): Promise<string> {
-  let pgUserId: string | null = null
-  if (data.userId) {
-    pgUserId = await resolveUserId(data.userId)
-  }
-
-  // Use a default user if none resolved
-  if (!pgUserId) {
-    const [firstUser] = await db.select({ id: schema.users.id }).from(schema.users).limit(1)
-    pgUserId = firstUser?.id || null
-  }
-
+  const pgUserId = await resolveUserId(data.userId)
   if (!pgUserId) throw new Error("No user found for summary")
 
   const [row] = await db

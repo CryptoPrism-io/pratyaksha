@@ -1,4 +1,5 @@
 // GET /api/entries - Fetch all entries for a user
+import { uidOf } from "../lib/auth"
 import { Router, Request, Response } from "express"
 import { db, resolveUserId, type EntryRecord } from "../lib/db"
 import * as schema from "../db/drizzle-schema"
@@ -9,18 +10,10 @@ const router = Router()
 /**
  * GET /api/entries
  * Returns all entries for the authenticated user
- * Requires: X-Firebase-UID header
  */
 router.get("/", async (req: Request, res: Response) => {
   try {
-    const firebaseUid = req.headers["x-firebase-uid"] as string
-
-    if (!firebaseUid) {
-      return res.status(401).json({
-        success: false,
-        error: "Missing X-Firebase-UID header",
-      })
-    }
+    const firebaseUid = uidOf(res)
 
     // Resolve user ID from Firebase UID
     const userId = await resolveUserId(firebaseUid)

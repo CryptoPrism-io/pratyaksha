@@ -28,6 +28,14 @@ import testUsersRouter from "./routes/testUsers"
 import debugRouter from "./routes/debug"
 import embeddingsRouter from "./routes/embeddings"
 import entriesRouter from "./routes/entries"
+import {
+  claimedFromAny,
+  claimedFromBody,
+  claimedFromHeader,
+  claimedFromParam,
+  requireAdmin,
+  requireUser,
+} from "./lib/auth"
 
 const app = express()
 const PORT = process.env.PORT || 3001
@@ -42,21 +50,26 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() })
 })
 
+// Every route that reads or writes a person's data runs requireUser first; the handler then
+// takes the caller from res.locals.uid, never from the request.
+const signedIn = requireUser(claimedFromHeader)
+const admin = requireAdmin()
+
 // API Routes
-app.post("/api/process-entry", processEntry)
-app.post("/api/entry/:id/reprocess", reprocessEntry)
-app.patch("/api/entry/:id", updateEntry)
-app.delete("/api/entry/:id", deleteEntry)
-app.patch("/api/entry/:id/bookmark", toggleBookmark)
-app.get("/api/weekly-summary", getWeeklySummary)
-app.get("/api/daily-summary", getDailySummary)
-app.get("/api/monthly-summary", getMonthlySummary)
+app.post("/api/process-entry", requireUser(claimedFromBody("userId")), processEntry)
+app.post("/api/entry/:id/reprocess", requireUser(claimedFromAny(claimedFromHeader, claimedFromBody("userId"))), reprocessEntry)
+app.patch("/api/entry/:id", signedIn, updateEntry)
+app.delete("/api/entry/:id", signedIn, deleteEntry)
+app.patch("/api/entry/:id/bookmark", signedIn, toggleBookmark)
+app.get("/api/weekly-summary", signedIn, getWeeklySummary)
+app.get("/api/daily-summary", signedIn, getDailySummary)
+app.get("/api/monthly-summary", signedIn, getMonthlySummary)
 
 // AI Chart Explainer route
 app.post("/api/explain", explainChart)
 
 // AI Chat route (streams via SSE when Accept: text/event-stream)
-app.post("/api/chat", chat)
+app.post("/api/chat", signedIn, chat)
 
 // Chat mode metadata for the frontend picker (no system prompts exposed)
 app.get("/api/chat/modes", (_req, res) => {
@@ -70,11 +83,11 @@ app.post("/api/chat/followups", chatFollowups)
 app.use("/api/speech", speechRouter)
 
 // Notification routes
-app.post("/api/notifications/register", registerToken)
-app.put("/api/notifications/preferences", updatePreferences)
-app.post("/api/notifications/send", sendNotification)
-app.get("/api/notifications/settings/:userId", getSettings)
-app.post("/api/notifications/test", testNotification)
+app.post("/api/notifications/register", requireUser(claimedFromBody("userId")), registerToken)
+app.put("/api/notifications/preferences", requireUser(claimedFromBody("userId")), updatePreferences)
+app.post("/api/notifications/send", admin, sendNotification)
+app.get("/api/notifications/settings/:userId", requireUser(claimedFromParam("userId")), getSettings)
+app.post("/api/notifications/test", requireUser(), testNotification)
 
 // GET /api/notifications/preferences - redirect to proper endpoint
 // This handles stray GET requests that should use /api/notifications/settings/:userId
@@ -86,33 +99,29 @@ app.get("/api/notifications/preferences", (_req, res) => {
 })
 
 // User Profile routes
-app.get("/api/user-profile/:uid", getUserProfile)
-app.post("/api/user-profile", upsertUserProfile)
+app.get("/api/user-profile/:uid", requireUser(claimedFromParam("uid")), getUserProfile)
+app.post("/api/user-profile", requireUser(claimedFromBody("firebaseUid")), upsertUserProfile)
 
 // Image Generation routes (Gemini)
 app.post("/api/image/generate", generateCustom)
 app.get("/api/image/onboarding/:slideId", getOnboardingImage)
 app.get("/api/image/landing/:imageId", getLandingImage)
 app.get("/api/image/achievement/:achievementId", getAchievementImage)
-app.post("/api/image/batch/onboarding", generateAllOnboarding)
+app.post("/api/image/batch/onboarding", admin, generateAllOnboarding)
 app.get("/api/image/prompts", listPrompts)
 app.get("/api/image/prompt/:category/:id", previewPrompt)
 
 // Entries routes
-app.use("/api/entries", entriesRouter)
+app.use("/api/entries", signedIn, entriesRouter)
 
-// Test user routes (admin/dev)
-app.use("/api/test-users", testUsersRouter)
-
-// Debug routes (dev only)
-app.use("/api/debug", debugRouter)
-
-// Embeddings routes (admin/dev)
-app.use("/api/embeddings", embeddingsRouter)
+// Operator-only routes: hidden unless X-Admin-Secret matches ADMIN_SECRET
+app.use("/api/test-users", admin, testUsersRouter)
+app.use("/api/debug", admin, debugRouter)
+app.use("/api/embeddings", admin, embeddingsRouter)
 
 // Cron routes (called by Cloud Scheduler)
 app.post("/api/cron/notifications", cronNotifications)
-app.post("/api/cache/clean", async (_req, res) => {
+app.post("/api/cache/clean", admin, async (_req, res) => {
   try {
     await cleanExpiredCache()
     res.json({ success: true })

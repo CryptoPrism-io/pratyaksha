@@ -1,6 +1,7 @@
 // Notification Routes - FCM token registration and sending
 import { Request, Response } from "express"
 import admin from "firebase-admin"
+import { uidOf } from "../lib/auth"
 import {
   findNotificationSettings as dbFindNotificationSettings,
   upsertNotificationSettings,
@@ -66,12 +67,13 @@ const CRON_SECRET = process.env.CRON_SECRET || ""
  */
 export async function registerToken(req: Request, res: Response) {
   try {
-    const { userId, fcmToken, preferences } = req.body
+    const { fcmToken, preferences } = req.body
+    const userId = uidOf(res)
 
-    if (!userId || !fcmToken) {
+    if (!fcmToken) {
       return res.status(400).json({
         success: false,
-        error: "userId and fcmToken are required",
+        error: "fcmToken is required",
       })
     }
 
@@ -108,12 +110,13 @@ export async function registerToken(req: Request, res: Response) {
  */
 export async function updatePreferences(req: Request, res: Response) {
   try {
-    const { userId, preferences } = req.body
+    const { preferences } = req.body
+    const userId = uidOf(res)
 
-    if (!userId || !preferences) {
+    if (!preferences) {
       return res.status(400).json({
         success: false,
-        error: "userId and preferences are required",
+        error: "preferences are required",
       })
     }
 
@@ -272,15 +275,7 @@ async function sendFCMNotification(
  */
 export async function getSettings(req: Request, res: Response) {
   try {
-    const { userId } = req.params
-
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        error: "userId is required",
-      })
-    }
-
+    const userId = uidOf(res)
     const settings = await dbFindNotificationSettings(userId)
 
     if (!settings) {

@@ -30,8 +30,9 @@ type ProcessEntryReply = CreateEntryResponse & { pending?: boolean }
 /** The server did not store the words (no connection, or it failed), so they stay on the device. */
 class ServerUnreachableError extends Error {}
 
+/** Statuses where the words were not stored and a later try can work. 401: sign-in still loading or expired. */
 function isUnreachableStatus(status: number): boolean {
-  return status >= 500 || status === 408 || status === 429
+  return status >= 500 || status === 401 || status === 408 || status === 429
 }
 
 async function postJson(path: string, body: unknown, headers: Record<string, string> = {}): Promise<ProcessEntryReply> {

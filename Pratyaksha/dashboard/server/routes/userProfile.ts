@@ -1,4 +1,5 @@
 // User Profile routes - PostgreSQL via Drizzle ORM
+import { uidOf } from "../lib/auth"
 import { Request, Response } from "express"
 import { getUserProfile as dbGetUserProfile, upsertUser } from "../lib/db"
 
@@ -7,12 +8,7 @@ import { getUserProfile as dbGetUserProfile, upsertUser } from "../lib/db"
  */
 export async function getUserProfile(req: Request, res: Response) {
   try {
-    const { uid } = req.params
-
-    if (!uid) {
-      return res.status(400).json({ success: false, error: "Firebase UID is required" })
-    }
-
+    const uid = uidOf(res)
     const profile = await dbGetUserProfile(uid)
 
     if (profile) {
@@ -32,13 +28,10 @@ export async function getUserProfile(req: Request, res: Response) {
 export async function upsertUserProfile(req: Request, res: Response) {
   try {
     const profileData = req.body
-
-    if (!profileData.firebaseUid) {
-      return res.status(400).json({ success: false, error: "Firebase UID is required" })
-    }
+    const firebaseUid = uidOf(res)
 
     await upsertUser({
-      firebaseUid: profileData.firebaseUid,
+      firebaseUid,
       email: profileData.email,
       displayName: profileData.displayName,
       personalization: profileData.personalization,
@@ -52,9 +45,9 @@ export async function upsertUserProfile(req: Request, res: Response) {
     })
 
     // Fetch back the full profile to return
-    const profile = await dbGetUserProfile(profileData.firebaseUid)
+    const profile = await dbGetUserProfile(firebaseUid)
 
-    console.log(`[UserProfile] Upserted profile for ${profileData.firebaseUid}`)
+    console.log(`[UserProfile] Upserted profile for ${firebaseUid}`)
 
     return res.json({ success: true, profile })
   } catch (error) {

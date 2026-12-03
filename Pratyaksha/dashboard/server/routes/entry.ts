@@ -1,4 +1,5 @@
 // Entry Processing Route - Orchestrates the 4-agent pipeline
+import { uidOf } from "../lib/auth"
 import { Request, Response } from "express"
 import { classifyIntent } from "../agents/intentAgent"
 import { analyzeEmotion } from "../agents/emotionAgent"
@@ -576,7 +577,7 @@ export async function processEntry(
     date: userProvidedDate,
     clientEntryId,
   } = req.body
-  const userId = req.body.userId || ""
+  const userId = uidOf(res)
 
   if (!text || typeof text !== "string" || text.trim().length === 0) {
     return res.status(400).json({
@@ -629,16 +630,12 @@ export async function processEntry(
 /**
  * Finish the analysis of one of the caller's own backlog entries
  * POST /api/entry/:id/reprocess
- * Requires: X-Firebase-UID header (or userId in the body, as process-entry sends it)
  */
 export async function reprocessEntry(
   req: Request<{ id: string }, object, { userId?: string }>,
   res: Response<ProcessEntryReply>
 ) {
-  const firebaseUid = (req.headers["x-firebase-uid"] as string | undefined) || req.body?.userId
-  if (!firebaseUid) {
-    return res.status(401).json({ success: false, error: "Missing X-Firebase-UID header" })
-  }
+  const firebaseUid = uidOf(res)
 
   try {
     const row = await findEntryForUser(firebaseUid, req.params.id)
@@ -692,6 +689,9 @@ export async function updateEntry(
   const trimmedText = text.trim()
 
   try {
+    if (!(await findEntryForUser(uidOf(res), recordId))) {
+      return res.status(404).json({ success: false, error: "Entry not found" })
+    }
     console.log(`[Entry] Updating entry ${recordId}...`)
 
     // Run the full 4-agent AI pipeline
@@ -753,6 +753,9 @@ export async function deleteEntry(
   }
 
   try {
+    if (!(await findEntryForUser(uidOf(res), recordId))) {
+      return res.status(404).json({ success: false, error: "Entry not found" })
+    }
     console.log(`[Entry] Soft deleting entry ${recordId}...`)
     const record = await dbUpdateEntry(recordId, { isDeleted: true })
     console.log(`[Entry] Successfully soft deleted entry: ${record.id}`)
@@ -791,6 +794,9 @@ export async function toggleBookmark(
   }
 
   try {
+    if (!(await findEntryForUser(uidOf(res), recordId))) {
+      return res.status(404).json({ success: false, error: "Entry not found" })
+    }
     console.log(`[Entry] Setting bookmark=${bookmarked} for entry ${recordId}...`)
     const record = await dbUpdateEntry(recordId, { isBookmarked: bookmarked })
     console.log(`[Entry] Successfully updated bookmark for entry: ${record.id}`)

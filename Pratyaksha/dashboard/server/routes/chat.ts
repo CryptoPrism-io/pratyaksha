@@ -1,4 +1,5 @@
 // AI Chat Route - Full historical context chat with personalization + RAG
+import { uidOf } from "../lib/auth"
 import { Request, Response } from "express"
 import { callChat, callOpenRouter, streamChat, type ChatMessage } from "../lib/openrouter"
 import { getMode, SHARED_SYSTEM_RULES, CHAT_HELPER_MODEL } from "../config/chatModes"
@@ -301,14 +302,7 @@ export async function chat(
   try {
     console.log("[Chat] Processing message...")
 
-    // Get firebaseUid for filtering user's data
-    const firebaseUid = req.headers['x-firebase-uid'] as string
-    if (!firebaseUid) {
-      return res.status(401).json({
-        success: false,
-        error: "Authentication required (x-firebase-uid header missing)",
-      })
-    }
+    const firebaseUid = uidOf(res)
 
     // Get user object for userId
     const user = await findUserByFirebaseUid(firebaseUid)
