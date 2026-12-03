@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { quietButton, tealButton } from "./styles"
 
 interface ComposerProps {
-  onSend: (message: string) => void
+  /** Returns false when the message was refused (say, not enough XP), so the words stay in the box. */
+  onSend: (message: string) => boolean
   onStop: () => void
   busy: boolean
   streaming: boolean
@@ -23,8 +24,7 @@ export function Composer({ onSend, onStop, busy, streaming }: ComposerProps) {
   const send = () => {
     const trimmed = text.trim()
     if (!trimmed || busy) return
-    onSend(trimmed)
-    setText("")
+    if (onSend(trimmed)) setText("")
   }
 
   return (

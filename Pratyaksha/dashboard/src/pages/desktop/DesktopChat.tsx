@@ -39,13 +39,17 @@ export function DesktopChat() {
     endRef.current?.scrollIntoView({ block: "end" })
   }, [messages, isLoading])
 
-  const send = async (text: string) => {
+  /** Starts the reply and returns true, or returns false (and says why) when the message cannot be sent. */
+  const send = (text: string): boolean => {
     if (!canAfford(meta.costKey)) {
       setOutOfXp(true)
-      return
+      return false
     }
     setOutOfXp(false)
-    if ((await chat.sendMessage(text)) === "done") spendKarma(meta.costKey)
+    void chat.sendMessage(text).then((outcome) => {
+      if (outcome === "done") spendKarma(meta.costKey)
+    })
+    return true
   }
 
   const retry = () => {
@@ -158,7 +162,7 @@ export function DesktopChat() {
           <div className="space-y-2 border-t pt-3">
             <ModeChoice value={mode} onChange={setMode} disabled={busy} />
             {signedIn ? (
-              <Composer onSend={(t) => void send(t)} onStop={chat.stop} busy={busy} streaming={isStreaming} />
+              <Composer onSend={send} onStop={chat.stop} busy={busy} streaming={isStreaming} />
             ) : (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3">
                 <p className="min-w-0 flex-1 text-sm">Chat answers from your own journal, so it needs you to sign in.</p>
