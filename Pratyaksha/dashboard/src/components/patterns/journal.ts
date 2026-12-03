@@ -23,5 +23,6 @@ export function useJournalList() {
 }
 
 export const primaryAction =
-  "flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-export const secondaryAction = "flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium"
+  "flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+export const secondaryAction =
+  "flex min-h-11 items-center justify-center rounded-md border bg-transparent px-4 text-sm font-medium hover:text-primary"

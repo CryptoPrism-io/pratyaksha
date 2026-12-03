@@ -2,13 +2,9 @@ import { useCallback, useMemo } from "react"
 import { useAnalysedEntries } from "../../hooks/useEntries"
 import type { Entry } from "../../lib/airtable"
 import { toneOf, type Tone } from "../journal/model"
+import { TONE_COLOR } from "./chartTheme"
 
-/** Brand meaning: teal is positive, rose is negative, amber is neutral. */
-export const TONE_COLOR: Record<Tone, string> = {
-  positive: "hsl(166, 76%, 40%)",
-  negative: "hsl(350, 80%, 60%)",
-  neutral: "hsl(38, 92%, 50%)",
-}
+export { TONE_COLOR }
 
 const TIE_ORDER: Tone[] = ["neutral", "positive", "negative"]
 

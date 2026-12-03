@@ -16,6 +16,7 @@ import {
 } from "../ui/select"
 import { EmptyState } from "../ui/empty-state"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
+import { INK, SERIES } from "./chartTheme"
 import { Tags } from "lucide-react"
 
 /** Cloud word sizes, smallest to largest, from the app's type scale. */
@@ -180,7 +181,7 @@ function FilterHeader({
   setSentiment,
 }: FilterHeaderProps) {
   return (
-    <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
+    <div className="flex flex-wrap gap-2 border-b px-3 py-2">
       <Select value={viewMode} onValueChange={(v) => setViewMode(v as ViewMode)}>
         <SelectTrigger aria-label="View" className="h-8 w-[90px] text-xs">
           <SelectValue />
@@ -246,11 +247,11 @@ function CloudView({ data, getFontSize, getOpacity, onTagClick }: CloudViewProps
           key={tag.text}
           onClick={() => onTagClick(tag.text)}
           data-cloud-word
-          className="min-h-8 cursor-pointer rounded-lg px-2 py-1 transition-all hover:bg-primary/20 hover:scale-105"
+          className="min-h-8 cursor-pointer rounded-md px-2 py-1 hover:bg-muted"
           style={{
             fontSize: `${getFontSize(tag.value)}px`,
             opacity: getOpacity(tag.value),
-            color: index < 5 ? "hsl(var(--primary))" : "hsl(var(--foreground))",
+            color: index < 5 ? SERIES : INK,
           }}
         >
           {tag.text}
@@ -277,22 +278,19 @@ function ListView({ data, onTagClick }: ListViewProps) {
           <button
             key={tag.text}
             onClick={() => onTagClick(tag.text)}
-            className="group flex min-h-8 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-all hover:bg-primary/10"
+            className="group flex min-h-8 w-full items-center gap-3 border-b px-2 py-1.5 text-left hover:bg-muted"
           >
-            <span className="w-6 text-xs text-muted-foreground">
+            <span className="w-6 font-mono text-xs tabular-nums text-muted-foreground">
               {index + 1}.
             </span>
             <span className="flex-1 text-sm group-hover:text-primary">
               {tag.text}
             </span>
             <div className="flex items-center gap-2">
-              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-primary/60"
-                  style={{ width: `${barWidth}%` }}
-                />
+              <div className="h-1.5 w-20 overflow-hidden bg-muted">
+                <div className="h-full" style={{ width: `${barWidth}%`, backgroundColor: SERIES }} />
               </div>
-              <span className="w-8 text-right text-xs text-muted-foreground">
+              <span className="w-8 text-right font-mono text-xs tabular-nums text-muted-foreground">
                 {tag.value}
               </span>
             </div>
@@ -316,10 +314,10 @@ function CompactView({ data, onTagClick }: CompactViewProps) {
         <button
           key={tag.text}
           onClick={() => onTagClick(tag.text)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs transition-all hover:bg-primary/20 hover:scale-105"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:bg-muted"
         >
           <span>{tag.text}</span>
-          <span className="text-muted-foreground">({tag.value})</span>
+          <span className="font-mono tabular-nums text-muted-foreground">({tag.value})</span>
         </button>
       ))}
     </div>

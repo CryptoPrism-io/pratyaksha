@@ -18,7 +18,7 @@ export function PickAUnit({ message }: { message: string }) {
   const { entries, isLoading } = useJournal()
   if (!isLoading && entries.length === 0) return <EmptyPeriod message="No entries yet." />
   return (
-    <div className="rounded-lg border border-dashed p-4" data-testid="pick-a-unit">
+    <div className="border-t pt-4" data-testid="pick-a-unit">
       <p className="text-base">{message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {STEPPABLE.map((u) => (
@@ -40,7 +40,7 @@ export function EmptyPeriod({
   alternative?: { label: string; onClick: () => void }
 }) {
   return (
-    <div className="rounded-lg border border-dashed p-4">
+    <div className="border-t pt-4">
       <p className="text-base">{message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link to="/write" className={primaryAction}>
@@ -67,7 +67,7 @@ export function LoadingLines() {
 
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="rounded-lg border p-4">
+    <div className="border-t pt-4">
       <p>Your entries could not be loaded. Check your connection and try again.</p>
       <button type="button" onClick={onRetry} className={`${secondaryAction} mt-3`}>
         Try again

@@ -69,21 +69,21 @@ export function OverviewPanel() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
-          <p className="text-xl leading-snug" data-testid="period-sentence">
+    <div className="space-y-12">
+      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 border-t-2 border-foreground pt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section aria-label="This period">
+          <p className="font-serif text-2xl leading-snug" data-testid="period-sentence">
             {describePeriod(entries, period.rangeRef, now)}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{caption}</p>
-        </div>
+        </section>
         <ScoreCard scores={scores} />
       </div>
       <section aria-labelledby="charts-title">
-        <h2 id="charts-title" className="mb-3 text-sm font-medium text-muted-foreground">
+        <h2 id="charts-title" className="mb-4 font-sans text-xs font-normal text-muted-foreground">
           Charts
         </h2>
-        <div className="grid grid-cols-6 gap-4">
+        <div className="grid grid-cols-6 gap-x-10 gap-y-12">
           {summaries.map((summary, i) => (
             <ChartCard key={summary.chart.id} summary={summary} className={LAYOUT[i].span} onOpen={() => setOpenId(summary.chart.id)} />
           ))}

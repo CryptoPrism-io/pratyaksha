@@ -11,6 +11,7 @@ import {
 import { SafeResponsiveContainer } from "../ui/safe-responsive-container"
 import { useNavigate } from "react-router-dom"
 import { useAnalysedEntries } from "../../hooks/useEntries"
+import { AXIS_PROPS, GAIN, GRID, LOSS, NEUTRAL, TOOLTIP_CLASS, TOOLTIP_CURSOR } from "./chartTheme"
 import { useState } from "react"
 
 // All actual modes from the data
@@ -33,11 +34,10 @@ const ENERGY_GROUPS = {
   "High": ["Elevated", "High"],
 }
 
-// Energy colors - Teal, Rose, Amber brand palette
 const ENERGY_COLORS = {
-  "Low": "hsl(347, 77%, 64%)",     // Rose-400 (low energy)
-  "Medium": "hsl(38, 92%, 50%)",   // Amber-500 (medium)
-  "High": "hsl(166, 76%, 47%)",    // Teal-500 (high energy)
+  "Low": LOSS,
+  "Medium": NEUTRAL,
+  "High": GAIN,
 }
 
 // Custom tooltip component
@@ -45,11 +45,12 @@ const ENERGY_COLORS = {
 function CustomTooltip({ active, payload, label }: any) {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-card border rounded-lg shadow-lg p-2 text-sm">
+      <div className={TOOLTIP_CLASS}>
         <p className="font-medium">{label}</p>
         {payload.map((p: { name: string; value: number; color: string }) => (
-          <p key={p.name} style={{ color: p.color }} className="text-xs">
-            {p.name} Energy: {p.value}
+          <p key={p.name} className="flex items-center gap-1.5 text-xs">
+            <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
+            {p.name} energy: <span className="font-mono tabular-nums">{p.value}</span>
           </p>
         ))}
         <p className="text-xs text-muted-foreground mt-1">Click to view in logs</p>
@@ -129,30 +130,24 @@ export function EnergyModeGroupedBar() {
           margin={{ top: 10, right: 8, left: 0, bottom: 10 }}
           onMouseLeave={() => setActiveMode(null)}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-          <XAxis
-            type="number"
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={10}
-            tickLine={false}
-          />
+          <CartesianGrid stroke={GRID} horizontal={false} />
+          <XAxis type="number" {...AXIS_PROPS} allowDecimals={false} />
           <YAxis
             type="category"
             dataKey="mode"
-            stroke="hsl(var(--muted-foreground))"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
+            {...AXIS_PROPS}
             width={88}
             tickFormatter={(value) => value.length > 10 ? value.slice(0, 9) + '…' : value}
           />
           <Tooltip
-            cursor={{ fill: "hsl(var(--muted)/0.3)" }}
+            cursor={TOOLTIP_CURSOR}
             content={<CustomTooltip />}
           />
           <Legend
-            wrapperStyle={{ fontSize: "10px", paddingTop: "8px" }}
-            formatter={(value) => `${value}`}
+            iconType="circle"
+            iconSize={8}
+            wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+            formatter={(value) => <span className="text-foreground">{value} energy</span>}
           />
           <Bar
             dataKey="Low"
@@ -160,6 +155,7 @@ export function EnergyModeGroupedBar() {
             fill={ENERGY_COLORS.Low}
             radius={[0, 0, 0, 0]}
             cursor="pointer"
+            isAnimationActive={false}
             onClick={(data) => handleBarClick(data)}
             onMouseEnter={(data) => setActiveMode(data.mode)}
           >
@@ -176,6 +172,7 @@ export function EnergyModeGroupedBar() {
             fill={ENERGY_COLORS.Medium}
             radius={[0, 0, 0, 0]}
             cursor="pointer"
+            isAnimationActive={false}
             onClick={(data) => handleBarClick(data)}
             onMouseEnter={(data) => setActiveMode(data.mode)}
           >
@@ -190,8 +187,9 @@ export function EnergyModeGroupedBar() {
             dataKey="High"
             stackId="a"
             fill={ENERGY_COLORS.High}
-            radius={[4, 4, 4, 4]}
+            radius={[0, 0, 0, 0]}
             cursor="pointer"
+            isAnimationActive={false}
             onClick={(data) => handleBarClick(data)}
             onMouseEnter={(data) => setActiveMode(data.mode)}
           >
@@ -210,7 +208,7 @@ export function EnergyModeGroupedBar() {
         {chartData.length > 0 && (
           <span>
             Top: <span className="font-medium text-foreground">{chartData[0].mode}</span>
-            {" "}({chartData[0].total})
+            {" "}(<span className="font-mono tabular-nums">{chartData[0].total}</span>)
           </span>
         )}
       </div>

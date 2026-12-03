@@ -15,32 +15,30 @@ import { useDateFilter } from "../../contexts/DateFilterContext"
 import { useIsMobile } from "../../hooks/useMediaQuery"
 import { cn } from "../../lib/utils"
 import { ChartExplainer } from "./ChartExplainer"
+import { AXIS, AXIS_TICK, GRID, TONE_COLOR, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE, type Tone } from "./chartTheme"
 import type { BenchmarkStatus } from "../../lib/transforms"
 
-// Categorize energy shapes into meaningful groups - Teal, Amber, Rose brand palette
+/** Growth reads as gain, stability as neutral, stress as loss. */
 const ENERGY_CATEGORIES = {
   growth: {
     name: "Growth & Momentum",
     description: "Positive energy patterns indicating progress",
     shapes: ["Rising", "Expanding", "Pulsing"],
-    color: "hsl(166, 76%, 47%)", // Teal-500
-    fillColor: "hsl(166, 76%, 47%)",
+    tone: "positive" as Tone,
     benchmark: 3, // Optimal count per shape
   },
   stability: {
     name: "Stability & Balance",
     description: "Grounded and consistent energy states",
     shapes: ["Centered", "Stabilized", "Flat", "Cyclical"],
-    color: "hsl(38, 92%, 50%)", // Amber-500
-    fillColor: "hsl(38, 92%, 50%)",
+    tone: "neutral" as Tone,
     benchmark: 4,
   },
   challenge: {
     name: "Stress & Challenge",
     description: "Patterns that may need attention",
     shapes: ["Chaotic", "Heavy", "Collapsing", "Contracted", "Uneven"],
-    color: "hsl(347, 77%, 64%)", // Rose-400
-    fillColor: "hsl(347, 77%, 64%)",
+    tone: "negative" as Tone,
     benchmark: 2, // Lower is better for challenging patterns
   },
 }
@@ -50,17 +48,17 @@ type CategoryKey = keyof typeof ENERGY_CATEGORIES
 // Benchmark status indicator component
 function StatusIndicator({ status, isChallenge }: { status: BenchmarkStatus; isChallenge: boolean }) {
   if (status === "concern") {
-    return <AlertTriangle className="h-3 w-3 text-red-500" />
+    return <AlertTriangle className="h-3 w-3 text-negative" />
   }
   if (status === "above") {
     return isChallenge
-      ? <TrendingDown className="h-3 w-3 text-green-500" /> // Low challenge is good
-      : <TrendingUp className="h-3 w-3 text-green-500" />
+      ? <TrendingDown className="h-3 w-3 text-positive" /> // Low challenge is good
+      : <TrendingUp className="h-3 w-3 text-positive" />
   }
   if (status === "below") {
     return isChallenge
-      ? <TrendingUp className="h-3 w-3 text-amber-500" /> // Rising challenge needs attention
-      : <TrendingDown className="h-3 w-3 text-amber-500" />
+      ? <TrendingUp className="h-3 w-3 text-muted-foreground" /> // Rising challenge needs attention
+      : <TrendingDown className="h-3 w-3 text-muted-foreground" />
   }
   return <Minus className="h-3 w-3 text-muted-foreground" />
 }
@@ -88,13 +86,13 @@ function CategoryRadar({ categoryKey, data, maxValue }: CategoryRadarProps) {
     const avgBenchmark = data.reduce((sum, d) => sum + d.benchmark, 0) / data.length
     healthScore = Math.max(0, 100 - (avgPercentage / avgBenchmark) * 50)
     healthLabel = avgPercentage <= avgBenchmark ? "Healthy" : avgPercentage <= avgBenchmark * 2 ? "Monitor" : "High"
-    healthColor = avgPercentage <= avgBenchmark ? "text-green-600" : avgPercentage <= avgBenchmark * 2 ? "text-amber-600" : "text-red-600"
+    healthColor = avgPercentage <= avgBenchmark ? "text-positive" : avgPercentage <= avgBenchmark * 2 ? "text-muted-foreground" : "text-negative"
   } else {
     // For growth and stability, higher percentage is better
     const avgBenchmark = data.reduce((sum, d) => sum + d.benchmark, 0) / data.length
     healthScore = Math.min(100, (avgPercentage / avgBenchmark) * 100)
     healthLabel = avgPercentage >= avgBenchmark ? "Strong" : avgPercentage >= avgBenchmark * 0.5 ? "Developing" : "Low"
-    healthColor = avgPercentage >= avgBenchmark ? "text-green-600" : avgPercentage >= avgBenchmark * 0.5 ? "text-amber-600" : "text-red-600"
+    healthColor = avgPercentage >= avgBenchmark ? "text-positive" : avgPercentage >= avgBenchmark * 0.5 ? "text-muted-foreground" : "text-negative"
   }
 
   // Radar chart data uses percentage for visual
@@ -108,23 +106,26 @@ function CategoryRadar({ categoryKey, data, maxValue }: CategoryRadarProps) {
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between mb-2">
         <div>
-          <h4 className="text-sm font-semibold">{category.name}</h4>
+          <h4 className="flex items-center gap-1.5 text-sm font-medium">
+            <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: TONE_COLOR[category.tone] }} />
+            {category.name}
+          </h4>
           <p className="text-xs text-muted-foreground">{category.description}</p>
         </div>
         <div className="text-right">
-          <span className={cn("text-sm font-bold", healthColor)}>{healthLabel}</span>
-          <p className="text-xs text-muted-foreground">{Math.round(healthScore)}%</p>
+          <span className={cn("text-sm font-medium", healthColor)}>{healthLabel}</span>
+          <p className="font-mono text-xs tabular-nums text-muted-foreground">{Math.round(healthScore)}%</p>
         </div>
       </div>
 
       {/* Shape breakdown with count and percentage */}
       <div className="grid grid-cols-2 gap-1 mb-2 text-xs">
         {data.map(d => (
-          <div key={d.shape} className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted/30">
+          <div key={d.shape} className="flex items-center gap-1 border-b px-0.5 py-0.5">
             <StatusIndicator status={d.status} isChallenge={categoryKey === "challenge"} />
             <span className="truncate flex-1">{d.shape}</span>
-            <span className="font-medium">{d.count}</span>
-            <span className="text-muted-foreground">({d.percentage}%)</span>
+            <span className="font-mono tabular-nums">{d.count}</span>
+            <span className="font-mono tabular-nums text-muted-foreground">({d.percentage}%)</span>
           </div>
         ))}
       </div>
@@ -132,15 +133,13 @@ function CategoryRadar({ categoryKey, data, maxValue }: CategoryRadarProps) {
       <div className="flex-1 min-h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-            <PolarGrid stroke="hsl(var(--border))" />
-            <PolarAngleAxis
-              dataKey="shape"
-              tick={{ fill: "hsl(var(--foreground))", fontSize: 9, fontWeight: 500 }}
-            />
+            <PolarGrid stroke={GRID} />
+            <PolarAngleAxis dataKey="shape" tick={AXIS_TICK} />
             <PolarRadiusAxis
               angle={90}
               domain={[0, maxValue]}
-              tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 8 }}
+              axisLine={false}
+              tick={{ ...AXIS_TICK, fontSize: 10 }}
               tickCount={4}
               tickFormatter={(value) => `${value}%`}
             />
@@ -148,34 +147,32 @@ function CategoryRadar({ categoryKey, data, maxValue }: CategoryRadarProps) {
             <Radar
               name="Optimal %"
               dataKey="benchmark"
-              stroke="hsl(var(--muted-foreground))"
-              fill="hsl(var(--muted))"
-              fillOpacity={0.2}
+              stroke={AXIS}
+              fill="none"
               strokeDasharray="4 4"
+              isAnimationActive={false}
             />
             {/* Actual percentage data */}
             <Radar
               name="Your %"
               dataKey="percentage"
-              stroke={category.color}
-              fill={category.fillColor}
-              fillOpacity={0.4}
-              strokeWidth={2}
+              stroke={TONE_COLOR[category.tone]}
+              fill={TONE_COLOR[category.tone]}
+              fillOpacity={0.1}
+              strokeWidth={1.5}
+              isAnimationActive={false}
             />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-                fontSize: "12px",
-              }}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
               formatter={(value: number, name: string) => [
                 `${value}%`,
                 name === "benchmark" ? "Optimal" : "Actual"
               ]}
             />
             <Legend
-              wrapperStyle={{ fontSize: "10px" }}
+              wrapperStyle={{ fontSize: "12px" }}
+              iconType="circle"
               iconSize={8}
             />
           </RadarChart>
@@ -292,12 +289,15 @@ export function EnergyRadarGroup() {
 
   const positiveRatio = growthPercentage + stabilityPercentage
 
-  // Category styling for borders/backgrounds - Teal, Amber, Rose
-  const categoryStyles: Record<CategoryKey, string> = {
-    growth: "border-teal-200 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-950/20",
-    stability: "border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20",
-    challenge: "border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20",
-  }
+  /** Growth, stability and challenge side by side in one thin bar: shares of entries, not a gradient. */
+  const shareBar = (
+    <div className="flex h-1.5 flex-1 overflow-hidden bg-muted">
+      {categoryKeys.map((key) => {
+        const share = key === "growth" ? growthPercentage : key === "stability" ? stabilityPercentage : challengePercentage
+        return <div key={key} style={{ width: `${Math.min(share, 100)}%`, backgroundColor: TONE_COLOR[ENERGY_CATEGORIES[key].tone] }} />
+      })}
+    </div>
+  )
 
   // Mobile: Carousel view
   if (isMobile) {
@@ -305,21 +305,16 @@ export function EnergyRadarGroup() {
     return (
       <div className="flex flex-col h-full gap-2">
         {/* Compact summary bar */}
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+        <div className="flex items-center gap-2 border-b pb-2">
           <div className="flex-1">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-teal-500 via-amber-500 to-rose-500"
-                  style={{ width: `${Math.min(positiveRatio, 100)}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-medium">{Math.round(positiveRatio)}%</span>
+            <div className="mb-1 flex items-center gap-1.5">
+              {shareBar}
+              <span className="font-mono text-xs tabular-nums">{Math.round(positiveRatio)}%</span>
             </div>
-            <div className="flex justify-between text-[9px] text-muted-foreground">
-              <span>G:{Math.round(growthPercentage)}%</span>
-              <span>S:{Math.round(stabilityPercentage)}%</span>
-              <span>C:{Math.round(challengePercentage)}%</span>
+            <div className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
+              <span>G {Math.round(growthPercentage)}%</span>
+              <span>S {Math.round(stabilityPercentage)}%</span>
+              <span>C {Math.round(challengePercentage)}%</span>
             </div>
           </div>
         </div>
@@ -329,7 +324,7 @@ export function EnergyRadarGroup() {
           {/* Navigation arrows */}
           <button
             onClick={goPrev}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-background/80 border shadow-sm hover:bg-muted min-w-[32px] min-h-[32px] flex items-center justify-center"
+            className="absolute left-0 top-1/2 z-10 flex min-h-[32px] min-w-[32px] -translate-y-1/2 items-center justify-center rounded-full border bg-background p-1 hover:text-foreground"
             aria-label="Previous category"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -337,14 +332,14 @@ export function EnergyRadarGroup() {
 
           <button
             onClick={goNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-background/80 border shadow-sm hover:bg-muted min-w-[32px] min-h-[32px] flex items-center justify-center"
+            className="absolute right-0 top-1/2 z-10 flex min-h-[32px] min-w-[32px] -translate-y-1/2 items-center justify-center rounded-full border bg-background p-1 hover:text-foreground"
             aria-label="Next category"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
 
           {/* Current radar chart */}
-          <div className={cn("h-full p-2 rounded-lg border mx-8", categoryStyles[currentCategory])}>
+          <div className="mx-8 h-full border-t pt-2">
             <CategoryRadar
               categoryKey={currentCategory}
               data={categoryData[currentCategory]}
@@ -361,7 +356,7 @@ export function EnergyRadarGroup() {
               key={key}
               onClick={() => setCurrentIndex(i)}
               className={cn(
-                "w-2 h-2 rounded-full transition-colors",
+                "h-2 w-2 rounded-full",
                 i === currentIndex ? "bg-primary" : "bg-muted-foreground/30"
               )}
               aria-label={`Go to ${ENERGY_CATEGORIES[key].name}`}
@@ -376,21 +371,16 @@ export function EnergyRadarGroup() {
   return (
     <div className="flex flex-col h-full gap-4">
       {/* Summary bar */}
-      <div className="flex items-center gap-4 p-3 rounded-lg bg-muted/50">
+      <div className="flex items-center gap-4 border-b pb-3">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="h-2 flex-1 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-teal-500 via-amber-500 to-rose-500"
-                style={{ width: `${Math.min(positiveRatio, 100)}%` }}
-              />
-            </div>
-            <span className="text-xs font-medium">{Math.round(positiveRatio)}% positive</span>
+          <div className="mb-1 flex items-center gap-2">
+            {shareBar}
+            <span className="text-xs"><span className="font-mono tabular-nums">{Math.round(positiveRatio)}%</span> positive</span>
           </div>
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Growth: {Math.round(growthPercentage)}%</span>
-            <span>Stability: {Math.round(stabilityPercentage)}%</span>
-            <span>Challenge: {Math.round(challengePercentage)}%</span>
+            <span>Growth: <span className="font-mono tabular-nums">{Math.round(growthPercentage)}%</span></span>
+            <span>Stability: <span className="font-mono tabular-nums">{Math.round(stabilityPercentage)}%</span></span>
+            <span>Challenge: <span className="font-mono tabular-nums">{Math.round(challengePercentage)}%</span></span>
           </div>
         </div>
         {/* AI Explainer Button */}
@@ -405,7 +395,7 @@ export function EnergyRadarGroup() {
 
       {/* Three radar charts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
-        <div className="p-3 rounded-lg border border-teal-200 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-950/20">
+        <div className="min-w-0 border-t pt-3">
           <CategoryRadar
             categoryKey="growth"
             data={categoryData.growth}
@@ -413,7 +403,7 @@ export function EnergyRadarGroup() {
             totalEntries={totalEntries}
           />
         </div>
-        <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20">
+        <div className="min-w-0 border-t pt-3">
           <CategoryRadar
             categoryKey="stability"
             data={categoryData.stability}
@@ -421,7 +411,7 @@ export function EnergyRadarGroup() {
             totalEntries={totalEntries}
           />
         </div>
-        <div className="p-3 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20">
+        <div className="min-w-0 border-t pt-3">
           <CategoryRadar
             categoryKey="challenge"
             data={categoryData.challenge}

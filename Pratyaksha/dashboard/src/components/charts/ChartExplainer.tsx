@@ -27,8 +27,8 @@ interface ChartExplainerProps {
   className?: string
 }
 
-/** The brand teal, readable on both themes. */
-const TEAL_TEXT = "text-[hsl(168_70%_30%)] dark:text-[hsl(168_70%_60%)]"
+/** The one accent, for the Explain button and its working state. */
+const ACCENT_TEXT = "text-primary"
 
 /** Phones get a 44px target; wider screens 32px. */
 const TARGET = "min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
@@ -80,11 +80,9 @@ export function ChartExplainer({ chartType, chartData, summary, userContext, cla
           type="button"
           data-chart-explainer
           className={cn(
-            "inline-flex items-center justify-center gap-1.5 rounded-md border border-teal-600/30 bg-background px-3 text-sm font-medium",
-            "hover:bg-teal-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            "transition-colors duration-200",
+            "inline-flex items-center justify-center gap-1.5 rounded-md border bg-transparent px-3 text-sm font-medium text-foreground",
+            "hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             TARGET,
-            TEAL_TEXT,
             className,
           )}
         >
@@ -95,11 +93,11 @@ export function ChartExplainer({ chartType, chartData, summary, userContext, cla
       <PopoverContent
         side={isMobile ? "bottom" : "right"}
         align={isMobile ? "center" : "start"}
-        className="w-[calc(100vw-2rem)] sm:w-96 max-h-[70vh] overflow-y-auto p-0 shadow-sm"
+        className="max-h-[70vh] w-[calc(100vw-2rem)] overflow-y-auto border bg-popover p-0 shadow-none sm:w-96"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-background p-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-popover p-3">
           <div className="flex items-center gap-2">
-            <Sparkles className={cn("h-4 w-4", TEAL_TEXT)} aria-hidden />
+            <Sparkles className={cn("h-4 w-4", ACCENT_TEXT)} aria-hidden />
             <span className="text-sm font-medium">What this chart says</span>
             {isFromCache && <span className="text-xs text-muted-foreground">saved</span>}
           </div>
@@ -120,7 +118,7 @@ export function ChartExplainer({ chartType, chartData, summary, userContext, cla
         <div className="p-4">
           {isLoading && (
             <div className="flex flex-col items-center justify-center gap-3 py-8">
-              <Loader2 className={cn("h-8 w-8 animate-spin", TEAL_TEXT)} aria-hidden />
+              <Loader2 className={cn("h-8 w-8 animate-spin", ACCENT_TEXT)} aria-hidden />
               <p className="text-sm text-muted-foreground">Reading your patterns…</p>
             </div>
           )}

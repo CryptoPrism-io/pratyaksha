@@ -180,7 +180,7 @@ export function ActivityCalendar() {
 
       {/* Selected Day Info - 30% with slide-in animation */}
       {selectedDateInfo && (
-        <div className="lg:w-[30%] min-w-0 animate-in slide-in-from-right-4 fade-in duration-300">
+        <div className="lg:w-[30%] min-w-0">
           <div className="p-3 rounded-lg bg-muted/50">
             <p className="text-sm font-medium mb-1">
               {selectedDate?.toLocaleDateString("en-US", {

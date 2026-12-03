@@ -51,13 +51,13 @@ export function ContradictionTracker() {
               {item.contradiction}
             </span>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{item.count}</span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">{item.count}</span>
               <TrendIcon trend={item.trend} />
             </div>
           </div>
-          <div className="h-2 w-full rounded-full bg-muted">
+          <div className="h-1.5 w-full bg-muted">
             <div
-              className="h-2 rounded-full bg-primary transition-all"
+              className="h-1.5 bg-[hsl(var(--chart-1))]"
               style={{ width: `${(item.count / maxCount) * 100}%` }}
             />
           </div>

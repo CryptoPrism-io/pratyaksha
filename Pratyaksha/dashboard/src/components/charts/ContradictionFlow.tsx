@@ -9,6 +9,7 @@ import { EmptyState } from "../ui/empty-state"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { GitBranch } from "lucide-react"
 import { ChartExplainer } from "./ChartExplainer"
+import { AXIS, NEUTRAL, SERIES, WARM } from "./chartTheme"
 
 // Node data with layer info
 interface NodeData {
@@ -19,15 +20,14 @@ interface NodeData {
 // Extended types for d3-sankey
 type SNode = SankeyNode<NodeData, object>
 
-// Layer colors - Teal, Rose, Amber brand palette
+/** Layers are categories, not good or bad news, so they take the series, warm and neutral colours. */
 const LAYER_COLORS: Record<string, string> = {
-  type: "#14b8a6",         // Teal-500
-  contradiction: "#f43f5e", // Rose-500
-  mode: "#f59e0b",         // Amber-500
+  type: SERIES,
+  contradiction: WARM,
+  mode: NEUTRAL,
 }
 
-// Default fallback color
-const DEFAULT_COLOR = "#888888"
+const DEFAULT_COLOR = AXIS
 
 export function ContradictionFlow() {
   const navigate = useNavigate()
@@ -253,8 +253,8 @@ export function ContradictionFlow() {
                 fill="none"
                 stroke={linkColor}
                 strokeWidth={linkWidth}
-                opacity={0.4}
-                className="transition-opacity duration-200 hover:opacity-80"
+                opacity={0.25}
+                className="hover:opacity-60"
                 style={{ cursor: "pointer" }}
               >
                 <title>
@@ -297,8 +297,7 @@ export function ContradictionFlow() {
                   width={rectWidth}
                   height={nodeHeight}
                   fill={color}
-                  rx={2}
-                  className="transition-opacity hover:opacity-80"
+                  className="hover:opacity-80"
                 >
                   <title>{nodeName} ({n.value || 0})</title>
                 </rect>
@@ -310,7 +309,7 @@ export function ContradictionFlow() {
                     y={(n.y0 + n.y1) / 2}
                     dy="0.35em"
                     textAnchor={layer === "mode" ? "start" : "end"}
-                    fontSize={isMobile ? 7 : 10}
+                    fontSize={isMobile ? 10 : 12}
                     fill="currentColor"
                     className="pointer-events-none opacity-90"
                   >
@@ -324,17 +323,17 @@ export function ContradictionFlow() {
       </svg>
 
       {/* Legend with AI Explainer */}
-      <div className="flex justify-center items-center gap-4 mt-2 text-[10px] text-muted-foreground">
+      <div className="mt-2 flex items-center justify-center gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: LAYER_COLORS.type }} />
+          <div className="h-2 w-2 rounded-full" style={{ backgroundColor: LAYER_COLORS.type }} />
           <span>Type</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: LAYER_COLORS.contradiction }} />
+          <div className="h-2 w-2 rounded-full" style={{ backgroundColor: LAYER_COLORS.contradiction }} />
           <span>Contradiction</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: LAYER_COLORS.mode }} />
+          <div className="h-2 w-2 rounded-full" style={{ backgroundColor: LAYER_COLORS.mode }} />
           <span>Mode</span>
         </div>
         {/* AI Explainer Button */}
@@ -347,7 +346,7 @@ export function ContradictionFlow() {
         )}
       </div>
 
-      <p className="text-center text-[10px] text-muted-foreground mt-1">
+      <p className="mt-1 text-center text-xs text-muted-foreground">
         Click a node to filter logs
       </p>
     </div>

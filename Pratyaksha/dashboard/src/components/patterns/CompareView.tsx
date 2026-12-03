@@ -20,17 +20,20 @@ import { EmptyPeriod, LoadFailed, LoadingLines, PickAUnit } from "./states"
 import { primaryAction, useJournal } from "./journal"
 import { useTimeSwipe } from "./useTimeSwipe"
 
-/** Rows where a rise is good news get teal for up and rose for down. */
+/** Rows where a rise is good news show up in the gain colour and down in the loss colour. */
 const UP_IS_GOOD = new Set(["Entries", "Share positive", "Score", ...SCORE_PARTS.map((p) => p.label)])
 
 export const PICK_TO_COMPARE = "Pick a day, week or month to compare."
+
+/** Numbers set in mono; words (a mood, a list of themes) stay in the text face. */
+export const numberFace = (value: string) => (/^[\d—]/.test(value) ? "font-mono tabular-nums" : "")
 
 /** Score rows for the comparison: the overall score, then each part, before and after. */
 function scoreRows(before: Scores, after: Scores): CompareRow[] {
   const row = (label: string, a: number | null, b: number | null): CompareRow => ({
     label,
     before: a === null ? null : String(a),
-    after: b === null ? "No data" : String(b),
+    after: b === null ? "—" : String(b),
     direction: a === null || b === null ? null : b > a ? "up" : b < a ? "down" : "same",
   })
   return [row("Score", before.overall, after.overall), ...SCORE_PARTS.map((p) => row(p.label, before[p.key], after[p.key]))]
@@ -77,11 +80,11 @@ export function Trend({ row }: { row: CompareRow }) {
   const good = UP_IS_GOOD.has(row.label)
   const { Icon, text, tone } =
     row.direction === "up"
-      ? { Icon: ArrowUp, text: "up", tone: good ? "text-teal-600 dark:text-teal-400" : "" }
+      ? { Icon: ArrowUp, text: "up", tone: good ? "text-positive" : "" }
       : row.direction === "down"
-        ? { Icon: ArrowDown, text: "down", tone: good ? "text-rose-600 dark:text-rose-400" : "" }
+        ? { Icon: ArrowDown, text: "down", tone: good ? "text-negative" : "" }
         : row.direction === "same"
-          ? { Icon: Minus, text: "no change", tone: "text-amber-600 dark:text-amber-400" }
+          ? { Icon: Minus, text: "no change", tone: "text-muted-foreground" }
           : { Icon: ArrowRight, text: "changed", tone: "text-muted-foreground" }
   return (
     <span className={cn("flex items-center gap-1 text-sm", tone)}>
@@ -104,7 +107,7 @@ export function CompareView() {
   if (!comparison) {
     return (
       <section aria-labelledby="compare-title">
-        <h2 id="compare-title" className="mb-4 text-xl font-semibold">
+        <h2 id="compare-title" className="mb-4 !text-2xl">
           All time
         </h2>
         <PickAUnit message={PICK_TO_COMPARE} />
@@ -120,26 +123,27 @@ export function CompareView() {
   else
     body = (
       <div className="space-y-4">
-        <p className="text-xl leading-snug" data-testid="compare-sentence">
+        <p className="border-t-2 border-foreground pt-4 font-serif !text-xl leading-snug" data-testid="compare-sentence">
           {comparison.sentence}
         </p>
-        <dl className="divide-y rounded-lg border">
+        <dl className="divide-y border-y">
           {comparison.allRows.map((row) => (
-            <div key={row.label} className="flex min-h-14 items-center gap-3 px-4 py-2">
-              <dt className="w-28 shrink-0 text-sm text-muted-foreground">{row.label}</dt>
-              <dd className="min-w-0 flex-1 break-words">
+            <div key={row.label} className="flex min-h-12 items-center gap-3 py-2">
+              <dt className="w-28 shrink-0 text-sm">{row.label}</dt>
+              <dd className="min-w-0 flex-1 break-words text-right">
                 {row.before !== null && (
                   <>
-                    <span className="text-muted-foreground">{row.before}</span>
-                    <span aria-label="then"> → </span>
+                    <span className={cn("text-muted-foreground", numberFace(row.before))}>{row.before}</span>
+                    <span aria-label="then" className="text-muted-foreground"> → </span>
                   </>
                 )}
-                <span className="font-medium">{row.after}</span>
+                <span className={numberFace(row.after)}>{row.after}</span>
               </dd>
               <Trend row={row} />
             </div>
           ))}
         </dl>
+        <p className="text-xs text-muted-foreground">From your journal entries in both periods.</p>
         {comparison.currentCount === 0 && (
           <Link to="/write" className={primaryAction}>
             Write an entry
@@ -150,7 +154,7 @@ export function CompareView() {
 
   return (
     <section aria-labelledby="compare-title" className="touch-pan-y" {...swipe}>
-      <h2 id="compare-title" className="mb-4 text-xl font-semibold">
+      <h2 id="compare-title" className="mb-4 !text-2xl">
         {comparison.title}
       </h2>
       {body}

@@ -217,7 +217,7 @@ test("no Overview chart card clips its content", async ({ page }) => {
   }
 })
 
-test("Modes legend colours follow tone: teal, rose or amber, matching the ring", async ({ page }) => {
+test("Modes legend colours follow tone: gain, loss or neutral, matching the ring", async ({ page }) => {
   await demo(page)
   await openOverview(page)
   const legend = page.locator("[data-legend]").first()
@@ -225,9 +225,9 @@ test("Modes legend colours follow tone: teal, rose or amber, matching the ring",
   const swatches = await legend.locator("[data-legend-item]").evaluateAll((items) =>
     items.map((li) => ({ label: li.firstChild?.nextSibling?.textContent ?? "", color: getComputedStyle(li.querySelector("[data-swatch]")!).backgroundColor })),
   )
-  // The brand tone colours (modeTone.ts), as the browser computes them.
+  // The chart tone tokens (chartTheme.ts), as the browser computes them.
   const TONES = await page.evaluate(() =>
-    ["hsl(166, 76%, 40%)", "hsl(350, 80%, 60%)", "hsl(38, 92%, 50%)"].map((c) => {
+    ["hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))"].map((c) => {
       const probe = document.createElement("i")
       probe.style.color = c
       document.body.append(probe)

@@ -17,19 +17,20 @@ function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null;
   return (
     <Dialog.Root open={chart !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Content className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)]">
+        <Dialog.Content className="fixed inset-0 z-50 flex flex-col bg-popover text-popover-foreground pt-[env(safe-area-inset-top)]">
           {chart && (
             <>
               <div className="px-4 pb-2 pt-4">
-                <Dialog.Title className="text-lg font-semibold">{chart.name}</Dialog.Title>
+                <Dialog.Title className="font-serif text-2xl font-medium">{chart.name}</Dialog.Title>
                 <Dialog.Description className="text-base">{chart.howToRead}</Dialog.Description>
                 {star && (
                   <p className="mt-3 flex items-baseline gap-2" data-testid="north-star">
-                    <span className="text-4xl font-semibold tabular-nums leading-none">{star.value}</span>
+                    <span className="font-mono text-4xl font-medium tabular-nums leading-none">{star.value}</span>
                     <span className="text-base text-muted-foreground">{star.label}</span>
                   </p>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">{caption}</p>
+                <p className="text-xs text-muted-foreground">{SOURCE}</p>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4">
                 <div className="h-[min(60vh,420px)]">
@@ -50,7 +51,9 @@ function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null;
   )
 }
 
-const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
+const row = "flex min-h-14 w-full items-center gap-3 py-2 text-left hover:text-primary"
+
+const SOURCE = "From your journal entries in this period."
 
 /**
  * Charts by name; each row opens that chart full-screen. `showAll` adds a row to the full list on Patterns.
@@ -74,10 +77,10 @@ export function ChartList({
   if (listHidden) return sheet
   return (
     <section aria-labelledby="chart-list-title">
-      <h2 id="chart-list-title" className="mb-2 text-sm font-medium text-muted-foreground">
+      <h2 id="chart-list-title" className="mb-2 font-sans !text-xs font-normal text-muted-foreground">
         Charts
       </h2>
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y border-y">
         {charts.map((chart) => (
           <li key={chart.id}>
             <button type="button" onClick={() => setOpen(chart)} className={row}>
@@ -87,7 +90,7 @@ export function ChartList({
               </span>
               {stars[chart.id] && (
                 <span className="shrink-0 text-right">
-                  <span className="block font-semibold tabular-nums">{stars[chart.id]!.value}</span>
+                  <span className="block font-mono font-medium tabular-nums">{stars[chart.id]!.value}</span>
                   <span className="block text-xs text-muted-foreground">{stars[chart.id]!.label}</span>
                 </span>
               )}

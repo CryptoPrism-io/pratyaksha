@@ -1,4 +1,5 @@
 import type { ChartDef } from "../../patterns/charts"
+import { numberFace } from "../../patterns/CompareView"
 import { cn } from "../../../lib/utils"
 import { ChartBody } from "./ChartBody"
 import type { Headline } from "./headlines"
@@ -9,9 +10,16 @@ export interface ChartSummary {
   reading: string
 }
 
+/** Where a chart's numbers come from, said once under it. */
+export function sourceNote(chartId: string): string {
+  return chartId === "vision"
+    ? "From your journal entries in this period and your life blueprint."
+    : "From your journal entries in this period."
+}
+
 /**
  * The preview is a picture of the chart: its own buttons and links work only once it is opened, so
- * the Explain button stays for the large view. The card grows to fit the whole preview.
+ * the Explain button stays for the large view. The section grows to fit the whole preview.
  */
 const inert = { inert: "" } as Record<string, string>
 const HIDE_EXPLAINER = "[&_[data-chart-explainer]]:!hidden"
@@ -21,7 +29,10 @@ const HIDE_EXPLAINER = "[&_[data-chart-explainer]]:!hidden"
  */
 const PREVIEW_TEXT = "[&_*:not([data-cloud-word])]:!text-[12px]"
 
-/** One chart in the grid: name, headline number, one sentence, and a preview. Clicking opens it large. */
+/**
+ * One chart as a ruled section: its name, the finding in a sentence, the headline number, the chart and
+ * where it comes from. Clicking anywhere opens it large.
+ */
 export function ChartCard({ summary, onOpen, className }: { summary: ChartSummary; onOpen: () => void; className?: string }) {
   const { chart, headline, reading } = summary
   const titleId = `chart-card-${chart.id}`
@@ -30,10 +41,10 @@ export function ChartCard({ summary, onOpen, className }: { summary: ChartSummar
       aria-labelledby={titleId}
       data-chart-card={chart.id}
       onClick={onOpen}
-      className={cn("flex min-w-0 cursor-pointer flex-col rounded-lg border bg-card p-4 transition-colors hover:border-foreground/30", className)}
+      className={cn("group flex min-w-0 cursor-pointer flex-col border-t pt-3", className)}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 id={titleId} className="font-medium">
+      <div className="flex items-center justify-between gap-3">
+        <h3 id={titleId} className="font-sans text-xs font-normal text-muted-foreground group-hover:text-foreground">
           {chart.name}
         </h3>
         <button
@@ -43,21 +54,22 @@ export function ChartCard({ summary, onOpen, className }: { summary: ChartSummar
             onOpen()
           }}
           aria-label={`Open ${chart.name}`}
-          className="flex min-h-8 shrink-0 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+          className="flex min-h-8 shrink-0 items-center rounded-md border px-3 text-sm font-medium hover:text-primary"
         >
           Open
         </button>
       </div>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-2" data-testid="headline">
-        <span className="text-2xl font-semibold tabular-nums leading-none">{headline.value}</span>
-        <span className="text-sm text-muted-foreground">{headline.label}</span>
-      </p>
-      <p className="mt-2 text-sm" data-testid="reading">
+      <p className="mt-2 font-serif text-xl leading-snug" data-testid="reading">
         {reading}
       </p>
-      <div aria-hidden {...inert} data-preview className={cn("pointer-events-none mt-3 flex-1", PREVIEW_TEXT, HIDE_EXPLAINER)}>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2" data-testid="headline">
+        <span className={cn("text-2xl font-medium leading-none", numberFace(headline.value))}>{headline.value}</span>
+        <span className="text-sm text-muted-foreground">{headline.label}</span>
+      </p>
+      <div aria-hidden {...inert} data-preview className={cn("pointer-events-none mt-4 flex-1", PREVIEW_TEXT, HIDE_EXPLAINER)}>
         <ChartBody chart={chart} />
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">{sourceNote(chart.id)}</p>
     </article>
   )
 }
