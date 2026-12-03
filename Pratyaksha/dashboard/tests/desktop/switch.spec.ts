@@ -7,9 +7,10 @@ async function optIn(page: Page) {
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible()
 }
 
-test("without the switch a computer keeps the classic pages", async ({ page }) => {
-  await page.goto("/today")
-  await expect(page).toHaveURL(/\/dashboard/)
+test("without the switch a computer gets the new desktop", async ({ page }) => {
+  await page.goto("/dashboard")
+  await expect(page).toHaveURL(/\/today/)
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible()
 })
 
 test("?desktop=new shows the five sections in a sidebar, in the phone's order", async ({ page }) => {

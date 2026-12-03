@@ -16,6 +16,11 @@ export default defineConfig({
   outputDir: 'test-results/screenshots',
   use: {
     baseURL: 'http://localhost:5173',
+    // These tests cover the classic pages, which computers now reach only with ?desktop=classic
+    storageState: {
+      cookies: [],
+      origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'becoming.desktop', value: 'classic' }] }],
+    },
     trace: 'on-first-retry',
     screenshot: 'on',
     video: 'retain-on-failure',

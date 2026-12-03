@@ -11,8 +11,8 @@ export type Layout = "phone" | "desktop" | "classic"
 type DesktopMode = "new" | "classic"
 
 const DESKTOP_KEY = "becoming.desktop"
-/** The new desktop ships dark: a device opts in with ?desktop=new and back out with ?desktop=classic. */
-export const DEFAULT_DESKTOP_MODE: DesktopMode = "classic"
+/** Computers get the new desktop; ?desktop=classic returns a device to the classic pages, ?desktop=new brings it back. */
+export const DEFAULT_DESKTOP_MODE: DesktopMode = "new"
 
 function parse(value: string | null): DesktopMode | null {
   return value === "new" || value === "classic" ? value : null
