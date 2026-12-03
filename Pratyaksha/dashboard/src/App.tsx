@@ -17,7 +17,7 @@ import { PublicOnlyRoute } from "./components/auth/ProtectedRoute"
 import { FirstTimeOnboarding } from "./components/onboarding/FirstTimeOnboarding"
 import { MothCursor } from "./components/ui/MothCursor"
 import { PageFallback } from "./components/ui/PageFallback"
-import { ClassicRoute, ThumbRoute } from "./components/layout/ThumbRoutes"
+import { ClassicRoute, SectionRoute } from "./components/layout/ThumbRoutes"
 import { useThumbUi } from "./lib/thumbUi"
 
 // Route-level code splitting: only the landing page loads in the initial bundle.
@@ -31,6 +31,11 @@ const Journal = lazy(() => import("./pages/Journal").then((m) => ({ default: m.J
 const Write = lazy(() => import("./pages/Write").then((m) => ({ default: m.Write })))
 const Patterns = lazy(() => import("./pages/Patterns").then((m) => ({ default: m.Patterns })))
 const Chat = lazy(() => import("./pages/Chat").then((m) => ({ default: m.Chat })))
+const DesktopToday = lazy(() => import("./pages/desktop/DesktopToday").then((m) => ({ default: m.DesktopToday })))
+const DesktopJournal = lazy(() => import("./pages/desktop/DesktopJournal").then((m) => ({ default: m.DesktopJournal })))
+const DesktopWrite = lazy(() => import("./pages/desktop/DesktopWrite").then((m) => ({ default: m.DesktopWrite })))
+const DesktopPatterns = lazy(() => import("./pages/desktop/DesktopPatterns").then((m) => ({ default: m.DesktopPatterns })))
+const DesktopChat = lazy(() => import("./pages/desktop/DesktopChat").then((m) => ({ default: m.DesktopChat })))
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })))
 const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })))
 const BlogPostPage = lazy(() => import("./pages/BlogPostPage").then((m) => ({ default: m.BlogPostPage })))
@@ -78,11 +83,11 @@ function App() {
                     <Route path="/logs" element={<ClassicRoute><Logs /></ClassicRoute>} />
                     <Route path="/insights" element={<ClassicRoute><Insights /></ClassicRoute>} />
                     <Route path="/compare" element={<ClassicRoute><Compare /></ClassicRoute>} />
-                    <Route path="/today" element={<ThumbRoute><Today /></ThumbRoute>} />
-                    <Route path="/journal" element={<ThumbRoute><Journal /></ThumbRoute>} />
-                    <Route path="/write" element={<ThumbRoute><Write /></ThumbRoute>} />
-                    <Route path="/patterns" element={<ThumbRoute><Patterns /></ThumbRoute>} />
-                    <Route path="/chat" element={<Chat />} />
+                    <Route path="/today" element={<SectionRoute phone={<Today />} desktop={<DesktopToday />} />} />
+                    <Route path="/journal" element={<SectionRoute phone={<Journal />} desktop={<DesktopJournal />} />} />
+                    <Route path="/write" element={<SectionRoute phone={<Write />} desktop={<DesktopWrite />} />} />
+                    <Route path="/patterns" element={<SectionRoute phone={<Patterns />} desktop={<DesktopPatterns />} />} />
+                    <Route path="/chat" element={<SectionRoute phone={<Chat />} desktop={<DesktopChat />} classic={<Chat />} />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:slug" element={<BlogPostPage />} />

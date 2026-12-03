@@ -90,6 +90,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npx playwright test -c tests/thumb/playwright.thumb.config.ts --workers=2 --reporter=list
 
+      - name: Run new desktop suite
+        if: ${{ !cancelled() }}
+        run: npx playwright test -c tests/desktop/playwright.desktop.config.ts --workers=2 --reporter=list
+
       - name: Upload test results
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -104,6 +108,14 @@ jobs:
         with:
           name: thumb-results
           path: Pratyaksha/dashboard/tests/thumb/results/
+          retention-days: 7
+
+      - name: Upload desktop suite results
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-results
+          path: Pratyaksha/dashboard/tests/desktop/results/
           retention-days: 7
 
   lighthouse:

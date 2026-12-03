@@ -3,6 +3,8 @@ import { Header } from "./Header"
 import { BottomTabBar } from "./BottomTabBar"
 import { DemoBanner } from "./DemoBanner"
 import { useThumbUi } from "../../lib/thumbUi"
+import { useLayout } from "../../lib/layoutMode"
+import { DesktopShell } from "../desktop/DesktopShell"
 import { TAB_BAR_HEIGHT_PX } from "../../lib/thumbLayout"
 import { BackgroundOrbs } from "../landing/BackgroundOrbs"
 
@@ -24,6 +26,7 @@ const demoBannerRoutes = ['/today', '/journal', '/patterns']
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
   const thumb = useThumbUi()
+  const layout = useLayout()
 
   // Check if current route is a standalone route (uses its own layout)
   // Special handling: "/" is exact match, others can be prefix match
@@ -38,6 +41,10 @@ export function AppLayout({ children }: AppLayoutProps) {
     // Blog/Research pages have their own header via BlogLayout
     // BackgroundOrbs is added in their respective layouts
     return <>{children}</>
+  }
+
+  if (layout === "desktop" && !noTabBarRoutes.includes(location.pathname)) {
+    return <DesktopShell>{children}</DesktopShell>
   }
 
   const showTabBar = thumb && !noTabBarRoutes.includes(location.pathname)

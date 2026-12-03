@@ -1,11 +1,11 @@
 import type { ReactElement } from "react"
 import { Navigate, useLocation } from "react-router-dom"
-import { useThumbUi } from "../../lib/thumbUi"
+import { useLayout } from "../../lib/layoutMode"
 
 /** Query keys the classic Logs page uses to open the entries list filtered. */
 const JOURNAL_PARAMS = ["view", "entry", "type", "mode", "energy", "contradiction", "tag"]
 
-/** Where each classic route lives in the thumb UI. */
+/** Where each classic route lives in the phone and new desktop layouts. */
 function thumbTarget(pathname: string, search: string): string {
   const params = new URLSearchParams(search)
   switch (pathname) {
@@ -22,7 +22,7 @@ function thumbTarget(pathname: string, search: string): string {
   }
 }
 
-/** Where each thumb route lives in the classic UI. */
+/** Where each new route lives in the classic UI. */
 function classicTarget(pathname: string, search: string): string {
   const view = new URLSearchParams(search).get("view")
   switch (pathname) {
@@ -39,16 +39,25 @@ function classicTarget(pathname: string, search: string): string {
   }
 }
 
-/** Renders a classic page, or sends thumb-UI phones to its new home. */
+/** Renders a classic page, or sends phones and the new desktop to its new home. */
 export function ClassicRoute({ children }: { children: ReactElement }) {
-  const thumb = useThumbUi()
+  const layout = useLayout()
   const { pathname, search } = useLocation()
-  return thumb ? <Navigate to={thumbTarget(pathname, search)} replace /> : children
+  return layout === "classic" ? children : <Navigate to={thumbTarget(pathname, search)} replace />
 }
 
-/** Renders a thumb-UI page, or sends everyone else to the classic page. */
-export function ThumbRoute({ children }: { children: ReactElement }) {
-  const thumb = useThumbUi()
+interface SectionRouteProps {
+  phone: ReactElement
+  desktop: ReactElement
+  /** What the classic layout shows here; without it, classic is sent to the matching classic page. */
+  classic?: ReactElement
+}
+
+/** One of the five sections: the phone page, the desktop page, or the classic equivalent. */
+export function SectionRoute({ phone, desktop, classic }: SectionRouteProps) {
+  const layout = useLayout()
   const { pathname, search } = useLocation()
-  return thumb ? children : <Navigate to={classicTarget(pathname, search)} replace />
+  if (layout === "phone") return phone
+  if (layout === "desktop") return desktop
+  return classic ?? <Navigate to={classicTarget(pathname, search)} replace />
 }
