@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  // The phone suite has its own config (tests/thumb/playwright.thumb.config.ts)
-  testIgnore: ['thumb/**'],
+  // The phone and new desktop suites have their own configs (tests/thumb, tests/desktop)
+  testIgnore: ['thumb/**', 'desktop/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
