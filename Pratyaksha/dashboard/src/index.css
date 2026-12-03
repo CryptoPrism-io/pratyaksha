@@ -2003,14 +2003,12 @@ h1, h2, h3, h4, h5, h6 {
     font-size: 0.5em;
   }
 
-  /* Reduce landing page hero and section text */
-  .min-h-screen section h2,
-  section[id] h2 {
+  /* Reduce landing page hero and section text (scoped: these once shrank every app page's sections) */
+  .landing-page section h2 {
     font-size: 1.25rem;
   }
 
-  .min-h-screen section p,
-  section[id] p {
+  .landing-page section p {
     font-size: 0.8rem;
   }
 

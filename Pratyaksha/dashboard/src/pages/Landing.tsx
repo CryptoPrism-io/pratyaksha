@@ -293,7 +293,7 @@ export function Landing() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen flex-col overflow-hidden relative">
+    <div className="landing-page flex min-h-screen flex-col overflow-hidden relative">
       {/* Sleek Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 pointer-events-auto">
         <div className="mx-auto px-4 sm:px-6 py-3 sm:py-4">

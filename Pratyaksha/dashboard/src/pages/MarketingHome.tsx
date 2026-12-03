@@ -30,7 +30,7 @@ export default function MarketingHome() {
   const ctaProps = getOverlayProps(STATES.RADIANT)
 
   return (
-    <div className="fixed inset-0 overflow-hidden">
+    <div className="landing-page fixed inset-0 overflow-hidden">
       {/* Step-based frame player */}
       <StepFramePlayer
         currentStep={currentStep}
