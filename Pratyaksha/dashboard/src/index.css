@@ -4,6 +4,7 @@
  */
 
 /* Primary App Fonts — Geist family (dashboard, logs, header, chat) */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
 @import '@fontsource/geist-sans/400.css';
 @import '@fontsource/geist-sans/500.css';
 @import '@fontsource/geist-sans/600.css';
@@ -123,47 +124,41 @@
 
 @layer base {
   :root {
-    /* Light mode: Cool-tinted paper */
-    --background: 220 14% 97%;
-    --foreground: 220 14% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 14% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 14% 10%;
-    --primary: 220 14% 10%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 12% 93%;
-    --secondary-foreground: 220 14% 10%;
-    --muted: 220 12% 93%;
-    --muted-foreground: 220 8% 45%;
-    --accent: 220 12% 93%;
-    --accent-foreground: 220 14% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 220 10% 88%;
-    --input: 220 10% 88%;
-    --ring: 220 14% 10%;
-    --radius: 0.5rem;
-
-    /* Data colors — luminous accents */
-    --positive: 168 70% 40%;   /* Teal (Signal) */
-    --negative: 350 75% 52%;   /* Rose (Alert) */
-    --neutral: 42 90% 48%;     /* Amber (Neutral) */
-
-    /* Chart colors — vivid on white */
-    --chart-1: 168 70% 40%;    /* Teal */
-    --chart-2: 350 75% 52%;    /* Rose */
-    --chart-3: 42 90% 48%;     /* Amber */
-    --chart-4: 265 70% 55%;    /* Violet (AI) */
-    --chart-5: 190 80% 42%;    /* Cyan (Info) */
-
-    /* Extended chart palette */
-    --chart-teal: 168 70% 40%;
-    --chart-rose: 350 75% 52%;
-    --chart-amber: 42 90% 48%;
-    --chart-teal-light: 168 55% 60%;
-    --chart-rose-light: 350 55% 68%;
-    --chart-amber-light: 42 70% 62%;
+    /* Folio light: warm paper, ink, one deep-green accent, flat chart colours */
+    --background: 42 35% 93%;
+    --foreground: 45 8% 10%;
+    --card: 42 56% 96%;
+    --card-foreground: 45 8% 10%;
+    --popover: 42 56% 96%;
+    --popover-foreground: 45 8% 10%;
+    --primary: 159 71% 24%;
+    --primary-foreground: 42 56% 96%;
+    --secondary: 42 32% 90%;
+    --secondary-foreground: 45 8% 10%;
+    --muted: 42 32% 90%;
+    --muted-foreground: 48 11% 34%;
+    --accent: 42 31% 87%;
+    --accent-foreground: 45 8% 10%;
+    --destructive: 4 59% 41%;
+    --destructive-foreground: 42 56% 96%;
+    --border: 44 24% 82%;
+    --input: 44 19% 74%;
+    --ring: 45 8% 10%;
+    --positive: 170 100% 26%;
+    --negative: 9 64% 46%;
+    --neutral: 44 11% 59%;
+    --chart-1: 217 61% 43%;
+    --chart-2: 170 100% 26%;
+    --chart-3: 9 64% 46%;
+    --chart-4: 44 11% 59%;
+    --chart-5: 41 79% 26%;
+    --chart-teal: 170 100% 26%;
+    --chart-rose: 9 64% 46%;
+    --chart-amber: 44 11% 59%;
+    --chart-teal-light: 168 34% 53%;
+    --chart-rose-light: 11 60% 65%;
+    --chart-amber-light: 44 19% 74%;
+    --radius: 0.25rem;
   }
 
   * {
@@ -174,7 +169,25 @@
     cursor: auto;
   }
 
+  /* Folio type: serif headings at a reading weight, Inter body, Plex Mono numbers */
+  h1, h2, h3, .font-heading {
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Folio focus: one 2px ink outline for every control; no box-shadow rings on top */
+  :is(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="radio"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid hsl(var(--foreground)) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+
   body {
+    font-family: 'Inter', system-ui, sans-serif;
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
     margin: 0;
@@ -202,46 +215,40 @@
     cursor: none !important;
   }
   .dark {
-    /* Dark mode: Cool-blue tinted black */
-    --background: 220 14% 4%;
-    --foreground: 210 10% 93%;
-    --card: 220 13% 7%;
-    --card-foreground: 210 10% 93%;
-    --popover: 220 13% 7%;
-    --popover-foreground: 210 10% 93%;
-    --primary: 210 10% 93%;
-    --primary-foreground: 220 14% 4%;
-    --secondary: 220 12% 11%;
-    --secondary-foreground: 210 10% 93%;
-    --muted: 220 12% 11%;
-    --muted-foreground: 220 8% 50%;
-    --accent: 220 12% 11%;
-    --accent-foreground: 210 10% 93%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 220 10% 12%;
-    --input: 220 12% 11%;
-    --ring: 210 10% 70%;
-
-    /* Data colors — luminous on dark canvas */
-    --positive: 168 70% 48%;   /* Teal (Signal) */
-    --negative: 350 75% 58%;   /* Rose (Alert) */
-    --neutral: 42 90% 55%;     /* Amber (Neutral) */
-
-    /* Chart colors — glow on dark */
-    --chart-1: 168 70% 48%;    /* Teal */
-    --chart-2: 350 75% 58%;    /* Rose */
-    --chart-3: 42 90% 55%;     /* Amber */
-    --chart-4: 265 70% 62%;    /* Violet (AI) */
-    --chart-5: 190 80% 50%;    /* Cyan (Info) */
-
-    /* Extended chart palette (dark) */
-    --chart-teal: 168 70% 48%;
-    --chart-rose: 350 75% 58%;
-    --chart-amber: 42 90% 55%;
-    --chart-teal-light: 168 55% 58%;
-    --chart-rose-light: 350 55% 65%;
-    --chart-amber-light: 42 70% 62%;
+    /* Folio dark */
+    --background: 48 14% 7%;
+    --foreground: 42 32% 90%;
+    --card: 50 13% 9%;
+    --card-foreground: 42 32% 90%;
+    --popover: 51 13% 11%;
+    --popover-foreground: 42 32% 90%;
+    --primary: 155 41% 51%;
+    --primary-foreground: 48 14% 7%;
+    --secondary: 51 13% 11%;
+    --secondary-foreground: 42 32% 90%;
+    --muted: 51 13% 11%;
+    --muted-foreground: 47 10% 53%;
+    --accent: 48 14% 15%;
+    --accent-foreground: 42 32% 90%;
+    --destructive: 6 71% 63%;
+    --destructive-foreground: 48 14% 7%;
+    --border: 45 15% 16%;
+    --input: 47 14% 20%;
+    --ring: 42 32% 90%;
+    --positive: 172 80% 35%;
+    --negative: 10 74% 60%;
+    --neutral: 45 10% 38%;
+    --chart-1: 215 62% 60%;
+    --chart-2: 172 80% 35%;
+    --chart-3: 10 74% 60%;
+    --chart-4: 45 10% 38%;
+    --chart-5: 39 67% 55%;
+    --chart-teal: 172 80% 35%;
+    --chart-rose: 10 74% 60%;
+    --chart-amber: 45 10% 38%;
+    --chart-teal-light: 172 80% 21%;
+    --chart-rose-light: 10 59% 38%;
+    --chart-amber-light: 47 14% 20%;
   }
 }
 
