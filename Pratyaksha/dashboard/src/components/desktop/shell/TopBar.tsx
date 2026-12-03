@@ -1,0 +1,68 @@
+import { Link } from "react-router-dom"
+import { LogIn, LogOut, Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
+import { toast } from "sonner"
+import { useAuth } from "../../../contexts/AuthContext"
+import { KarmaPoints } from "../../layout/Header"
+import { DemoLine } from "./DemoLine"
+
+const BUTTON =
+  "inline-flex min-h-8 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
+function ThemeButton() {
+  const { setTheme, resolvedTheme } = useTheme()
+  const dark = resolvedTheme === "dark"
+  const Icon = dark ? Sun : Moon
+  return (
+    <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} className={BUTTON}>
+      <Icon className="h-4 w-4" aria-hidden />
+      {dark ? "Light mode" : "Dark mode"}
+    </button>
+  )
+}
+
+function Account() {
+  const { user, signOut } = useAuth()
+  if (!user) {
+    return (
+      <Link to="/login" className={`${BUTTON} bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>
+        <LogIn className="h-4 w-4" aria-hidden />
+        Sign in
+      </Link>
+    )
+  }
+  const signOutNow = async () => {
+    try {
+      await signOut()
+    } catch {
+      toast.error("Sign out failed. Please try again.")
+    }
+  }
+  return (
+    <>
+      <Link to="/profile" className={BUTTON}>
+        {user.displayName || user.email?.split("@")[0] || "Profile"}
+      </Link>
+      <button type="button" onClick={signOutNow} className={BUTTON}>
+        <LogOut className="h-4 w-4" aria-hidden />
+        Sign out
+      </button>
+    </>
+  )
+}
+
+/** Karma, account and theme, in a slim row above the page. */
+export function TopBar() {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-4 border-b px-8">
+      <div className="min-w-0">
+        <DemoLine />
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <KarmaPoints />
+        <Account />
+        <ThemeButton />
+      </div>
+    </div>
+  )
+}

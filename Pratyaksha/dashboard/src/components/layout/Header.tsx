@@ -35,7 +35,7 @@ function useIsOnline(): boolean {
   return online
 }
 
-function KarmaPoints() {
+export function KarmaPoints() {
   const { karma, isUnlimited } = useKarma()
   const shown = isUnlimited ? "Unlimited" : karma.toLocaleString()
   return (
