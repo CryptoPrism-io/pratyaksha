@@ -132,17 +132,15 @@ test.describe("Compare chart axis", () => {
     await go(page, "/patterns?view=compare")
     const ticks = page.locator("[data-testid=compare-column] .recharts-xAxis .recharts-cartesian-axis-tick-value")
     await expect(ticks.first()).toBeVisible()
-    const today = await page.evaluate(() => {
+    // Read "today" and each label in the browser's time zone, not the test runner's (UTC on CI)
+    const { labels, late } = await page.evaluate(() => {
       const d = new Date()
-      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+      const today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+      const found = [...document.querySelectorAll("[data-testid=compare-column] .recharts-xAxis .recharts-cartesian-axis-tick-value")].map((t) => t.textContent ?? "")
+      return { labels: found, late: found.filter((l) => new Date(`${l} ${d.getFullYear()}`).getTime() > today) }
     })
-    const year = new Date(today).getFullYear()
-    const labels = await ticks.allTextContents()
     expect(labels.length).toBeGreaterThan(3)
-    for (const label of labels) {
-      const day = new Date(`${label} ${year}`).getTime()
-      expect(day, label).toBeLessThanOrEqual(today)
-    }
+    expect(late).toEqual([])
   })
 })
 

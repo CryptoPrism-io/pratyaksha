@@ -28,15 +28,17 @@ test("the choice is remembered and every section opens", async ({ page }) => {
 
 test("classic addresses lead to their new homes", async ({ page }) => {
   await optIn(page)
-  for (const [from, to] of [
-    ["/dashboard", "/today"],
-    ["/logs", "/write"],
-    ["/logs?view=entries", "/journal"],
-    ["/insights", "/patterns?view=summaries"],
-    ["/compare", "/patterns?view=compare"],
-  ]) {
+  // The Journal pins the entry it shows into ?entry=
+  const homes: [string, RegExp][] = [
+    ["/dashboard", /\/today$/],
+    ["/logs", /\/write$/],
+    ["/logs?view=entries", /\/journal(\?entry=[^&]+)?$/],
+    ["/insights", /\/patterns\?view=summaries$/],
+    ["/compare", /\/patterns\?view=compare$/],
+  ]
+  for (const [from, to] of homes) {
     await page.goto(from)
-    await expect(page).toHaveURL(new RegExp(to.replace("?", "\\?") + "$"))
+    await expect(page).toHaveURL(to)
   }
 })
 
