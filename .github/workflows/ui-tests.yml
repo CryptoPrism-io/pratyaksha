@@ -1,29 +1,60 @@
 name: UI Tests
 
+# Browser tests run inside Microsoft's Playwright image for the exact Playwright version in
+# package-lock.json. The image brings the operating system, browsers and their libraries, so a
+# change to GitHub's runner images (ubuntu-latest moving to a release Playwright does not know)
+# or a Playwright upgrade cannot leave the browsers and the test runner out of step.
+
 on:
   push:
     branches: [main]
     paths:
       - 'Pratyaksha/dashboard/**'
+      - '.github/workflows/ui-tests.yml'
   pull_request:
     branches: [main]
     paths:
       - 'Pratyaksha/dashboard/**'
+      - '.github/workflows/ui-tests.yml'
   workflow_dispatch:
 
+env:
+  # Public web-app settings the build bakes in; without them sign-in cannot start.
+  VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+  VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+  VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+  VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+  VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+  VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+
 jobs:
+  playwright-version:
+    name: Read Playwright version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Pratyaksha/dashboard/package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: read
+        run: |
+          version=$(jq -r '.packages["node_modules/@playwright/test"].version' Pratyaksha/dashboard/package-lock.json)
+          test -n "$version" && test "$version" != null
+          echo "Playwright $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test:
     name: Playwright UI Tests
-    runs-on: ubuntu-24.04
+    needs: playwright-version
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}
+      options: --ipc=host
     timeout-minutes: 40
-
     env:
-      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-      VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
-      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      HOME: /root
 
     defaults:
       run:
@@ -43,27 +74,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium chrome
-
       - name: Build application
         run: npm run build
 
-      - name: Run Playwright tests
+      - name: Run desktop and iPhone tests
         run: npx playwright test --project=desktop-chrome --project=mobile-iphone-14
 
       - name: Build for the phone suite (same-origin API, as on CloudFront)
-        if: always()
+        if: ${{ !cancelled() }}
         run: npm run build
         env:
           VITE_API_BASE_URL: ""
 
       - name: Run phone (thumb UI) suite
-        if: always()
-        run: |
-          npx vite preview --port 4191 --strictPort &
-          for i in $(seq 1 30); do curl -sf http://localhost:4191 >/dev/null && break; sleep 1; done
-          npx playwright test -c tests/thumb/playwright.thumb.config.ts --workers=2 --retries=1 --reporter=list
+        if: ${{ !cancelled() }}
+        run: npx playwright test -c tests/thumb/playwright.thumb.config.ts --workers=2 --reporter=list
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: Pratyaksha/dashboard/test-results/
+          retention-days: 7
 
       - name: Upload phone suite results
         uses: actions/upload-artifact@v4
@@ -73,25 +106,9 @@ jobs:
           path: Pratyaksha/dashboard/tests/thumb/results/
           retention-days: 7
 
-      - name: Upload test results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report
-          path: Pratyaksha/dashboard/test-results/
-          retention-days: 7
-
-      - name: Upload screenshots
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: test-screenshots
-          path: Pratyaksha/dashboard/test-results/screenshots/
-          retention-days: 7
-
   lighthouse:
     name: Lighthouse Performance Audit
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     defaults:
@@ -125,8 +142,14 @@ jobs:
 
   accessibility:
     name: Accessibility Audit
-    runs-on: ubuntu-24.04
+    needs: playwright-version
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}
+      options: --ipc=host
     timeout-minutes: 15
+    env:
+      HOME: /root
 
     defaults:
       run:
@@ -146,16 +169,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-
       - name: Build application
         run: npm run build
 
-      - name: Start server and run accessibility tests
-        run: |
-          npm run preview &
-          sleep 5
-          npx playwright test tests/ui/responsive.spec.ts --project=desktop-chrome
-        env:
-          CI: true
+      - name: Run accessibility tests
+        run: npx playwright test tests/ui/responsive.spec.ts --project=desktop-chrome

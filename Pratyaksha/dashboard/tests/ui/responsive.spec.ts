@@ -126,26 +126,28 @@ test.describe('Navigation Tests', () => {
   });
 });
 
-test.describe('Visual Regression', () => {
-  test('Full page visual snapshot', async ({ page, viewportInfo }) => {
+// The demo journal is re-dated to today on every load, so pixel baselines would differ daily.
+// These keep a full-page picture with the report for a person to look at instead.
+test.describe('Visual record', () => {
+  test('Full page visual snapshot', async ({ page, viewportInfo }, testInfo) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500); // Let animations settle
 
-    await expect(page).toHaveScreenshot(`landing-${viewportInfo.name}.png`, {
-      fullPage: true,
-      maxDiffPixels: 100,
+    await testInfo.attach(`landing-${viewportInfo.name}`, {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: 'image/png',
     });
   });
 
-  test('Dashboard visual snapshot', async ({ page, viewportInfo }) => {
+  test('Dashboard visual snapshot', async ({ page, viewportInfo }, testInfo) => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000); // Let charts render
 
-    await expect(page).toHaveScreenshot(`dashboard-${viewportInfo.name}.png`, {
-      fullPage: true,
-      maxDiffPixels: 200,
+    await testInfo.attach(`dashboard-${viewportInfo.name}`, {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: 'image/png',
     });
   });
 });

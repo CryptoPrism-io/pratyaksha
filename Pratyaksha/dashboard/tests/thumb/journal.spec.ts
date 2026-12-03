@@ -81,7 +81,8 @@ test.describe("signed in: Journal", () => {
     await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toBeVisible()
     const card = page.getByText("Done one").locator("xpath=ancestor::*[@role='button'][1]")
     const b = (await card.boundingBox())!
-    await page.touchscreen.tap(1, 1).catch(() => {})
+    // Switch the page into touch mode on a spot that does nothing (a corner tap can hit the logo link).
+    await page.getByRole("heading", { name: "Journal", level: 1 }).tap()
     const cdp = await page.context().newCDPSession(page)
     const y = b.y + b.height / 2
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x + b.width - 20, y }] })
