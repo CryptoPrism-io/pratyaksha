@@ -14,8 +14,16 @@ on:
 jobs:
   test:
     name: Playwright UI Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    env:
+      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
 
     defaults:
       run:
@@ -36,13 +44,34 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium chrome
 
       - name: Build application
         run: npm run build
 
       - name: Run Playwright tests
         run: npx playwright test --project=desktop-chrome --project=mobile-iphone-14
+
+      - name: Build for the phone suite (same-origin API, as on CloudFront)
+        if: always()
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ""
+
+      - name: Run phone (thumb UI) suite
+        if: always()
+        run: |
+          npx vite preview --port 4191 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4191 >/dev/null && break; sleep 1; done
+          npx playwright test -c tests/thumb/playwright.thumb.config.ts --workers=2 --retries=1 --reporter=list
+
+      - name: Upload phone suite results
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: thumb-results
+          path: Pratyaksha/dashboard/tests/thumb/results/
+          retention-days: 7
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
@@ -62,7 +91,7 @@ jobs:
 
   lighthouse:
     name: Lighthouse Performance Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:
@@ -96,7 +125,7 @@ jobs:
 
   accessibility:
     name: Accessibility Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:
