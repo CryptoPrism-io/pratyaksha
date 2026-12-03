@@ -271,7 +271,9 @@ export function StreakWidget() {
           </div>
           <button
             onClick={() => setShowCelebration(false)}
-            className="p-1 hover:bg-white/20 rounded-full transition-colors"
+            className="flex h-8 w-8 items-center justify-center hover:bg-white/20 rounded-full transition-colors"
+            aria-label="Dismiss milestone"
+            title="Dismiss milestone"
           >
             <X className="h-4 w-4" />
           </button>
@@ -318,8 +320,9 @@ export function StreakWidget() {
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={prevMonth}
-            className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted transition-colors"
             aria-label="Previous month"
+            title="Previous month"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -330,10 +333,11 @@ export function StreakWidget() {
             onClick={nextMonth}
             disabled={!canGoNext()}
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+              "flex h-8 w-8 items-center justify-center rounded-md transition-colors",
               canGoNext() ? "hover:bg-muted" : "opacity-30 cursor-not-allowed"
             )}
             aria-label="Next month"
+            title="Next month"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -393,7 +397,7 @@ export function StreakWidget() {
             </h4>
             <button
               onClick={() => setSelectedDate(null)}
-              className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted transition-colors"
               aria-label="Close"
             >
               <X className="h-4 w-4" />

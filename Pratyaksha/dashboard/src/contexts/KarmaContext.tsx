@@ -22,15 +22,26 @@ import {
 } from "../lib/gamificationStorage";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { currentLayout } from "../lib/layoutMode";
 
 // ==================== TYPES ====================
 
 type KarmaAction = keyof typeof KARMA_REWARDS;
 type KarmaCost = keyof typeof KARMA_COSTS;
 
+/** A karma bonus just earned, shown on the new desktop as a quiet line instead of a toast. */
+export interface KarmaBonus {
+  id: number;
+  title: string;
+  description: string;
+}
+
 interface KarmaContextValue {
   // State
   karma: number;
+  /** The latest bonus, on the new desktop only; null elsewhere and once it has been cleared. */
+  lastBonus: KarmaBonus | null;
+  clearBonus: () => void;
   /** True for owner/unlimited accounts — no karma is ever charged. */
   isUnlimited: boolean;
   unlockLevel: UnlockTier;
@@ -80,6 +91,17 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
 
   // Load state from localStorage
   const [state, setState] = useState<GamificationState>(() => loadGamificationState());
+  const [lastBonus, setLastBonus] = useState<KarmaBonus | null>(null);
+
+  // The new desktop keeps bonuses out of the way of the page; phone and classic keep their toast.
+  const announce = useCallback((title: string, description: string, duration: number) => {
+    if (currentLayout() === "desktop") {
+      setLastBonus({ id: Date.now(), title, description });
+      return;
+    }
+    toast.success(title, { description, duration });
+  }, []);
+  const clearBonus = useCallback(() => setLastBonus(null), []);
 
   // Owner/unlimited accounts bypass all karma costs.
   const isUnlimited = isOwnerUid(user?.uid);
@@ -118,10 +140,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
           totalGiftsReceived: prev.totalGiftsReceived + 1,
         }));
 
-        toast.success(`+${amount} Karma Gift!`, {
-          description: reason,
-          duration: 5000,
-        });
+        announce(`+${amount} Karma Gift!`, reason, 5000);
 
         console.log(`[Karma] Auto-gifted ${amount} Karma. Reason: ${reason}`);
       }, 1000);
@@ -199,10 +218,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
     }));
 
     if (!silent) {
-      toast.success(`+${amount} Karma`, {
-        description: getKarmaActionDescription(action),
-        duration: 2000,
-      });
+      announce(`+${amount} Karma`, getKarmaActionDescription(action), 2000);
     }
 
     return amount;
@@ -269,10 +285,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       karma: prev.karma + KARMA_REWARDS.SOUL_MAPPING_COMPLETE,
     }));
 
-    toast.success(`+${KARMA_REWARDS.SOUL_MAPPING_COMPLETE} Karma`, {
-      description: "Soul Mapping topic completed!",
-      duration: 3000,
-    });
+    announce(`+${KARMA_REWARDS.SOUL_MAPPING_COMPLETE} Karma`, "Soul Mapping topic completed!", 3000);
 
     return KARMA_REWARDS.SOUL_MAPPING_COMPLETE;
   }, [state.completedSoulMappingTopics, isTopicUnlocked]);
@@ -291,10 +304,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       lastDailyDashboardBonus: new Date().toISOString(),
     }));
 
-    toast.success(`+${KARMA_REWARDS.DAILY_DASHBOARD_VIEW} Karma`, {
-      description: "Daily dashboard visit bonus!",
-      duration: 2000,
-    });
+    announce(`+${KARMA_REWARDS.DAILY_DASHBOARD_VIEW} Karma`, "Daily dashboard visit bonus!", 2000);
 
     return KARMA_REWARDS.DAILY_DASHBOARD_VIEW;
   }, [state.lastDailyDashboardBonus]);
@@ -318,10 +328,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
         totalEntriesLogged: prev.totalEntriesLogged + 1,
       }));
 
-      toast.success(`+${KARMA_REWARDS.DAILY_STREAK_BONUS} Karma`, {
-        description: `${state.streakDays + 1} day streak!`,
-        duration: 2000,
-      });
+      announce(`+${KARMA_REWARDS.DAILY_STREAK_BONUS} Karma`, `${state.streakDays + 1} day streak!`, 2000);
     } else {
       // Streak broken, start fresh
       setState(prev => ({
@@ -348,10 +355,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       totalGiftsReceived: prev.totalGiftsReceived + 1,
     }));
 
-    toast.success(`+${amount} Karma Gift!`, {
-      description: reason,
-      duration: 5000,
-    });
+    announce(`+${amount} Karma Gift!`, reason, 5000);
 
     console.log(`[Karma] Auto-gifted ${amount} Karma. Reason: ${reason}`);
     return amount;
@@ -367,10 +371,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       totalGiftsReceived: prev.totalGiftsReceived + 1,
     }));
 
-    toast.success(`+${amount} Karma Gift!`, {
-      description: reason || "You received bonus Karma!",
-      duration: 4000,
-    });
+    announce(`+${amount} Karma Gift!`, reason || "You received bonus Karma!", 4000);
 
     console.log(`[Karma] Gifted ${amount} Karma. Reason: ${reason || "No reason provided"}`);
   }, []);
@@ -396,6 +397,8 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
   const value: KarmaContextValue = {
     // State
     karma: state.karma,
+    lastBonus,
+    clearBonus,
     isUnlimited,
     unlockLevel,
     completedSoulMappingTopics: state.completedSoulMappingTopics,

@@ -32,8 +32,8 @@ export function ChartPreviews({ previews, caption }: { previews: ChartPreview[];
                 </p>
               )}
             </div>
-            <div className="mt-2 h-[180px] overflow-hidden">
-              <Suspense fallback={<Skeleton className="h-full w-full" />}>
+            <div className="mt-2 min-h-[180px]" data-preview>
+              <Suspense fallback={<Skeleton className="h-[180px] w-full" />}>
                 <chart.Chart />
               </Suspense>
             </div>

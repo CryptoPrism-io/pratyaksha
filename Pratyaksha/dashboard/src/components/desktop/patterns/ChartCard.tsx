@@ -10,10 +10,16 @@ export interface ChartSummary {
 }
 
 /**
- * The preview is a picture of the chart: its own buttons and links work only once it is opened.
- * The modes chart draws at a fixed 400px, so its preview is shrunk to keep the ring and legend in view.
+ * The preview is a picture of the chart: its own buttons and links work only once it is opened, so
+ * the Explain button stays for the large view. The card grows to fit the whole preview.
  */
 const inert = { inert: "" } as Record<string, string>
+const HIDE_EXPLAINER = "[&_[data-chart-explainer]]:!hidden"
+/**
+ * The charts bring their own label sizes (8 to 32px). A preview is a picture, so its text is held to the
+ * page's 12px; only theme-cloud words keep their size, because there size is the data.
+ */
+const PREVIEW_TEXT = "[&_*:not([data-cloud-word])]:!text-[12px]"
 
 /** One chart in the grid: name, headline number, one sentence, and a preview. Clicking opens it large. */
 export function ChartCard({ summary, onOpen, className }: { summary: ChartSummary; onOpen: () => void; className?: string }) {
@@ -49,10 +55,8 @@ export function ChartCard({ summary, onOpen, className }: { summary: ChartSummar
       <p className="mt-2 text-sm" data-testid="reading">
         {reading}
       </p>
-      <div aria-hidden {...inert} className="pointer-events-none mt-3 h-72 overflow-hidden">
-        <div className={cn(chart.id === "modes" && "origin-top scale-[0.6]")}>
-          <ChartBody chart={chart} />
-        </div>
+      <div aria-hidden {...inert} data-preview className={cn("pointer-events-none mt-3 flex-1", PREVIEW_TEXT, HIDE_EXPLAINER)}>
+        <ChartBody chart={chart} />
       </div>
     </article>
   )

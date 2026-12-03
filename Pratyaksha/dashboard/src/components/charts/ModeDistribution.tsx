@@ -9,18 +9,10 @@ import { AlertCircle, RefreshCw, PieChart as PieChartIcon } from "lucide-react"
 import { ERROR_MESSAGES } from "../../lib/errorMessages"
 import { ChartExplainer } from "./ChartExplainer"
 
-// Brand colors - Teal, Rose, Amber spectrum
-export const COLORS = [
-  "hsl(166, 76%, 47%)",  // teal-500
-  "hsl(347, 77%, 64%)",  // rose-400
-  "hsl(38, 92%, 50%)",   // amber-500
-  "hsl(168, 84%, 36%)",  // teal-600
-  "hsl(350, 89%, 60%)",  // rose-500
-  "hsl(43, 96%, 56%)",   // amber-400
-  "hsl(167, 77%, 72%)",  // teal-300
-  "hsl(352, 70%, 82%)",  // rose-200
-  "hsl(48, 96%, 53%)",   // yellow-400
-]
+import { useModeColor } from "./modeTone"
+
+/** Classic draws the ring at 400px; the desktop card asks for less. */
+const DEFAULT_HEIGHT = 400
 
 // Custom active shape for hover effect
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,8 +63,9 @@ function PieSkeleton() {
   )
 }
 
-export function ModeDistribution() {
+export function ModeDistribution({ height = DEFAULT_HEIGHT }: { height?: number }) {
   const { data, isLoading, error, refetch } = useModeDistribution()
+  const modeColor = useModeColor()
   const { data: stats } = useStats()
   const { getDateRangeLabel } = useDateFilter()
   const { getEmptyStateProps } = useFilterAwareEmptyState()
@@ -148,14 +141,14 @@ export function ModeDistribution() {
           />
         </div>
       )}
-      <ResponsiveContainer width="100%" height={400}>
+      <ResponsiveContainer width="100%" height={height}>
       <PieChart>
         <Pie
           data={data}
           cx="50%"
           cy="50%"
-          innerRadius={70}
-          outerRadius={120}
+          innerRadius={Math.round(height * 0.175)}
+          outerRadius={Math.round(height * 0.3)}
           paddingAngle={2}
           dataKey="count"
           nameKey="mode"
@@ -166,10 +159,10 @@ export function ModeDistribution() {
           animationDuration={800}
           animationEasing="ease-out"
         >
-          {data.map((_, index) => (
+          {data.map((d, index) => (
             <Cell
               key={`cell-${index}`}
-              fill={COLORS[index % COLORS.length]}
+              fill={modeColor(d.mode)}
               style={{ cursor: "pointer", transition: "opacity 0.2s" }}
               opacity={activeIndex === undefined || activeIndex === index ? 1 : 0.6}
             />
