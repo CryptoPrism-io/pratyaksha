@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useEntriesRaw } from "../../hooks/useEntries"
+import { useAllEntriesRaw, useEntriesRaw } from "../../hooks/useEntries"
 
 /**
  * Analysed entries for the thumb Today and Patterns pages, without the date filter, so each view can pick
@@ -10,6 +10,16 @@ export function useJournal() {
   const [now] = useState(() => new Date())
   const entries = useMemo(() => (data ?? []).filter((e) => !e.isDeleted), [data])
   return { entries, isLoading: data === undefined && !isError, isError, refetch, now }
+}
+
+/**
+ * Every non-deleted entry, analysed or not, for the Journal list. The period never narrows it:
+ * the Journal has its own filters, and a silently shortened list reads as lost entries.
+ */
+export function useJournalList() {
+  const { data, ...rest } = useAllEntriesRaw()
+  const entries = useMemo(() => data?.filter((e) => !e.isDeleted), [data])
+  return { ...rest, data: entries }
 }
 
 export const primaryAction =

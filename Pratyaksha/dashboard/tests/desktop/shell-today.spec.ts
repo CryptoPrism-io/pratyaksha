@@ -78,7 +78,7 @@ test("there is a single period control and changing it updates the sentence", as
   await expect(sentence).toBeVisible()
   const before = await sentence.innerText()
   await period.click()
-  await page.getByRole("radio", { name: /This month/ }).click()
+  await page.getByTestId("period-popover").getByRole("radio", { name: "Month" }).click()
   await expect(period).toContainText("This month")
   await expect.poll(async () => (await sentence.innerText().catch(() => before)) !== before).toBe(true)
 })

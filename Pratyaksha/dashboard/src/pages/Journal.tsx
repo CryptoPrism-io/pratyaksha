@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { useDeleteEntry, useEntries, useToggleBookmark } from "../hooks/useEntries"
+import { useDeleteEntry, useToggleBookmark } from "../hooks/useEntries"
+import { useJournalList } from "../components/patterns/journal"
 import type { Entry } from "../lib/airtable"
 import { Button } from "../components/ui/button"
 import { BacklogBanner } from "../components/backlog/BacklogBanner"
@@ -48,7 +49,7 @@ function Placeholders() {
 }
 
 export function Journal() {
-  const { data: entries, isLoading, error, refetch } = useEntries()
+  const { data: entries, isLoading, error, refetch } = useJournalList()
   const deleteEntry = useDeleteEntry()
   const toggleBookmark = useToggleBookmark()
   const [searchParams, setSearchParams] = useSearchParams()

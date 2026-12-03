@@ -1,13 +1,17 @@
 import type { Page } from "@playwright/test"
 import { test, expect, settle, expectLayout, weekEntries, iso } from "./helpers"
 
-/** Opens the compact "Period:" button and picks an option from its sheet. */
-async function choosePeriod(page: Page, group: "Period" | "Period length", option: string) {
+const UNIT_LANDS_ON = { Day: "Today", Week: "This week", Month: "This month", "All time": "All time" } as const
+
+/** Opens the "Period:" button, picks a unit in its sheet, steps back `back` times, and closes the sheet. */
+async function choosePeriod(page: Page, unit: keyof typeof UNIT_LANDS_ON, back = 0) {
   await page.getByRole("button", { name: /^Period:/ }).click()
-  const options = page.getByRole("radiogroup", { name: group })
-  await options.getByRole("radio", { name: option }).click()
-  await expect(options).toHaveCount(0)
-  await expect(page.getByRole("button", { name: new RegExp(`^Period: ${option}`) })).toBeVisible()
+  const sheet = page.getByRole("dialog", { name: "Period" })
+  await sheet.getByRole("radiogroup", { name: "Show by" }).getByRole("radio", { name: unit }).click()
+  for (let i = 0; i < back; i++) await sheet.getByRole("button", { name: /^Previous/ }).click()
+  await sheet.getByRole("button", { name: "Done" }).click()
+  await expect(sheet).toHaveCount(0)
+  if (back === 0) await expect(page.getByRole("button", { name: `Period: ${UNIT_LANDS_ON[unit]}. Change` })).toBeVisible()
 }
 
 test.use({ signedIn: true })
@@ -21,7 +25,7 @@ test.describe("signed in: Today and Patterns with data", () => {
     await settle(page)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Eli")
     await expect(page.getByText(/^All time: 5 entries/)).toBeVisible()
-    await choosePeriod(page, "Period", "This week")
+    await choosePeriod(page, "Week")
     await expect(page.getByText(/you wrote 3 entries/)).toBeVisible()
     await expect(page.getByText(/67% were positive, up from 50%/)).toBeVisible()
     const filled = page.getByRole("button", { name: /: [1-9]\d* entr/ })
@@ -48,6 +52,9 @@ test.describe("signed in: Today and Patterns with data", () => {
     await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
     await expectLayout(page, "patterns-overview-data")
     await page.getByRole("radio", { name: "Compare" }).click()
+    await expect(page.getByText("Pick a day, week or month to compare.")).toBeVisible()
+    await page.getByRole("button", { name: "This week", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Period: This week. Change" })).toBeVisible()
     const dl = page.locator("dl")
     await expect(dl).toBeVisible()
     const entriesRow = dl.locator("div", { hasText: "Entries" }).first()
@@ -107,32 +114,46 @@ test.describe("period control", () => {
     api.entries = weekEntries()
     await open("/today")
     await settle(page)
-    await choosePeriod(page, "Period", "This month")
+    await choosePeriod(page, "Month")
     await expect(page.getByText(/this month you wrote/i).first()).toBeVisible()
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Patterns" }).click()
-    await expect(page.getByRole("button", { name: /^Period: This month/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Period: This month. Change" })).toBeVisible()
   })
 
-  test("Day/Week/Month on Summaries carries to Compare", async ({ page, open, api }) => {
+  test("stepping back a week on Summaries moves Today and Compare to that week too", async ({ page, open, api }) => {
     api.entries = weekEntries()
     await open("/patterns?view=summaries")
     await settle(page)
-    await choosePeriod(page, "Period length", "By month")
+    await choosePeriod(page, "Week", 1)
+    await expect(page.getByRole("button", { name: "Period: Last week. Change" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Last week" })).toBeVisible()
     await page.getByRole("radio", { name: "Compare" }).click()
-    await expect(page.getByRole("button", { name: /^Period: By month/ })).toBeVisible()
-    await choosePeriod(page, "Period length", "By day")
-    await page.getByRole("radio", { name: "Summaries" }).click()
-    await expect(page.getByRole("button", { name: /^Period: By day/ })).toBeVisible()
+    await expect(page.getByRole("heading", { name: /^Last week vs / })).toBeVisible()
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click()
+    await expect(page.getByRole("button", { name: "Period: Last week. Change" })).toBeVisible()
+    await expect(page.getByText(/^Last week you wrote 2 entries/)).toBeVisible()
   })
 
   test("Previous and Next step through time; Next is disabled at the present", async ({ page, open, api }) => {
     api.entries = weekEntries()
     await open("/patterns?view=compare")
     await settle(page)
-    const next = page.getByRole("button", { name: "Next" })
+    await choosePeriod(page, "Week")
+    const next = page.getByRole("button", { name: "Next week" })
     await expect(next).toBeDisabled()
-    await page.getByRole("button", { name: "Previous" }).click()
+    await page.getByRole("button", { name: "Previous week" }).click()
     await expect(next).toBeEnabled()
+    await expect(page.getByRole("button", { name: "Period: Last week. Change" })).toBeVisible()
     await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
+  })
+
+  test("the Journal lists every entry whatever the period", async ({ page, open, api }) => {
+    api.entries = weekEntries()
+    await open("/today")
+    await settle(page)
+    await choosePeriod(page, "Week")
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Journal" }).click()
+    await expect(page.getByText("Summary w1")).toBeVisible()
+    await expect(page.getByText("Summary l1")).toBeVisible()
   })
 })

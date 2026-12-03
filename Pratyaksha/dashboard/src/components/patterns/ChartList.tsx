@@ -39,7 +39,7 @@ function ChartSheet({ chart, caption, star, onClose }: { chart: ChartDef | null;
                 </div>
               </div>
               <div className="flex gap-2 border-t px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2">
-                <PeriodButton variant="range" />
+                <PeriodButton />
                 <Dialog.Close className={`${primaryAction} flex-1`}>Close</Dialog.Close>
               </div>
             </>

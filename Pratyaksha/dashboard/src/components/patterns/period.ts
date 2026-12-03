@@ -1,69 +1,66 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react"
 import { useDateFilter } from "../../contexts/DateFilterContext"
-import type { DateRangePreset } from "../../lib/dateFilters"
-import type { Granularity, PeriodRef } from "../today/periodSentences"
+import { useLayout } from "../../lib/layoutMode"
+import { periodWindow, type DateWindow, type Granularity, type PeriodRef } from "../today/periodSentences"
 
 /**
- * The one period the thumb UI shows, seen two ways:
- * - a range (Week / Month / All time) that Today and Overview filter by. It is
- *   stored as the existing date filter preset, so every chart component follows it;
- * - a step (Day / Week / Month, plus how many of those back from now) that
- *   Summaries and Compare walk through.
- * Picking This week or This month also starts the step at that week or month,
- * so Summaries and Compare open on what Today was showing. Stepping never
- * changes the range: Today and Overview keep the period the person picked.
- * A week is always Monday to Sunday.
+ * The one period every view follows: a unit (day, week, month or all time) and, for the first three,
+ * how many of them back from now (0 is the current one). Today, Overview, Summaries, Compare and every
+ * chart read it, so stepping back a week anywhere moves all of them. A week runs Monday to Sunday.
+ *
+ * The unit is remembered on the device; the offset only for this visit, so "Last week" never turns
+ * into a week from long ago on the next visit.
  */
-export type Range = "week" | "month" | "all"
+export type Unit = Granularity | "all"
 
-export interface Step {
-  granularity: Granularity
-  /** 0 is the current period, -1 the one before, and so on. Never positive. */
-  offset: number
-}
-
-export const RANGES: { value: Range; label: string }[] = [
-  { value: "week", label: "This week" },
-  { value: "month", label: "This month" },
+export const UNITS: { value: Unit; label: string }[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
   { value: "all", label: "All time" },
 ]
 
-export const GRANULARITIES: { value: Granularity; label: string }[] = [
-  { value: "day", label: "By day" },
-  { value: "week", label: "By week" },
-  { value: "month", label: "By month" },
-]
-
-const RANGE_PRESET: Record<Range, DateRangePreset> = { week: "thisWeek", month: "thisMonth", all: "all" }
-
-function rangeOf(preset: DateRangePreset): Range | null {
-  if (preset === "thisWeek") return "week"
-  if (preset === "thisMonth") return "month"
-  if (preset === "all") return "all"
-  return null
+const UNIT_KEY = "becoming.period-unit"
+const OFFSET_KEY = "becoming.period-offset"
+/** Before the period had a unit, the person's choice was saved as a date filter preset. */
+const LEGACY_PRESET_KEY = "pratyaksha-date-filter"
+const LEGACY_UNIT: Record<string, Unit> = {
+  today: "day",
+  yesterday: "day",
+  thisWeek: "week",
+  lastWeek: "week",
+  thisMonth: "month",
+  lastMonth: "month",
+  all: "all",
 }
 
-const STEP_KEY = "becoming.period-step"
+function isUnit(value: unknown): value is Unit {
+  return UNITS.some((u) => u.value === value)
+}
 
-function readStep(): Step {
+function readChoice(): { unit: Unit | null; offset: number } {
+  let unit: Unit | null = null
+  let offset = 0
   try {
-    const raw = JSON.parse(sessionStorage.getItem(STEP_KEY) ?? "null")
-    if (GRANULARITIES.some((g) => g.value === raw?.granularity) && Number.isInteger(raw?.offset) && raw.offset <= 0) {
-      return { granularity: raw.granularity, offset: raw.offset }
-    }
+    const saved = localStorage.getItem(UNIT_KEY)
+    unit = isUnit(saved) ? saved : (LEGACY_UNIT[localStorage.getItem(LEGACY_PRESET_KEY) ?? ""] ?? null)
+    const savedOffset = Number(sessionStorage.getItem(OFFSET_KEY))
+    if (Number.isInteger(savedOffset) && savedOffset <= 0) offset = savedOffset
   } catch {
-    // Storage blocked or unreadable: start from the current week.
+    // Storage blocked: start from the default period.
   }
-  return { granularity: "week", offset: 0 }
+  return { unit, offset }
 }
 
-let step: Step = readStep()
+/** `unit` is null until the person picks one, so each layout can open on its own default. */
+let choice = readChoice()
 const listeners = new Set<() => void>()
 
-function setStep(next: Step) {
-  step = { granularity: next.granularity, offset: Math.min(0, next.offset) }
+function setChoice(unit: Unit, offset: number) {
+  choice = { unit, offset: unit === "all" ? 0 : Math.min(0, offset) }
   try {
-    sessionStorage.setItem(STEP_KEY, JSON.stringify(step))
+    localStorage.setItem(UNIT_KEY, unit)
+    sessionStorage.setItem(OFFSET_KEY, String(choice.offset))
   } catch {
     // The period still holds for this visit without storage.
   }
@@ -75,34 +72,46 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
+/** The desktop plan opens on this week; the phone keeps its all-time start. */
+const DEFAULT_UNIT = { desktop: "week", phone: "all", classic: "all" } as const
+
+/** What the charts filter by: the period's days up to the end of today, or null for all time. */
+export function chartWindow(ref: PeriodRef, now: Date): DateWindow | null {
+  const window = periodWindow(ref, now)
+  if (!window) return null
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, -1)
+  return { start: window.start, end: window.end < endOfToday ? window.end : endOfToday }
+}
+
+/**
+ * The chosen period and the two ways to change it. Calling this also points the app-wide date filter
+ * (which the chart components read) at the same days, so the charts never disagree with the sentences.
+ * Do not call it inside a `ScopedPeriod`: there the filter belongs to that scope.
+ */
 export function usePeriod() {
-  const { preset, setPreset } = useDateFilter()
-  const current = useSyncExternalStore(subscribe, () => step)
-  const range = rangeOf(preset)
-
-  // A preset only the classic filter offers (say "Last 30 days") has no button
-  // here; fall back to all time so the sentences and the charts agree.
-  useEffect(() => {
-    if (range === null) setPreset("all")
-  }, [range, setPreset])
-
-  const chooseRange = useCallback(
-    (next: Range) => {
-      setPreset(RANGE_PRESET[next])
-      if (next !== "all") setStep({ granularity: next, offset: 0 })
-    },
-    [setPreset],
-  )
-
-  const chooseGranularity = useCallback((granularity: Granularity) => setStep({ granularity, offset: 0 }), [])
-
-  const moveTo = useCallback((offset: number) => setStep({ granularity: step.granularity, offset }), [])
+  const layout = useLayout()
+  const current = useSyncExternalStore(subscribe, () => choice)
+  const range: Unit = current.unit ?? DEFAULT_UNIT[layout]
 
   const rangeRef = useMemo<PeriodRef>(
-    () => (range === "week" || range === "month" ? { kind: range, offset: 0 } : { kind: "all" }),
-    [range],
+    () => (range === "all" ? { kind: "all" } : { kind: range, offset: current.offset }),
+    [range, current.offset],
   )
-  const stepRef = useMemo<PeriodRef>(() => ({ kind: current.granularity, offset: current.offset }), [current])
 
-  return { range, step: current, rangeRef, stepRef, chooseRange, chooseGranularity, moveTo }
+  const { preset, dateRange, showRange } = useDateFilter()
+  useEffect(() => {
+    const want = chartWindow(rangeRef, new Date())
+    const showing =
+      want === null
+        ? preset === "all"
+        : preset === "custom" && dateRange?.start.getTime() === want.start.getTime() && dateRange.end.getTime() === want.end.getTime()
+    if (!showing) showRange(want)
+  }, [rangeRef, preset, dateRange, showRange])
+
+  /** Switch unit and go back to the current one of it: "Week" means this week. */
+  const chooseRange = useCallback((unit: Unit) => setChoice(unit, 0), [])
+  /** Step within the unit; all time has nowhere to step to. */
+  const moveTo = useCallback((offset: number) => setChoice(range, offset), [range])
+
+  return { range, rangeRef, chooseRange, moveTo }
 }

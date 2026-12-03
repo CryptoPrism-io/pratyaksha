@@ -9,10 +9,11 @@ async function open(page: Page, view?: string) {
 
 const periodControls = (page: Page) => page.getByRole("button", { name: /^Period:/ })
 
-async function choosePeriod(page: Page, label: string) {
+async function chooseUnit(page: Page, unit: string) {
   await periodControls(page).first().click()
-  await page.getByRole("dialog").getByRole("radio", { name: label }).click()
-  await expect(page.getByRole("radio", { name: label })).toHaveCount(0)
+  await page.getByTestId("period-popover").getByRole("radio", { name: unit }).click()
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId("period-popover")).toHaveCount(0)
 }
 
 test("the three views switch and the choice stays in the address", async ({ page }) => {
@@ -41,11 +42,12 @@ test("each view has exactly one period control, in the header", async ({ page })
 test("changing the period changes the sentence and the numbers", async ({ page }) => {
   await open(page)
   const sentence = page.getByTestId("period-sentence")
-  await expect(sentence).toContainText("All time")
+  await expect(sentence).toContainText("this week")
   const moodHeadline = page.locator("[data-chart-card=mood]").getByTestId("headline")
   const before = { sentence: await sentence.innerText(), mood: await moodHeadline.innerText() }
 
-  await choosePeriod(page, "This week")
+  await chooseUnit(page, "All time")
+  await expect(sentence).toContainText("All time")
   await expect(sentence).not.toHaveText(before.sentence)
   await expect(moodHeadline).not.toHaveText(before.mood)
 })

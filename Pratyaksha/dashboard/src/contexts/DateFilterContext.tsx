@@ -7,7 +7,8 @@ interface DateFilterContextValue {
   preset: DateRangePreset
   dateRange: DateRange | null
   setPreset: (preset: DateRangePreset) => void
-  setCustomRange: (range: DateRange) => void
+  /** Show these days, or everything for null, without saving it as the person's preset. */
+  showRange: (range: DateRange | null) => void
   getDateRangeLabel: () => string
 }
 
@@ -45,10 +46,10 @@ export function DateFilterProvider({
     }
   }, [])
 
-  const setCustomRange = useCallback((range: DateRange) => {
+  // The new layouts' period drives this; it remembers itself, so nothing is written here.
+  const showRange = useCallback((range: DateRange | null) => {
     setCustomRangeState(range)
-    setPresetState("custom")
-    // Don't persist custom ranges (they're session-specific)
+    setPresetState(range ? "custom" : "all")
   }, [])
 
   // Human-readable label for the current date range
@@ -74,7 +75,7 @@ export function DateFilterProvider({
         preset,
         dateRange,
         setPreset,
-        setCustomRange,
+        showRange,
         getDateRangeLabel,
       }}
     >

@@ -18,9 +18,10 @@ import {
   periodName,
   periodWindow,
   type DateWindow,
+  type Granularity,
 } from "../today/periodSentences"
 import { usePeriod } from "./period"
-import { EmptyPeriod, LoadFailed, LoadingLines } from "./states"
+import { EmptyPeriod, LoadFailed, LoadingLines, PickAUnit } from "./states"
 import { primaryAction, useJournal } from "./journal"
 import { useTimeSwipe } from "./useTimeSwipe"
 
@@ -76,16 +77,32 @@ const AI_NOTE: Record<Exclude<AiSummary["status"], "ready" | "loading" | "signed
   failed: "The AI summary could not be loaded right now. Your entries are safe; try again later.",
 }
 
+export const PICK_TO_SUMMARISE = "Summaries cover one day, week or month. Pick one to read."
+
 /** One summary card for the chosen day, week or month. Swipe or use Previous and Next to move through time. */
 export function SummariesView() {
+  const { rangeRef } = usePeriod()
+  if (rangeRef.kind === "all") {
+    return (
+      <section aria-labelledby="summary-title">
+        <h2 id="summary-title" className="mb-4 text-xl font-semibold">
+          All time
+        </h2>
+        <PickAUnit message={PICK_TO_SUMMARISE} />
+      </section>
+    )
+  }
+  return <PeriodSummary period={rangeRef} />
+}
+
+function PeriodSummary({ period: ref }: { period: { kind: Granularity; offset: number } }) {
   const { entries, isLoading, isError, refetch, now } = useJournal()
-  const period = usePeriod()
+  const { moveTo } = usePeriod()
   const swipe = useTimeSwipe()
-  const ref = period.stepRef
   const span = useMemo(() => periodWindow(ref, now)!, [ref, now])
   const name = periodName(ref, now)
   const inPeriod = useMemo(() => entriesIn(entries, span), [entries, span])
-  const ai = useAiSummary(span, period.step.granularity, inPeriod.length > 0)
+  const ai = useAiSummary(span, ref.kind, inPeriod.length > 0)
 
   const latest = latestEntryDay(entries)
 
@@ -98,7 +115,7 @@ export function SummariesView() {
         message={describePeriod(entries, ref, now)}
         alternative={
           latest && latest < span.start
-            ? { label: "Go to latest entries", onClick: () => period.moveTo(offsetOf(period.step.granularity, latest, now)) }
+            ? { label: "Go to latest entries", onClick: () => moveTo(offsetOf(ref.kind, latest, now)) }
             : undefined
         }
       />

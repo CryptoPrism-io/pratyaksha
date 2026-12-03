@@ -96,7 +96,7 @@ export function Patterns() {
       {view === "overview" ? <OverviewView /> : view === "summaries" ? <SummariesView /> : <CompareView />}
       <div className={cn(DOCK_ABOVE_TAB_BAR, "z-30 flex items-center gap-2 border-t bg-background/95 px-2 backdrop-blur")}>
         <ViewTabs value={view} onChange={(next) => setParams({ view: next }, { replace: true })} />
-        <PeriodButton variant={view === "overview" ? "range" : "step"} className="border-0 px-2" />
+        <PeriodButton className="border-0 px-2" />
       </div>
     </div>
   )

@@ -120,6 +120,8 @@ test.describe("Patterns leads with numbers", () => {
     api.entries = richEntries()
     await open("/patterns?view=compare")
     await settle(page)
+    // The phone opens on all time, which Compare cannot split; it offers a unit instead.
+    await page.getByRole("button", { name: "This month", exact: true }).click()
     const dl = page.locator("dl").first()
     for (const label of ["Score", "Mood", "Energy", "Consistency"]) {
       await expect(dl.locator("dt", { hasText: new RegExp(`^${label}$`) })).toBeVisible()
