@@ -1,23 +1,12 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { CHARTS } from "../../patterns/charts"
-import { scoreRows, Trend } from "../../patterns/CompareView"
+import { compareWithBefore, NothingToCompare, PICK_TO_COMPARE, Trend } from "../../patterns/CompareView"
 import { primaryAction, useJournal } from "../../patterns/journal"
-import { usePeriod } from "../../patterns/period"
-import { periodScores } from "../../patterns/scores"
-import { EmptyPeriod, LoadFailed } from "../../patterns/states"
+import { chartWindow, usePeriod } from "../../patterns/period"
+import { LoadFailed, PickAUnit } from "../../patterns/states"
 import { StepNav } from "../../shared/PeriodControl"
-import {
-  comparePeriods,
-  entriesIn,
-  latestEntryDay,
-  offsetOf,
-  periodCaption,
-  periodWindow,
-  previousPeriod,
-  type JournalEntry,
-  type PeriodRef,
-} from "../../today/periodSentences"
+import { entriesIn, periodCaption, periodWindow, type JournalEntry, type PeriodRef } from "../../today/periodSentences"
 import { ChartBody } from "./ChartBody"
 import { Loading } from "./Loading"
 import { ScopedPeriod } from "./ScopedPeriod"
@@ -26,15 +15,14 @@ import { ScopedPeriod } from "./ScopedPeriod"
 const SIDE_CHARTS = CHARTS.filter((c) => c.id === "mood" || c.id === "modes")
 
 function PeriodColumn({ entries, refOf, now, label }: { entries: readonly JournalEntry[]; refOf: PeriodRef; now: Date; label: string }) {
-  const periodSpan = periodWindow(refOf, now)!
-  const count = entriesIn(entries, periodSpan).length
+  const count = entriesIn(entries, periodWindow(refOf, now)).length
   return (
     <section aria-label={label} className="min-w-0 rounded-lg border bg-card p-4" data-testid="compare-column">
       <h3 className="font-medium">{periodCaption(entries, refOf, now)}</h3>
       {count === 0 ? (
         <p className="mt-3 text-base text-muted-foreground">Nothing to draw: no entries in this period.</p>
       ) : (
-        <ScopedPeriod window={periodSpan}>
+        <ScopedPeriod window={chartWindow(refOf, now)!}>
           <div className="mt-3 space-y-6">
             {SIDE_CHARTS.map((chart) => (
               <div key={chart.id}>
@@ -52,35 +40,31 @@ function PeriodColumn({ entries, refOf, now, label }: { entries: readonly Journa
 /** A period against the one before it: one sentence, before and after rows, then both periods drawn side by side. */
 export function ComparePanel() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
-  const period = usePeriod()
-  const current = period.stepRef
-  const before = useMemo(() => previousPeriod(current) ?? current, [current])
-  const comparison = useMemo(() => comparePeriods(entries, current, now), [entries, current, now])
-  const rows = useMemo(() => {
-    const of = (ref: PeriodRef) => {
-      const periodSpan = periodWindow(ref, now)
-      return periodScores(entriesIn(entries, periodSpan), periodSpan, now)
-    }
-    return [...scoreRows(of(before), of(current)), ...comparison.rows]
-  }, [entries, before, current, now, comparison.rows])
+  const { rangeRef } = usePeriod()
+  const comparison = useMemo(
+    () => (rangeRef.kind === "all" ? null : compareWithBefore(entries, rangeRef, now)),
+    [entries, rangeRef, now],
+  )
+
+  if (!comparison) {
+    return (
+      <section aria-labelledby="compare-title" className="mx-auto max-w-3xl">
+        <h2 id="compare-title" className="mb-6 text-xl font-semibold">
+          All time
+        </h2>
+        <PickAUnit message={PICK_TO_COMPARE} />
+      </section>
+    )
+  }
+  const current = comparison.ref
+  const before: PeriodRef = { kind: current.kind, offset: current.offset - 1 }
 
   let body
   if (isLoading) body = <Loading onRetry={() => refetch()} />
   else if (isError) body = <LoadFailed onRetry={() => refetch()} />
-  else if (comparison.currentCount === 0 && comparison.previousCount === 0) {
-    const latest = latestEntryDay(entries)
-    const start = periodWindow(current, now)!.start
-    body = (
-      <EmptyPeriod
-        message={comparison.sentence}
-        alternative={
-          latest && latest < start
-            ? { label: "Go to latest entries", onClick: () => period.moveTo(offsetOf(period.step.granularity, latest, now)) }
-            : undefined
-        }
-      />
-    )
-  } else
+  else if (comparison.currentCount === 0 && comparison.previousCount === 0)
+    body = <NothingToCompare comparison={comparison} entries={entries} now={now} />
+  else
     body = (
       <div className="space-y-8">
         <p className="text-xl leading-snug" data-testid="compare-sentence">
@@ -96,7 +80,7 @@ export function ComparePanel() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {comparison.allRows.map((row) => (
               <tr key={row.label} className="border-b" data-testid="compare-row">
                 <th scope="row" className="py-3 pr-4 text-sm font-normal text-muted-foreground">
                   {row.label}
@@ -140,9 +124,7 @@ export function ComparePanel() {
         <h2 id="compare-title" className="text-xl font-semibold">
           {comparison.title}
         </h2>
-        <div className="[&_button]:whitespace-nowrap">
-          <StepNav />
-        </div>
+        <StepNav />
       </div>
       {body}
     </section>

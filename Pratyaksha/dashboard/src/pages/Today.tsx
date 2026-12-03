@@ -78,7 +78,7 @@ export function Today() {
           <h2 id="period-title" className="text-sm font-medium text-muted-foreground">
             Your journal
           </h2>
-          <PeriodButton variant="range" />
+          <PeriodButton />
         </div>
         {body}
         {!isLoading && !isError && (

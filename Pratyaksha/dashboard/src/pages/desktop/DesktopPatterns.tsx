@@ -24,7 +24,7 @@ export function DesktopPatterns() {
         actions={
           <>
             <ViewSwitch value={view} onChange={(next) => setParams((prev) => { const p = new URLSearchParams(prev); p.set("view", next); return p }, { replace: true })} />
-            <PeriodButton variant={view === "overview" ? "range" : "step"} />
+            <PeriodButton />
           </>
         }
       />

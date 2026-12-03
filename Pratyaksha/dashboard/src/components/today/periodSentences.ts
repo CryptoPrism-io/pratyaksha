@@ -4,6 +4,7 @@
  * and anything else speak in one voice and the wording is easy to test.
  */
 import type { Entry } from "../../lib/airtable"
+import type { Scores } from "../patterns/scores"
 
 /** The fields the sentences read. Any full `Entry` satisfies it. */
 export type JournalEntry = Pick<
@@ -281,8 +282,38 @@ function newThemes(cur: PeriodFacts, prev: PeriodFacts): string[] {
   return [...cur.themes].filter((t) => !prev.themes.has(t))
 }
 
-/** A period against the one before it: a title, one sentence on what changed, and a row per measure. */
-export function comparePeriods(all: readonly JournalEntry[], ref: PeriodRef, now: Date): Comparison {
+const SCORE_PART_NAMES = { mood: "mood", energy: "energy", consistency: "consistency" } as const
+type ScorePart = keyof typeof SCORE_PART_NAMES
+
+/**
+ * The score's move in words, naming the part that moved it most the same way, so the sentence never
+ * reads as better news than the score it sits above. Empty when either period has no score.
+ */
+function scoreChange(before: Scores, after: Scores): string {
+  const a = before.overall
+  const b = after.overall
+  if (a === null || b === null) return ""
+  if (a === b) return `Score the same, at ${b}.`
+  const sign = Math.sign(b - a)
+  const driver = (Object.keys(SCORE_PART_NAMES) as ScorePart[])
+    .map((key) => ({ key, was: before[key], is: after[key] }))
+    .filter((p): p is { key: ScorePart; was: number; is: number } => p.was !== null && p.is !== null)
+    .filter((p) => Math.sign(p.is - p.was) === sign)
+    .sort((x, y) => Math.abs(y.is - y.was) - Math.abs(x.is - x.was))[0]
+  const why = driver ? `, mostly from ${SCORE_PART_NAMES[driver.key]} (${driver.was} → ${driver.is})` : ""
+  return `Score ${sign > 0 ? "up" : "down"} from ${a} to ${b}${why}.`
+}
+
+/**
+ * A period against the one before it: a title, a sentence on what changed, and a row per measure.
+ * `scores` are the two periods' scores, which the page shows above the rows; the sentence leads with them.
+ */
+export function comparePeriods(
+  all: readonly JournalEntry[],
+  ref: PeriodRef,
+  now: Date,
+  scores: { before: Scores; after: Scores },
+): Comparison {
   const prevRef = previousPeriod(ref) ?? ref
   const name = periodName(ref, now)
   const prevName = periodName(prevRef, now)
@@ -346,14 +377,17 @@ export function comparePeriods(all: readonly JournalEntry[], ref: PeriodRef, now
     sentence = `No entries ${name.inline}${ref.kind !== "all" && ref.offset === 0 ? " yet" : ""}, after ${plural(prev.count, "entry", "entries")} ${prevName.inline}.`
   } else {
     const parts: string[] = []
-    const posDelta = cur.positivePercent! - prev.positivePercent!
-    if (posDelta >= 5) parts.push("more positive")
-    if (posDelta <= -5) parts.push("less positive")
     if (cur.count > prev.count) parts.push("more entries")
     if (cur.count < prev.count) parts.push(`fewer entries${soFar}`)
+    const posDelta = cur.positivePercent! - prev.positivePercent!
+    if (Math.abs(posDelta) >= 5) {
+      parts.push(`${cur.positivePercent}% positive, ${posDelta > 0 ? "up" : "down"} from ${prev.positivePercent}%`)
+    }
     if (cur.topMood && prev.topMood && cur.topMood !== prev.topMood) parts.push(`mostly ${cur.topMood} instead of ${prev.topMood}`)
     if (fresh.length > 0 && fresh.length <= 3) parts.push(plural(fresh.length, "new theme", "new themes"))
-    sentence = parts.length === 0 ? `About the same as ${prevName.inline}.` : `${capitalize(parts.join(", "))}.`
+    const lead = scoreChange(scores.before, scores.after)
+    const rest = parts.length === 0 ? "" : `${capitalize(parts.join(", "))}.`
+    sentence = lead || rest ? [lead, rest].filter(Boolean).join(" ") : `About the same as ${prevName.inline}.`
   }
 
   return {

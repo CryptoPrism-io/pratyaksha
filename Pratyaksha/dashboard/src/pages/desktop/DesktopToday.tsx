@@ -53,7 +53,7 @@ export function DesktopToday() {
   const loaded = !isLoading && !isError
   return (
     <>
-      <PageHeader title="Today" subtitle={subtitle} actions={<PeriodButton variant="range" />} />
+      <PageHeader title="Today" subtitle={subtitle} actions={<PeriodButton />} />
       <div className="space-y-6">
         <div className="grid grid-cols-[3fr_2fr] gap-8">
           <section aria-label="This period" className="min-w-0 space-y-4">

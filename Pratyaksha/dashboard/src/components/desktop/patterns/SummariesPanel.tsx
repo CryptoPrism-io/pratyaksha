@@ -2,7 +2,8 @@ import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { useJournal, primaryAction } from "../../patterns/journal"
 import { usePeriod } from "../../patterns/period"
-import { EmptyPeriod, LoadFailed } from "../../patterns/states"
+import { EmptyPeriod, LoadFailed, PickAUnit } from "../../patterns/states"
+import { PICK_TO_SUMMARISE } from "../../patterns/SummariesView"
 import { StepNav } from "../../shared/PeriodControl"
 import { Skeleton } from "../../ui/skeleton"
 import {
@@ -87,24 +88,48 @@ function SummaryBody({ state, emptyText }: { state: SummaryState; emptyText: str
   }
 }
 
-/** Day, week and month summaries in one column; Previous and Next move all three with the period. */
+/** The chosen unit's summary first, then the other two around the same day. */
+const ORDER: Record<Granularity, Granularity[]> = {
+  day: ["day", "week", "month"],
+  week: ["week", "day", "month"],
+  month: ["month", "week", "day"],
+}
+
+/** Summaries for the chosen period; all time has none of its own, so it asks for a day, week or month. */
 export function SummariesPanel() {
+  const { rangeRef } = usePeriod()
+  if (rangeRef.kind === "all") {
+    return (
+      <section aria-labelledby="summaries-title" className="mx-auto max-w-3xl">
+        <h2 id="summaries-title" className="mb-6 text-xl font-semibold">
+          All time
+        </h2>
+        <PickAUnit message={PICK_TO_SUMMARISE} />
+      </section>
+    )
+  }
+  return <PeriodSummaries period={rangeRef} />
+}
+
+/** Previous and Next move all three summaries with the period. */
+function PeriodSummaries({ period: ref }: { period: { kind: Granularity; offset: number } }) {
   const { entries, isLoading, isError, refetch, now } = useJournal()
-  const period = usePeriod()
-  const ref = period.stepRef
+  const { moveTo } = usePeriod()
   const span = useMemo(() => periodWindow(ref, now)!, [ref, now])
   const inPeriod = useMemo(() => entriesIn(entries, span), [entries, span])
 
-  const blocks = useMemo<Block[]>(() => {
+  const blocks = useMemo<Record<Granularity, Block>>(() => {
     const anchor = anchorDay(inPeriod, span.end, now)
-    return (["day", "week", "month"] as const).map((granularity) => {
+    const block = (granularity: Granularity): Block => {
       const blockRef: PeriodRef = { kind: granularity, offset: offsetOf(granularity, anchor, now) }
       const window = periodWindow(blockRef, now)!
       return { ref: blockRef, span: { granularity, window, hasEntries: entriesIn(entries, window).length > 0 } }
-    })
+    }
+    return { day: block("day"), week: block("week"), month: block("month") }
   }, [entries, inPeriod, span, now])
-  const states = useSummaries(blocks[0].span, blocks[1].span, blocks[2].span)
-  const signIn = states.some((s) => s.status === "sign-in")
+  const [dayState, weekState, monthState] = useSummaries(blocks.day.span, blocks.week.span, blocks.month.span)
+  const states: Record<Granularity, SummaryState> = { day: dayState, week: weekState, month: monthState }
+  const signIn = dayState.status === "sign-in"
 
   let body
   if (isLoading) body = <Loading onRetry={() => refetch()} />
@@ -116,7 +141,7 @@ export function SummariesPanel() {
         message={describePeriod(entries, ref, now)}
         alternative={
           latest && latest < span.start
-            ? { label: "Go to latest entries", onClick: () => period.moveTo(offsetOf(period.step.granularity, latest, now)) }
+            ? { label: "Go to latest entries", onClick: () => moveTo(offsetOf(ref.kind, latest, now)) }
             : undefined
         }
       />
@@ -130,14 +155,14 @@ export function SummariesPanel() {
         {signIn ? (
           <SignInNotice />
         ) : (
-          blocks.map((block, i) => (
-            <section key={block.span.granularity} aria-labelledby={`summary-${block.span.granularity}`} className="border-t pt-4">
-              <h3 id={`summary-${block.span.granularity}`} className="font-medium">
-                {KIND_LABEL[block.span.granularity]}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">{periodName(block.ref, now).title}</span>
+          ORDER[ref.kind].map((kind) => (
+            <section key={kind} aria-labelledby={`summary-${kind}`} className="border-t pt-4">
+              <h3 id={`summary-${kind}`} className="font-medium">
+                {KIND_LABEL[kind]}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">{periodName(blocks[kind].ref, now).title}</span>
               </h3>
               <div className="mt-2">
-                <SummaryBody state={states[i]} emptyText={describePeriod(entries, block.ref, now)} />
+                <SummaryBody state={states[kind]} emptyText={describePeriod(entries, blocks[kind].ref, now)} />
               </div>
             </section>
           ))
@@ -156,9 +181,7 @@ export function SummariesPanel() {
             {ref.kind === "day" ? RANGE_FORMAT.format(span.start) : `${RANGE_FORMAT.format(span.start)} to ${RANGE_FORMAT.format(span.end)}`}
           </p>
         </div>
-        <div className="[&_button]:whitespace-nowrap">
-          <StepNav />
-        </div>
+        <StepNav />
       </div>
       {body}
     </section>

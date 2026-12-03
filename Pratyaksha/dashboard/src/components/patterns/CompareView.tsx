@@ -9,20 +9,24 @@ import {
   latestEntryDay,
   offsetOf,
   periodWindow,
-  previousPeriod,
   type CompareRow,
+  type Comparison,
+  type Granularity,
+  type JournalEntry,
 } from "../today/periodSentences"
-import { SCORE_PARTS, periodScores, type Scores } from "./scores"
+import { SCORE_PARTS, periodScores, type ScoreEntry, type Scores } from "./scores"
 import { usePeriod } from "./period"
-import { EmptyPeriod, LoadFailed, LoadingLines } from "./states"
+import { EmptyPeriod, LoadFailed, LoadingLines, PickAUnit } from "./states"
 import { primaryAction, useJournal } from "./journal"
 import { useTimeSwipe } from "./useTimeSwipe"
 
 /** Rows where a rise is good news get teal for up and rose for down. */
 const UP_IS_GOOD = new Set(["Entries", "Share positive", "Score", ...SCORE_PARTS.map((p) => p.label)])
 
+export const PICK_TO_COMPARE = "Pick a day, week or month to compare."
+
 /** Score rows for the comparison: the overall score, then each part, before and after. */
-export function scoreRows(before: Scores, after: Scores): CompareRow[] {
+function scoreRows(before: Scores, after: Scores): CompareRow[] {
   const row = (label: string, a: number | null, b: number | null): CompareRow => ({
     label,
     before: a === null ? null : String(a),
@@ -30,6 +34,42 @@ export function scoreRows(before: Scores, after: Scores): CompareRow[] {
     direction: a === null || b === null ? null : b > a ? "up" : b < a ? "down" : "same",
   })
   return [row("Score", before.overall, after.overall), ...SCORE_PARTS.map((p) => row(p.label, before[p.key], after[p.key]))]
+}
+
+/** One day, week or month against the one before: the sentence, then score rows and the other measures. */
+export interface PeriodComparison extends Comparison {
+  ref: { kind: Granularity; offset: number }
+  allRows: CompareRow[]
+}
+
+export function compareWithBefore(
+  entries: readonly (JournalEntry & ScoreEntry)[],
+  ref: { kind: Granularity; offset: number },
+  now: Date,
+): PeriodComparison {
+  const scoresOf = (r: typeof ref) => {
+    const window = periodWindow(r, now)
+    return periodScores(entriesIn(entries, window), window, now)
+  }
+  const before = scoresOf({ kind: ref.kind, offset: ref.offset - 1 })
+  const after = scoresOf(ref)
+  const comparison = comparePeriods(entries, ref, now, { before, after })
+  return { ...comparison, ref, allRows: [...scoreRows(before, after), ...comparison.rows] }
+}
+
+/** Both periods empty: say so, and offer to jump to the newest entries when they are further back. */
+export function NothingToCompare({ comparison, entries, now }: { comparison: PeriodComparison; entries: readonly JournalEntry[]; now: Date }) {
+  const { moveTo } = usePeriod()
+  const latest = latestEntryDay(entries)
+  const start = periodWindow(comparison.ref, now)!.start
+  return (
+    <EmptyPeriod
+      message={comparison.sentence}
+      alternative={
+        latest && latest < start ? { label: "Go to latest entries", onClick: () => moveTo(offsetOf(comparison.ref.kind, latest, now)) } : undefined
+      }
+    />
+  )
 }
 
 export function Trend({ row }: { row: CompareRow }) {
@@ -54,39 +94,37 @@ export function Trend({ row }: { row: CompareRow }) {
 /** A period against the one before it, in portrait: what changed, then one row per measure. */
 export function CompareView() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
-  const period = usePeriod()
+  const { rangeRef } = usePeriod()
   const swipe = useTimeSwipe()
-  const comparison = useMemo(() => comparePeriods(entries, period.stepRef, now), [entries, period.stepRef, now])
-  const scores = useMemo(() => {
-    const of = (ref: typeof period.stepRef) => {
-      const window = periodWindow(ref, now)
-      return periodScores(entriesIn(entries, window), window, now)
-    }
-    return scoreRows(of(previousPeriod(period.stepRef) ?? period.stepRef), of(period.stepRef))
-  }, [entries, period.stepRef, now])
+  const comparison = useMemo(
+    () => (rangeRef.kind === "all" ? null : compareWithBefore(entries, rangeRef, now)),
+    [entries, rangeRef, now],
+  )
+
+  if (!comparison) {
+    return (
+      <section aria-labelledby="compare-title">
+        <h2 id="compare-title" className="mb-4 text-xl font-semibold">
+          All time
+        </h2>
+        <PickAUnit message={PICK_TO_COMPARE} />
+      </section>
+    )
+  }
 
   let body
   if (isLoading) body = <LoadingLines />
   else if (isError) body = <LoadFailed onRetry={() => refetch()} />
-  else if (comparison.currentCount === 0 && comparison.previousCount === 0) {
-    const latest = latestEntryDay(entries)
-    const start = periodWindow(period.stepRef, now)!.start
-    body = (
-      <EmptyPeriod
-        message={comparison.sentence}
-        alternative={
-          latest && latest < start
-            ? { label: "Go to latest entries", onClick: () => period.moveTo(offsetOf(period.step.granularity, latest, now)) }
-            : undefined
-        }
-      />
-    )
-  } else
+  else if (comparison.currentCount === 0 && comparison.previousCount === 0)
+    body = <NothingToCompare comparison={comparison} entries={entries} now={now} />
+  else
     body = (
       <div className="space-y-4">
-        <p className="text-xl leading-snug">{comparison.sentence}</p>
+        <p className="text-xl leading-snug" data-testid="compare-sentence">
+          {comparison.sentence}
+        </p>
         <dl className="divide-y rounded-lg border">
-          {[...scores, ...comparison.rows].map((row) => (
+          {comparison.allRows.map((row) => (
             <div key={row.label} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <dt className="w-28 shrink-0 text-sm text-muted-foreground">{row.label}</dt>
               <dd className="min-w-0 flex-1 break-words">
