@@ -67,7 +67,7 @@ export function DesktopChat() {
   return (
     <>
       <PageHeader title="Chat" subtitle="Talk with your journal. Past conversations stay on this device." />
-      <div className="grid h-[calc(100vh-15rem)] min-h-[480px] grid-cols-[240px_minmax(0,1fr)] gap-6">
+      <div className="grid h-[calc(100vh-11rem)] min-h-[480px] grid-cols-[240px_minmax(0,1fr)] gap-6">
         <ThreadList
           threads={chat.threads}
           activeThreadId={chat.activeThreadId}

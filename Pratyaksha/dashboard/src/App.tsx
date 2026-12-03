@@ -19,6 +19,7 @@ import { MothCursor } from "./components/ui/MothCursor"
 import { PageFallback } from "./components/ui/PageFallback"
 import { ClassicRoute, SectionRoute } from "./components/layout/ThumbRoutes"
 import { useThumbUi } from "./lib/thumbUi"
+import { useLayout } from "./lib/layoutMode"
 
 // Route-level code splitting: only the landing page loads in the initial bundle.
 const MarketingHome = lazy(() => import("./pages/MarketingHome"))
@@ -59,6 +60,7 @@ const queryClient = new QueryClient({
 function App() {
   // Bottom toasts would cover the tab bar and docked controls on the thumb UI
   const thumb = useThumbUi()
+  const desktop = useLayout() === "desktop"
   return (
     <ThemeProvider
       attribute="class"
@@ -109,7 +111,8 @@ function App() {
                 </Suspense>
               </AppLayout>
               <MothCursor />
-              <Toaster position={thumb ? "top-center" : "bottom-right"} richColors closeButton />
+              {/* Phone: bottom toasts would cover the tab bar. New desktop: bottom left, over the sidebar's empty lower part rather than charts or page controls. */}
+              <Toaster position={thumb ? "top-center" : desktop ? "bottom-left" : "bottom-right"} richColors closeButton />
               <FirstTimeOnboarding />
               <InstallPrompt />
               {!thumb && <OfflineIndicator />}
