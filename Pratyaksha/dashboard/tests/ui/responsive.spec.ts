@@ -5,6 +5,7 @@ import {
   checkTextReadability,
   checkAccessibility,
   takeResponsiveScreenshots,
+  fullPageScreenshot,
 } from '../helpers/viewport-utils';
 
 test.describe('Responsive UI Tests', () => {
@@ -15,10 +16,7 @@ test.describe('Responsive UI Tests', () => {
 
   test('Landing page renders correctly', async ({ page, viewportInfo }) => {
     // Take screenshot for visual comparison
-    await page.screenshot({
-      path: `test-results/screenshots/landing-${viewportInfo.name}.png`,
-      fullPage: true,
-    });
+    await fullPageScreenshot(page, { path: `test-results/screenshots/landing-${viewportInfo.name}.png` });
 
     // Check page title/header exists
     await expect(page.locator('body')).toBeVisible();
@@ -135,7 +133,7 @@ test.describe('Visual record', () => {
     await page.waitForTimeout(500); // Let animations settle
 
     await testInfo.attach(`landing-${viewportInfo.name}`, {
-      body: await page.screenshot({ fullPage: true }),
+      body: await fullPageScreenshot(page),
       contentType: 'image/png',
     });
   });
@@ -146,7 +144,7 @@ test.describe('Visual record', () => {
     await page.waitForTimeout(1000); // Let charts render
 
     await testInfo.attach(`dashboard-${viewportInfo.name}`, {
-      body: await page.screenshot({ fullPage: true }),
+      body: await fullPageScreenshot(page),
       contentType: 'image/png',
     });
   });

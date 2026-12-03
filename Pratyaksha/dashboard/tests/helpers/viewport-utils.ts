@@ -1,5 +1,23 @@
 import { Page, expect } from '@playwright/test';
 
+/** Browsers refuse a screenshot taller than this many device pixels. */
+const MAX_SCREENSHOT_PIXELS = 32767;
+
+/**
+ * A full-page screenshot that stays under the browser's size limit. The landing page at
+ * iPhone pixel density is taller than the limit, so the picture stops at the limit instead.
+ */
+export async function fullPageScreenshot(page: Page, options: { path?: string } = {}): Promise<Buffer> {
+  const { height, dpr } = await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight,
+    dpr: window.devicePixelRatio,
+  }));
+  const maxHeight = Math.floor(MAX_SCREENSHOT_PIXELS / dpr) - 1;
+  if (height <= maxHeight) return page.screenshot({ ...options, fullPage: true });
+  const width = page.viewportSize()?.width ?? 0;
+  return page.screenshot({ ...options, fullPage: true, clip: { x: 0, y: 0, width, height: maxHeight } });
+}
+
 export interface ViewportInfo {
   name: string;
   category: 'desktop' | 'tablet' | 'mobile';
@@ -25,7 +43,7 @@ export async function takeResponsiveScreenshots(
   viewportInfo: ViewportInfo
 ): Promise<void> {
   const screenshotPath = `screenshots/${testName}-${viewportInfo.name}-${viewportInfo.width}x${viewportInfo.height}.png`;
-  await page.screenshot({ path: screenshotPath, fullPage: true });
+  await fullPageScreenshot(page, { path: screenshotPath });
 }
 
 export async function checkResponsiveLayout(page: Page): Promise<{

@@ -22,6 +22,6 @@ export default defineConfig({
     screenshot: "off",
   },
   webServer: process.env.CI
-    ? { command: "npx vite preview --port 4191 --strictPort", url: "http://localhost:4191", timeout: 60_000 }
+    ? { command: "npx vite preview --port 4191 --strictPort", cwd: "../..", url: "http://localhost:4191", timeout: 60_000 }
     : undefined,
 })
