@@ -5,13 +5,16 @@ import admin from "firebase-admin"
 /**
  * "enforce": only a verified token counts.
  * "migrate": a request without a token may still name its user the old way (an unsigned header or
- * body field), so tabs opened before tokens were sent keep working until they reload. Set
- * AUTH_MODE=migrate for that window only.
+ * body field), so tabs opened before tokens were sent keep working until they reload. Anyone who
+ * knows a user id can act as that user in this mode, so it needs AUTH_MIGRATE_UNTIL (an ISO date
+ * or time) and turns itself off at that moment, even if nobody changes AUTH_MODE back.
  */
 export type AuthMode = "enforce" | "migrate"
 
-export function authMode(): AuthMode {
-  return process.env.AUTH_MODE === "migrate" ? "migrate" : "enforce"
+export function authMode(now: Date = new Date()): AuthMode {
+  if (process.env.AUTH_MODE !== "migrate") return "enforce"
+  const until = Date.parse(process.env.AUTH_MIGRATE_UNTIL ?? "")
+  return Number.isFinite(until) && now.getTime() < until ? "migrate" : "enforce"
 }
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || "pratyaksha-3f089"
@@ -61,6 +64,12 @@ function bearerToken(req: Request): string | undefined {
   return header.slice("Bearer ".length).trim() || undefined
 }
 
+/** Firebase Admin reports a bad, expired or revoked token with an auth/... code. */
+function isTokenRejection(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return typeof code !== "string" || code.startsWith("auth/")
+}
+
 const migrateWarnings = new Set<string>()
 
 /**
@@ -81,8 +90,14 @@ export function requireUser(
       let uid: string
       try {
         uid = await verify(token)
-      } catch {
-        return res.status(401).json({ success: false, error: "Your sign-in has expired. Sign in again." })
+      } catch (error) {
+        if (isTokenRejection(error)) {
+          return res.status(401).json({ success: false, error: "Your sign-in has expired. Sign in again." })
+        }
+        // Not the person's fault (Firebase Admin misconfigured, Google keys unreachable): say so,
+        // rather than telling everyone their sign-in expired.
+        console.error("[Auth] Could not check a sign-in token:", error)
+        return res.status(503).json({ success: false, error: "Could not check your sign-in. Try again shortly." })
       }
       if (claimedUid && claimedUid !== uid) {
         return res.status(403).json({ success: false, error: "That belongs to another account." })

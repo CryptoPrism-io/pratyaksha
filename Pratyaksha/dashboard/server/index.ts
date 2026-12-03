@@ -77,10 +77,10 @@ app.get("/api/chat/modes", (_req, res) => {
 })
 
 // AI-generated follow-up suggestions for the chat
-app.post("/api/chat/followups", chatFollowups)
+app.post("/api/chat/followups", requireUser(), chatFollowups)
 
 // Speech-to-text routes (Groq Whisper)
-app.use("/api/speech", speechRouter)
+app.use("/api/speech", requireUser(), speechRouter)
 
 // Notification routes
 app.post("/api/notifications/register", requireUser(claimedFromBody("userId")), registerToken)
@@ -103,7 +103,7 @@ app.get("/api/user-profile/:uid", requireUser(claimedFromParam("uid")), getUserP
 app.post("/api/user-profile", requireUser(claimedFromBody("firebaseUid")), upsertUserProfile)
 
 // Image Generation routes (Gemini)
-app.post("/api/image/generate", generateCustom)
+app.post("/api/image/generate", admin, generateCustom)
 app.get("/api/image/onboarding/:slideId", getOnboardingImage)
 app.get("/api/image/landing/:imageId", getLandingImage)
 app.get("/api/image/achievement/:achievementId", getAchievementImage)

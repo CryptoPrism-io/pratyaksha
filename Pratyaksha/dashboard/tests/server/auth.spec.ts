@@ -3,6 +3,7 @@ import express from "express"
 import type { AddressInfo } from "node:net"
 import type { Server } from "node:http"
 import {
+  authMode,
   claimedFromBody,
   claimedFromHeader,
   claimedFromParam,
@@ -28,6 +29,10 @@ test.beforeAll(async () => {
   const opts = { verify, mode: () => mode }
   const whoAmI = (_req: express.Request, res: express.Response) => res.json({ uid: uidOf(res) })
   app.get("/entries", requireUser(claimedFromHeader, opts), whoAmI)
+  const brokenVerifier = async () => {
+    throw Object.assign(new Error("metadata server unreachable"), { code: "app/network-error" })
+  }
+  app.get("/broken", requireUser(claimedFromHeader, { verify: brokenVerifier, mode: () => mode }), whoAmI)
   app.post("/entry", requireUser(claimedFromBody("userId"), opts), whoAmI)
   app.get("/profile/:uid", requireUser(claimedFromParam("uid"), opts), whoAmI)
   app.get("/admin", requireAdmin(() => "s3cret"), (_req, res) => res.json({ ok: true }))
@@ -102,6 +107,38 @@ test.describe("requireUser", () => {
     expect(await old.json()).toEqual({ uid: "alice" })
     expect((await call("/entries", { headers: { ...bearer("mallory"), "X-Firebase-UID": "alice" } })).status).toBe(403)
     expect((await call("/entries")).status).toBe(401)
+  })
+})
+
+test.describe("token checks that fail for reasons other than the token", () => {
+  test("answer 503, not a false sign-in expired", async () => {
+    expect((await call("/broken", { headers: bearer("alice") })).status).toBe(503)
+  })
+})
+
+test.describe("authMode", () => {
+  const saved = { mode: process.env.AUTH_MODE, until: process.env.AUTH_MIGRATE_UNTIL }
+  test.afterEach(() => {
+    process.env.AUTH_MODE = saved.mode
+    process.env.AUTH_MIGRATE_UNTIL = saved.until
+    if (saved.mode === undefined) delete process.env.AUTH_MODE
+    if (saved.until === undefined) delete process.env.AUTH_MIGRATE_UNTIL
+  })
+
+  test("enforces unless migrate is asked for", () => {
+    delete process.env.AUTH_MODE
+    expect(authMode()).toBe("enforce")
+  })
+
+  test("migrate needs a deadline and ends at it", () => {
+    process.env.AUTH_MODE = "migrate"
+    delete process.env.AUTH_MIGRATE_UNTIL
+    expect(authMode()).toBe("enforce")
+    process.env.AUTH_MIGRATE_UNTIL = "2026-12-05T00:00:00Z"
+    expect(authMode(new Date("2026-12-04T23:59:00Z"))).toBe("migrate")
+    expect(authMode(new Date("2026-12-05T00:00:00Z"))).toBe("enforce")
+    process.env.AUTH_MIGRATE_UNTIL = "not a date"
+    expect(authMode(new Date("2026-12-04T00:00:00Z"))).toBe("enforce")
   })
 })
 

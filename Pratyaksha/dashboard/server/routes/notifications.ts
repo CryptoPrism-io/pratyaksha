@@ -1,7 +1,7 @@
 // Notification Routes - FCM token registration and sending
 import { Request, Response } from "express"
 import admin from "firebase-admin"
-import { uidOf } from "../lib/auth"
+import { firebaseAdmin, uidOf } from "../lib/auth"
 import {
   findNotificationSettings as dbFindNotificationSettings,
   upsertNotificationSettings,
@@ -31,12 +31,8 @@ function initFirebaseAdmin() {
       return true
     }
 
-    // Initialize with ADC - works on Cloud Run automatically
-    // Locally, set GOOGLE_APPLICATION_CREDENTIALS env var to a service account JSON file
-    admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
-      projectId: process.env.VITE_FIREBASE_PROJECT_ID || "pratyaksha-3f089",
-    })
+    // Shared with sign-in checks; push messages also need credentials (GOOGLE_APPLICATION_CREDENTIALS)
+    firebaseAdmin()
 
     firebaseInitialized = true
     console.log("[Notifications] Firebase Admin initialized with ADC")
@@ -350,7 +346,7 @@ export async function cronNotifications(req: Request, res: Response) {
   try {
     // Verify request is from Cloud Scheduler
     const cronSecret = req.headers["x-cron-secret"] as string
-    if (CRON_SECRET && cronSecret !== CRON_SECRET) {
+    if (!CRON_SECRET || cronSecret !== CRON_SECRET) {
       console.warn("[Cron] Unauthorized cron request")
       return res.status(401).json({
         success: false,
@@ -433,10 +429,14 @@ export async function cronNotifications(req: Request, res: Response) {
     }
 
     console.log(`[Cron] Completed: sent=${results.sent}, skipped=${results.skipped}, errors=${results.errors}`)
+    for (const detail of results.details) console.log("[Cron]", JSON.stringify(detail))
 
+    // Counts only: the per-user details hold user ids, which must not leave the server
     res.json({
       success: true,
-      ...results,
+      sent: results.sent,
+      skipped: results.skipped,
+      errors: results.errors,
     })
   } catch (error) {
     console.error("[Cron] Notification cron error:", error)
