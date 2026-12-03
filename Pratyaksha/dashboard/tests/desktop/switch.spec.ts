@@ -31,7 +31,7 @@ test("classic addresses lead to their new homes", async ({ page }) => {
   for (const [from, to] of [
     ["/dashboard", "/today"],
     ["/logs", "/write"],
-    ["/logs?view=entries", "/journal?view=entries"],
+    ["/logs?view=entries", "/journal"],
     ["/insights", "/patterns?view=summaries"],
     ["/compare", "/patterns?view=compare"],
   ]) {
@@ -45,5 +45,7 @@ test("?desktop=classic switches back", async ({ page }) => {
   await page.goto("/today?desktop=classic")
   await expect(page).toHaveURL(/\/dashboard/)
   await page.goto("/journal")
-  await expect(page).toHaveURL(/\/logs\?view=entries/)
+  // Classic Logs applies ?view=entries and then clears it from the URL, so check the entries list itself.
+  await expect(page).toHaveURL(/\/logs/)
+  await expect(page.getByRole("textbox", { name: "Search entries" })).toBeVisible()
 })

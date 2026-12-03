@@ -131,7 +131,8 @@ test("a failed request shows a plain message and a way to try again", async ({ p
 test("signed out shows the intro and Sign in instead of the input", async ({ page }) => {
   await setup(page, { signedIn: false })
   await expect(page.getByText("Ask about what you have written")).toBeVisible()
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible()
+  // The shell has its own Sign in links; this one belongs to the conversation column.
+  await expect(page.getByLabel("Conversation", { exact: true }).getByRole("link", { name: "Sign in" })).toBeVisible()
   await expect(page.getByLabel("Message")).toHaveCount(0)
 })
 

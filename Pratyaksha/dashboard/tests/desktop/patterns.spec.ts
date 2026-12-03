@@ -83,7 +83,7 @@ test("a chart opens large with the period control and closes again", async ({ pa
 test("signed out, Summaries asks to sign in instead of showing an empty box", async ({ page }) => {
   await open(page, "summaries")
   await expect(page.getByText("Sign in to see your summaries")).toBeVisible()
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
+  await expect(page.getByTestId("summaries-sign-in").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 })
 
 test("Compare shows what changed, before and after rows, and one stepper moves both periods", async ({ page }) => {
