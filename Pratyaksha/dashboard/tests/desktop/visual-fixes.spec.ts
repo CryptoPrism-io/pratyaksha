@@ -163,11 +163,14 @@ test("on desktop a glossary word opens a small popover beside it and the page st
   const p = (await popover.boundingBox())!
   const w = (await word.boundingBox())!
   expect(p.width).toBeLessThan(400)
-  expect(p.y).toBeGreaterThanOrEqual(w.y + w.height - 1)
+  // Below the word (the popover may tuck a few pixels into the word's dotted underline)
+  expect(p.y).toBeGreaterThanOrEqual(w.y + w.height - 4)
   expect(Math.abs(p.x - w.x)).toBeLessThan(40)
   // No overlay dims the page: the point beside the popover is still the page.
   const under = await page.evaluate(() => document.elementFromPoint(window.innerWidth - 40, window.innerHeight - 40)?.closest("[data-state=open][role=dialog], .fixed.inset-0"))
   expect(under).toBeNull()
+  // Escape closes it once focus has moved into it, as it does for a person
+  await expect(popover).toBeFocused()
   await page.keyboard.press("Escape")
   await expect(popover).toBeHidden()
 })

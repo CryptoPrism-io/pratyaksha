@@ -126,12 +126,8 @@ test("the Compare sentence goes the same way as the score above it", async ({ pa
 })
 
 test.describe("Compare chart axis", () => {
-  // The demo journal stamps its entries at UTC hours, and the mood chart labels each tick by that
-  // stamp in local time (one tick per few entries, so a day can repeat), so east of UTC an 18:00 UTC
-  // entry reads as tomorrow. Both live in files this change may not touch (demoPersonas.ts,
-  // EmotionalTimeline.tsx); remove `fail` once they are fixed.
+  // East of UTC the demo's UTC timestamps used to read as tomorrow, and ticks every few entries repeated days.
   test.use({ timezoneId: "Asia/Ho_Chi_Minh" })
-  test.fail()
   test("no date on the Compare charts is after today", async ({ page }) => {
     await go(page, "/patterns?view=compare")
     const ticks = page.locator("[data-testid=compare-column] .recharts-xAxis .recharts-cartesian-axis-tick-value")

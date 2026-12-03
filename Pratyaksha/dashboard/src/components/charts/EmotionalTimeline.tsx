@@ -22,6 +22,15 @@ import { useIsMobile } from "../../hooks/useMediaQuery"
 import { ChartExplainer } from "./ChartExplainer"
 import type { EnrichedTimelineEntry } from "../../lib/transforms"
 
+/**
+ * An entry's calendar day in the reader's time zone. new Date("2026-12-03") is UTC midnight, and the
+ * entry's timestamp is UTC, so either can land on the neighbouring day east or west of Greenwich.
+ */
+function localDay(date: string): Date {
+  const [y, m, d] = date.slice(0, 10).split("-").map(Number)
+  return new Date(y, m - 1, d)
+}
+
 // Sentiment color palette - Teal, Rose, Amber
 const SENTIMENT_COLORS = {
   positive: "#14b8a6",  // Teal-500
@@ -87,7 +96,7 @@ function CustomTooltip({ active, payload }: TooltipProps) {
         />
         <span className="text-sm font-medium">{entry.sentimentLabel}</span>
         <span className="text-xs text-muted-foreground">
-          {new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          {localDay(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
         </span>
       </div>
       <p className="text-xs text-muted-foreground mt-1">{entry.mode} · Click to view</p>
@@ -113,7 +122,7 @@ function EntryModal({ entry, onClose }: EntryModalProps) {
             <div>
               <h3 className="text-lg font-semibold">{entry.name}</h3>
               <p className="text-sm text-muted-foreground">
-                {new Date(entry.date).toLocaleDateString("en-US", {
+                {localDay(entry.date).toLocaleDateString("en-US", {
                   weekday: "long",
                   year: "numeric",
                   month: "long",
@@ -316,12 +325,11 @@ export function EmotionalTimeline() {
     ? { top: 10, right: 15, left: 0, bottom: 0 }
     : { top: 15, right: 25, left: 10, bottom: 0 }
 
-  // Calculate tick positions for x-axis (show ~5-6 date labels evenly spaced)
+  // About six date labels, never two for the same day: tick the first entry of every Nth day
   const totalEntries = entries.length
-  const tickInterval = Math.max(1, Math.floor(totalEntries / 5))
-  const xTicks = entries
-    .filter((_, i) => i % tickInterval === 0 || i === totalEntries - 1)
-    .map(e => e.entryIndex)
+  const firstOfDay = entries.filter((e, i) => i === 0 || e.date !== entries[i - 1].date)
+  const dayStep = Math.max(1, Math.ceil(firstOfDay.length / 6))
+  const xTicks = firstOfDay.filter((_, i) => i % dayStep === 0).map(e => e.entryIndex)
 
   return (
     <div className={isMobile ? "-mx-2" : "relative"}>
@@ -367,8 +375,7 @@ export function EmotionalTimeline() {
             tickFormatter={(value) => {
               const entry = entries.find(e => e.entryIndex === value)
               if (!entry) return ""
-              const date = new Date(entry.timestamp || entry.date)
-              return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+              return localDay(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
             }}
           />
 

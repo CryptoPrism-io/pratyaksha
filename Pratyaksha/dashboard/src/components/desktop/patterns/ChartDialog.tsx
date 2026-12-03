@@ -31,7 +31,7 @@ export function ChartDialog({ summary, caption, onClose }: { summary: ChartSumma
                 </div>
               </div>
               <div className="flex items-center justify-end gap-2 border-t px-6 py-3">
-                <PeriodButton variant="range" />
+                <PeriodButton />
                 <Dialog.Close className={`${primaryAction} min-w-24`}>Close</Dialog.Close>
               </div>
             </>

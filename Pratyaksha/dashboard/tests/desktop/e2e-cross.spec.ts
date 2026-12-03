@@ -100,10 +100,14 @@ const go = async (page: Page, name: string) => {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 }
 const periodButton = (page: Page) => page.locator("header").getByRole("button", { name: /^Period:/ })
-async function choose(page: Page, label: string) {
+/** The one period picker: a popover with a unit choice (Day, Week, Month, All time) and steppers. */
+const UNIT_FOR: Record<string, string> = { "This week": "Week", "This month": "Month", "All time": "All time" }
+async function choose(page: Page, label: keyof typeof UNIT_FOR) {
   await periodButton(page).click()
-  await page.getByRole("dialog").getByRole("radio", { name: label }).click()
-  await expect(page.getByRole("dialog")).toHaveCount(0)
+  const popover = page.getByTestId("period-popover")
+  await popover.getByRole("radio", { name: UNIT_FOR[label] }).click()
+  await page.keyboard.press("Escape")
+  await expect(popover).toHaveCount(0)
 }
 const entryRows = (page: Page) => page.getByRole("navigation", { name: "Entries" }).locator("[data-entry-id]")
 const views = (page: Page) => page.getByRole("radiogroup", { name: "Patterns view" })
@@ -123,10 +127,10 @@ test("1a. a period picked on Today is shown and used by Overview, Summaries and 
   await expect(page.getByTestId("period-sentence")).not.toContainText("All time")
 
   await views(page).getByRole("radio", { name: "Summaries" }).click()
-  await expect(periodButton(page)).toHaveAccessibleName(/By month/)
+  await expect(periodButton(page)).toHaveAccessibleName(/This month/)
   await views(page).getByRole("radio", { name: "Compare" }).click()
-  await expect(periodButton(page)).toHaveAccessibleName(/By month/)
-  await expect(page.getByRole("button", { name: "Previous month" })).toBeVisible()
+  await expect(periodButton(page)).toHaveAccessibleName(/This month/)
+  await expect(page.getByTestId("compare-column")).toHaveCount(2)
 })
 
 test("1b. a period picked in Patterns carries back to Today", async ({ page }) => {
@@ -146,10 +150,6 @@ test("1b. a period picked in Patterns carries back to Today", async ({ page }) =
 })
 
 test("1c. Today's period does not silently hide entries in Journal when its own filter says All", async ({ page }) => {
-  // BUG: DesktopJournal reads useEntries(), which applies the global date filter (the period picked
-  // on Today / Patterns). With "This week" picked on Today, Journal shows only this week's entries
-  // while its own filter bar says "All". src/pages/desktop/DesktopJournal.tsx -> src/hooks/useEntries.ts (useVisible).
-  test.fail()
   await setup(page)
   await page.goto("/today?desktop=new")
   await choose(page, "This week")
@@ -281,7 +281,7 @@ test("5b. signed in: name and Sign out in the top bar, Summaries load, Chat answ
   await expect(page.getByText("Demo journal of")).toHaveCount(0)
 
   await page.goto("/patterns?view=summaries")
-  await choose(page, "By week")
+  await choose(page, "This week")
   await expect(page.getByText("A steady week of walks.")).toBeVisible()
   await expect(page.getByText("Sign in to see your summaries")).toHaveCount(0)
 
