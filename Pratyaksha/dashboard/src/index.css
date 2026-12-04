@@ -124,7 +124,7 @@
 
 @layer base {
   :root {
-    /* Folio light: warm paper, ink, one deep-green accent, flat chart colours */
+    /* Four colours. Light: paper, ink, green, clay. Greys are tints of ink. */
     --background: 42 35% 93%;
     --foreground: 45 8% 10%;
     --card: 42 56% 96%;
@@ -144,19 +144,19 @@
     --border: 44 24% 82%;
     --input: 44 19% 74%;
     --ring: 45 8% 10%;
-    --positive: 170 100% 26%;
-    --negative: 9 64% 46%;
+    --positive: 159 71% 24%;
+    --negative: 4 59% 41%;
     --neutral: 44 11% 59%;
-    --chart-1: 217 61% 43%;
-    --chart-2: 170 100% 26%;
-    --chart-3: 9 64% 46%;
+    --chart-1: 49 13% 26%;
+    --chart-2: 159 71% 24%;
+    --chart-3: 4 59% 41%;
     --chart-4: 44 11% 59%;
-    --chart-5: 41 79% 26%;
-    --chart-teal: 170 100% 26%;
-    --chart-rose: 9 64% 46%;
+    --chart-5: 48 11% 34%;
+    --chart-teal: 159 71% 24%;
+    --chart-rose: 4 59% 41%;
     --chart-amber: 44 11% 59%;
-    --chart-teal-light: 168 34% 53%;
-    --chart-rose-light: 11 60% 65%;
+    --chart-teal-light: 156 27% 61%;
+    --chart-rose-light: 7 44% 70%;
     --chart-amber-light: 44 19% 74%;
     --radius: 0.25rem;
   }
@@ -184,6 +184,11 @@
     outline: 2px solid hsl(var(--foreground)) !important;
     outline-offset: 2px;
     box-shadow: none !important;
+  }
+
+  /* Icons are thin line drawings */
+  svg.lucide {
+    stroke-width: 1.5;
   }
 
   body {
@@ -235,19 +240,19 @@
     --border: 45 15% 16%;
     --input: 47 14% 20%;
     --ring: 42 32% 90%;
-    --positive: 172 80% 35%;
-    --negative: 10 74% 60%;
+    --positive: 155 41% 51%;
+    --negative: 6 71% 63%;
     --neutral: 45 10% 38%;
-    --chart-1: 215 62% 60%;
-    --chart-2: 172 80% 35%;
-    --chart-3: 10 74% 60%;
+    --chart-1: 44 15% 70%;
+    --chart-2: 155 41% 51%;
+    --chart-3: 6 71% 63%;
     --chart-4: 45 10% 38%;
-    --chart-5: 39 67% 55%;
-    --chart-teal: 172 80% 35%;
-    --chart-rose: 10 74% 60%;
+    --chart-5: 47 10% 53%;
+    --chart-teal: 155 41% 51%;
+    --chart-rose: 6 71% 63%;
     --chart-amber: 45 10% 38%;
-    --chart-teal-light: 172 80% 21%;
-    --chart-rose-light: 10 59% 38%;
+    --chart-teal-light: 157 43% 29%;
+    --chart-rose-light: 6 46% 37%;
     --chart-amber-light: 47 14% 20%;
   }
 }

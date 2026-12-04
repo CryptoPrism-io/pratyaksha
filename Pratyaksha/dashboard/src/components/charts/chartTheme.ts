@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react"
 
 /**
- * The Folio chart palette, read from the theme tokens so light and dark both follow `index.css`.
- * One flat series colour for single-series marks; gain, loss and neutral only where a mark means
- * positive, negative or neutral. No gradients: the heaviest fill is a 10% tint.
+ * The chart palette, read from the theme tokens so light and dark follow `index.css`. Four colours:
+ * ink for single-series marks and neutral, green for positive, clay for negative, on paper.
+ * No gradients: the heaviest fill is a 10% tint.
  */
 const token = (name: string, alpha?: number) => (alpha === undefined ? `hsl(var(${name}))` : `hsl(var(${name}) / ${alpha})`)
 
@@ -11,7 +11,7 @@ export const SERIES = token("--chart-1")
 export const GAIN = token("--chart-2")
 export const LOSS = token("--chart-3")
 export const NEUTRAL = token("--chart-4")
-/** A second categorical colour, for a chart with more than one kind of thing that is not good or bad. */
+/** A lighter ink, for a second kind of thing that is neither good nor bad. */
 export const WARM = token("--chart-5")
 export const GRID = token("--border")
 export const AXIS = token("--muted-foreground")

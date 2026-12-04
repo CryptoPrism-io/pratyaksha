@@ -151,7 +151,7 @@ export function Header() {
           >
             <PlusCircle className="h-4 w-4" />
             <span className="hidden sm:inline">Logs</span>
-            {isLogs && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[hsl(168_70%_48%)]" />}
+            {isLogs && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-primary" />}
           </Link>
           <Link
             to="/dashboard"
@@ -162,7 +162,7 @@ export function Header() {
           >
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
-            {isDashboard && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[hsl(168_70%_48%)]" />}
+            {isDashboard && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-primary" />}
           </Link>
           <Link
             to="/chat"
@@ -173,7 +173,7 @@ export function Header() {
           >
             <MessageSquare className="h-4 w-4" />
             <span className="hidden sm:inline">Chat</span>
-            {isChat && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[hsl(168_70%_48%)]" />}
+            {isChat && <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-primary" />}
           </Link>
           </>}
           <div className="ml-1 border-l pl-1 sm:ml-2 sm:pl-2 md:ml-3 md:pl-3 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
