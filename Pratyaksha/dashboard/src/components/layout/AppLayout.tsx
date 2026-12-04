@@ -18,6 +18,8 @@ const standaloneRoutes = ['/', '/blog', '/research']
 // App-shaped routes that are not part of the signed-in app, so no tab bar
 const noTabBarRoutes = ['/login', '/signup', '/home-old']
 
+const authRoutes = ['/login', '/signup']
+
 // Thumb pages that show data: a signed-out visitor must be told it is a demo journal.
 // Chat renders its own banner.
 const demoBannerRoutes = ['/today', '/journal', '/patterns']
@@ -36,7 +38,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     return location.pathname === route || location.pathname.startsWith(route + '/')
   })
 
-  if (isStandaloneRoute) {
+  // Sign-in pages draw their own quiet header; no classic nav
+  if (isStandaloneRoute || authRoutes.includes(location.pathname)) {
     // Blog/Research pages have their own header and background via their layouts
     return <>{children}</>
   }
