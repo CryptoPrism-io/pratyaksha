@@ -1,23 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import { MothLogo } from "../components/brand/MothLogo"
-import { Badge } from "../components/ui/badge"
+import { AuthFrame, InkMoth } from "../components/auth/AuthFrame"
 import { toast } from "sonner"
-import {
-  Trash2,
-  LogIn,
-  Users,
-  Loader2,
-  AlertTriangle,
-} from "lucide-react"
+import { Trash2, LogIn, Loader2 } from "lucide-react"
 import { apiFetch } from "@/lib/api"
-
-// Static class map — avoids Tailwind JIT purging dynamic interpolation
-const AVATAR_TINTS = [
-  { bg: "bg-teal-500/15", text: "text-teal-500" },
-  { bg: "bg-violet-500/15", text: "text-violet-500" },
-]
 
 interface TestUserProfile {
   id: string
@@ -231,150 +218,98 @@ export function Signup() {
   }
 
   if (!adminMode) {
-    // Show a minimal page with clickable moth logo while redirect happens
+    // Minimal page with a clickable moth while the redirect happens
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <button
-          onClick={handleLogoClick}
-          aria-label="Open admin"
-          className="p-4 cursor-default rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-        >
-          <MothLogo size="xl" />
-        </button>
-      </div>
+      <AuthFrame>
+        <h1 className="sr-only">Start your journal</h1>
+        <div className="flex justify-center">
+          <button
+            onClick={handleLogoClick}
+            aria-label="Open admin"
+            className="cursor-default rounded p-4"
+          >
+            <InkMoth className="h-12 w-auto" />
+          </button>
+        </div>
+      </AuthFrame>
     )
   }
 
-  return (
-    <div className="min-h-screen bg-background p-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 rounded-lg bg-violet-500/10 border border-violet-500/30">
-          <AlertTriangle className="h-5 w-5 text-violet-500" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Test User Admin</h1>
-          <p className="text-sm text-muted-foreground">
-            Multi-user validation panel — creates synthetic users in PostgreSQL
-          </p>
-        </div>
-      </div>
+  const btn = "inline-flex min-h-9 items-center justify-center gap-2 rounded border border-border px-3 text-sm transition-colors disabled:opacity-50"
 
-      {/* Test User Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-        {TEST_USERS.map((profile, index) => {
+  return (
+    <AuthFrame wide>
+      <h1 className="font-serif text-3xl font-medium">Test user admin</h1>
+      <p className="mt-3 text-muted-foreground">
+        Placeholder users for checking multi-user behaviour. They are created in the database and are not real people.
+      </p>
+
+      <ul className="mt-8 border-t border-border">
+        {TEST_USERS.map((profile) => {
           const existing = existingUsers.find((u) => u.firebaseUid === profile.id)
           const isLoading = loadingUser === profile.id
-          const tint = AVATAR_TINTS[index % AVATAR_TINTS.length]
-
           return (
-            <div
-              key={profile.id}
-              className="rounded-xl border border-border bg-card p-5 space-y-3"
-            >
-              {/* Name & avatar */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className={`flex items-center justify-center h-9 w-9 rounded-md ${tint.bg} ${tint.text} font-semibold text-sm`}>
-                    {profile.initials}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">{profile.displayName}</p>
-                    <p className="text-xs text-muted-foreground">{profile.profession}</p>
-                  </div>
-                </div>
-                <Badge variant="outline" className="text-[10px] uppercase tracking-wider text-violet-500 border-violet-500/40">
-                  TEST DATA
-                </Badge>
-              </div>
-
-              {/* Placeholder fixture stats */}
-              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                <span>Age: {profile.ageRange}</span>
-                <span>Stress: {profile.stressLevel}/5</span>
-                <span>Openness: {profile.emotionalOpenness}/5</span>
-                {existing && (
-                  <Badge variant="outline" className="text-xs">
-                    {existing.entryCount} entries
-                  </Badge>
-                )}
-              </div>
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
-                Placeholder fixture — not real user metrics
-              </p>
-
-              {/* Goal */}
-              <p className="text-sm text-muted-foreground italic">
-                “{profile.personalGoal}”
-              </p>
-
-              {/* Actions */}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleLoginAs(profile)}
-                  disabled={isLoading}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <LogIn className="h-4 w-4" />
+            <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4">
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">
+                  {profile.displayName} <span className="text-xs font-normal text-muted-foreground">test data</span>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {profile.profession}. Age <span className="font-mono tabular-nums">{profile.ageRange}</span>, stress{" "}
+                  <span className="font-mono tabular-nums">{profile.stressLevel}/5</span>, openness{" "}
+                  <span className="font-mono tabular-nums">{profile.emotionalOpenness}/5</span>
+                  {existing && (
+                    <>
+                      , <span className="font-mono tabular-nums">{existing.entryCount}</span> entries
+                    </>
                   )}
+                </p>
+                <p className="text-sm italic text-muted-foreground">“{profile.personalGoal}”</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => handleLoginAs(profile)} disabled={isLoading} className={`${btn} hover:text-primary`}>
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" strokeWidth={1.5} />}
                   Login as {profile.displayName.split(" ")[0]}
                 </button>
                 {existing && (
-                  <button
-                    onClick={() => handleDeleteUser(profile.id)}
-                    className="px-3 py-2 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-                    title="Delete this test user"
-                  >
-                    <Trash2 className="h-4 w-4" />
+                  <button onClick={() => handleDeleteUser(profile.id)} className={`${btn} text-destructive`} title="Delete this test user">
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                    Delete
                   </button>
                 )}
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
 
-      {/* Existing Test Users List */}
-      <div className="rounded-xl border border-border bg-card p-5 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-muted-foreground" />
-            <h2 className="text-lg font-semibold text-foreground">Existing Test Users</h2>
-          </div>
-          <button
-            onClick={fetchExistingUsers}
-            className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 rounded-sm"
-          >
+      <section className="mt-10">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-xl font-medium">Existing test users</h2>
+          <button onClick={fetchExistingUsers} className="min-h-9 rounded px-2 text-sm text-primary underline underline-offset-4">
             Refresh
           </button>
         </div>
 
         {loadingList ? (
-          <div className="flex items-center gap-2 text-muted-foreground py-4">
+          <div className="flex items-center gap-2 py-4 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading...
           </div>
         ) : existingUsers.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4">
+          <p className="py-4 text-sm text-muted-foreground">
             No test users found. Click “Login as” above to create one.
           </p>
         ) : (
-          <div className="space-y-2">
+          <ul className="mt-3 border-t border-border">
             {existingUsers.map((u) => (
-              <div
-                key={u.firebaseUid}
-                className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
-              >
+              <li key={u.firebaseUid} className="flex items-center justify-between gap-3 border-b border-border py-3">
                 <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {u.displayName || u.firebaseUid}
-                  </p>
+                  <p className="text-sm font-medium text-foreground">{u.displayName || u.firebaseUid}</p>
                   <p className="text-xs text-muted-foreground">
-                    {u.profession ? `${u.profession} · ` : ""}
-                    {u.entryCount} entries · {u.embeddingCount} embeddings
+                    {u.profession ? `${u.profession}. ` : ""}
+                    <span className="font-mono tabular-nums">{u.entryCount}</span> entries,{" "}
+                    <span className="font-mono tabular-nums">{u.embeddingCount}</span> embeddings
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -383,47 +318,31 @@ export function Signup() {
                       const profile = TEST_USERS.find((p) => p.id === u.firebaseUid)
                       if (profile) handleLoginAs(profile)
                       else {
-                        signInTestUser(
-                          u.firebaseUid,
-                          u.displayName || u.firebaseUid,
-                          u.email
-                        )
+                        signInTestUser(u.firebaseUid, u.displayName || u.firebaseUid, u.email)
                         toast.success(`Logged in as ${u.displayName || u.firebaseUid}`)
                         navigate("/dashboard")
                       }
                     }}
-                    className="text-xs px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
+                    className={`${btn} hover:text-primary`}
                   >
                     Switch
                   </button>
-                  <button
-                    onClick={() => handleDeleteUser(u.firebaseUid)}
-                    className="text-xs px-2 py-1 rounded text-destructive hover:bg-destructive/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-                  >
+                  <button onClick={() => handleDeleteUser(u.firebaseUid)} className={`${btn} text-destructive`}>
                     Delete
                   </button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
-      {/* Cleanup */}
       {existingUsers.length > 0 && (
-        <button
-          onClick={handleDeleteAll}
-          disabled={deleting}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 text-sm font-medium disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-        >
-          {deleting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-          Delete All Test Data
+        <button onClick={handleDeleteAll} disabled={deleting} className={`${btn} mt-8 text-destructive`}>
+          {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" strokeWidth={1.5} />}
+          Delete all test data
         </button>
       )}
-    </div>
+    </AuthFrame>
   )
 }

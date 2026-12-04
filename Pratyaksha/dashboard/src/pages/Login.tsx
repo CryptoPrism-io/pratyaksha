@@ -1,8 +1,7 @@
 import { useState } from "react"
 import { Link, useNavigate, useLocation } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { MothLogo } from "../components/brand/MothLogo"
-import { BrandWordmark } from "../components/brand/BrandWordmark"
+import { AuthFrame } from "../components/auth/AuthFrame"
 import { useAuth } from "../contexts/AuthContext"
 import { getAuthErrorMessage } from "../lib/firebase"
 import { toast } from "sonner"
@@ -34,52 +33,34 @@ export function Login() {
 
   if (!isConfigured) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 bg-background">
-        <div className="max-w-md w-full text-center">
-          <div className="mx-auto mb-4"><MothLogo size="xl" /></div>
-          <h1 className="text-2xl font-bold mb-2">Firebase Not Configured</h1>
-          <p className="text-muted-foreground mb-6">
-            Authentication is not available. The app is running in demo mode.
-          </p>
-          <Link
-            to="/logs"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-          >
-            Continue to Demo
-          </Link>
-        </div>
-      </div>
+      <AuthFrame>
+        <h1 className="font-serif text-3xl font-medium">Sign-in is not set up</h1>
+        <p className="mt-3 text-muted-foreground">
+          Authentication is not available here. The app is running in demo mode.
+        </p>
+        <Link
+          to="/logs"
+          className="mt-8 inline-flex min-h-11 w-full items-center justify-center rounded border border-border px-6 font-medium transition-colors hover:text-primary"
+        >
+          Continue to demo
+        </Link>
+      </AuthFrame>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
-      <div className="max-w-md w-full">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-3 justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 rounded-lg">
-            <MothLogo size="lg" />
-            <BrandWordmark size="xl" variant="default" />
-          </Link>
-          <p className="mt-3 text-muted-foreground font-light tracking-wide">Sign in to your journal</p>
-        </div>
+    <AuthFrame>
+      <h1 className="font-serif text-3xl font-medium">Sign in to your journal</h1>
+      <p className="mt-3 text-muted-foreground">
+        Use your Google account. Your entries stay private to you.
+      </p>
 
-        {/* Login Card */}
-        <div className="glass-card rounded-xl p-6 sm:p-8">
-          <div className="text-center mb-6">
-            <h2 className="text-xl font-semibold text-foreground">Welcome</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Sign in with your Google account to continue
-            </p>
-          </div>
-
-          {/* Google Sign In */}
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isLoading}
-            className="w-full h-12 rounded-lg border bg-background font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
-          >
+      <button
+        type="button"
+        onClick={handleGoogleSignIn}
+        disabled={isLoading}
+        className="mt-8 flex min-h-12 w-full items-center justify-center gap-3 rounded border border-border bg-transparent font-medium transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+      >
             {isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : (
@@ -103,17 +84,14 @@ export function Login() {
               </svg>
             )}
             <span>{isLoading ? "Signing in..." : "Continue with Google"}</span>
-          </button>
-        </div>
+      </button>
 
-        {/* Demo Link */}
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Just exploring?{" "}
-          <Link to="/logs" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 rounded-sm">
-            Continue as demo user
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-8 text-sm text-muted-foreground">
+        Just exploring?{" "}
+        <Link to="/logs" className="rounded-sm text-primary underline underline-offset-4">
+          Continue as demo user
+        </Link>
+      </p>
+    </AuthFrame>
   )
 }
