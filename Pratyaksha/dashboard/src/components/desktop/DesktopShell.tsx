@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { CONTENT_MAX_WIDTH_PX } from "../../lib/desktopLayout"
 import { SidebarNav } from "./shell/SidebarNav"
 import { TopBar } from "./shell/TopBar"
+import { SimulatorPanel } from "../unlocks/SimulatorPanel"
 
 /** Sidebar with the five sections, and the page beside it. */
 export function DesktopShell({ children }: { children: ReactNode }) {
@@ -16,6 +17,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
+      <SimulatorPanel placement="desktop" />
     </div>
   )
 }

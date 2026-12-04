@@ -5,6 +5,7 @@ import { DemoBanner } from "./DemoBanner"
 import { useThumbUi } from "../../lib/thumbUi"
 import { useLayout } from "../../lib/layoutMode"
 import { DesktopShell } from "../desktop/DesktopShell"
+import { SimulatorPanel } from "../unlocks/SimulatorPanel"
 import { TAB_BAR_HEIGHT_PX } from "../../lib/thumbLayout"
 
 interface AppLayoutProps {
@@ -63,6 +64,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         </main>
       </div>
       {showTabBar && <BottomTabBar />}
+      <SimulatorPanel placement="phone" />
     </>
   )
 }
