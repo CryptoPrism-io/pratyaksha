@@ -59,7 +59,7 @@ const test = base.extend<{ open: (url: string) => Promise<void> }>({
         )
         // This week's Blueprint invitation is already used, so only Soul Mapping can invite here.
         if (!localStorage.getItem(key)) {
-          localStorage.setItem(key, JSON.stringify({ soulAnswers: {}, blueprintReviewed: {}, announced: [], lastBlueprintInvite: today }))
+          localStorage.setItem(key, JSON.stringify({ soulAnswers: {}, blueprintReviewed: {}, announced: [] }))
         }
       },
       { uid: UID, key: `becoming.journey.v1:${UID}`, today: new Date().toISOString().slice(0, 10) },

@@ -34,7 +34,7 @@ test.beforeEach(async ({ page, api }) => {
   await page.addInitScript(
     ({ key, today }) => {
       if (!localStorage.getItem(key)) {
-        localStorage.setItem(key, JSON.stringify({ soulAnswers: {}, blueprintReviewed: {}, announced: [], lastBlueprintInvite: today }))
+        localStorage.setItem(key, JSON.stringify({ soulAnswers: {}, blueprintReviewed: {}, announced: [] }))
       }
     },
     { key: `becoming.journey.v1:${UID}`, today: new Date().toISOString().slice(0, 10) },

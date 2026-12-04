@@ -62,6 +62,16 @@ export function useStoredJourney(owner: string): JourneyRecord {
   return parse(raw, EMPTY_JOURNEY)
 }
 
+/** The record as stored right now, for updates that must not start from a stale render. */
+export function currentJourney(owner: string): JourneyRecord {
+  return parse(read(realKey(owner)), EMPTY_JOURNEY)
+}
+
+export function currentSimulation(): Simulation | null {
+  const raw = read(SIM_KEY)
+  return raw ? parse<Simulation | null>(raw, null) : null
+}
+
 export function saveJourney(owner: string, record: JourneyRecord) {
   write(realKey(owner), record)
 }

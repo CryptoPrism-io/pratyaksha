@@ -72,3 +72,9 @@ test.describe("invitation after a save", () => {
     expect(inviteAfterSave(open, journey({ lastBlueprintInvite: daysAgo(3) }), { text: "Quiet day." }, now)).toBeNull()
   })
 })
+
+test("one invitation a day of any kind", () => {
+  const s = unlockState(500, journey(), now)
+  const j = journey({ lastBlueprintInvite: now.toISOString().slice(0, 10) })
+  expect(inviteAfterSave(s, j, { text: "Dinner with old friends." }, now)).toBeNull()
+})

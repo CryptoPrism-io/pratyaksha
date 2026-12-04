@@ -5,7 +5,9 @@ import { ONBOARDING_COMPLETED_KEY } from "../lib/onboardingStorage"
 import type { SoulMappingTopicId } from "../lib/gamificationStorage"
 import { earnedKarma, inviteAfterSave, unlockState, type JourneyRecord, type SavedEntry, type UnlockState, type Invitation } from "../lib/unlocks/engine"
 import { isJourneyPreview } from "../lib/unlocks/preview"
-import { saveJourney, saveSimulation, useSimulation, useStoredJourney } from "../lib/unlocks/store"
+import { currentJourney, currentSimulation, saveJourney, saveSimulation, useSimulation, useStoredJourney } from "../lib/unlocks/store"
+import { loadLifeBlueprint } from "../lib/lifeBlueprintStorage"
+import { LADDER } from "../lib/unlocks/ladder"
 
 const DAY_MS = 86_400_000
 
@@ -15,6 +17,32 @@ function onboarded(): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Blueprint steps someone has filled in, read from Life Blueprint's own answers (question ids look like
+ * "career-v1" for a vision line, "career-av1"/"career-l1" for the rest, "open-1" for open questions).
+ */
+function blueprintProgress(): Record<string, string> {
+  const done: Record<string, string> = {}
+  const note = (id: string, at: string) => {
+    if (!done[id] || done[id] < at) done[id] = at
+  }
+  try {
+    const bp = loadLifeBlueprint()
+    for (const r of bp.responses) {
+      if (!r.answer?.trim()) continue
+      const at = r.updatedAt ?? r.answeredAt
+      const [area, kind] = r.questionId.split("-")
+      if (area === "open") note("bp:horizons", at)
+      else if (area === "career") note(kind?.startsWith("v") ? "bp:career:vision" : "bp:career:full", at)
+      else if (LADDER.some((s) => s.id === `bp:${area}`)) note(`bp:${area}`, at)
+    }
+    if (bp.timeHorizonGoals.length > 0) note("bp:horizons", bp.lastUpdatedAt)
+  } catch {
+    // No blueprint yet, or storage blocked.
+  }
+  return done
 }
 
 export interface Journey {
@@ -45,7 +73,10 @@ export function useJourney(): Journey {
   const { entries, now: realNow } = useJournal()
   const simulated = preview && sim !== null
 
-  const record = simulated ? sim.record : stored
+  const record = useMemo<JourneyRecord>(
+    () => (simulated ? sim.record : { ...stored, blueprintReviewed: { ...blueprintProgress(), ...stored.blueprintReviewed } }),
+    [simulated, sim?.record, stored],
+  )
   const now = useMemo(
     () => (simulated ? new Date(new Date(sim.startedAt).getTime() + (sim.day - 1) * DAY_MS) : realNow),
     [simulated, sim?.startedAt, sim?.day, realNow],
@@ -69,10 +100,12 @@ export function useJourney(): Journey {
 
   const update = useCallback(
     (change: (r: JourneyRecord) => JourneyRecord) => {
-      if (simulated && sim) saveSimulation({ ...sim, record: change(sim.record) })
-      else saveJourney(owner, change(stored))
+      // Start from what is stored now, not this render's copy: one action can make two updates.
+      const latestSim = currentSimulation()
+      if (simulated && latestSim) saveSimulation({ ...latestSim, record: change(latestSim.record) })
+      else saveJourney(owner, change(currentJourney(owner)))
     },
-    [simulated, sim, owner, stored],
+    [simulated, owner],
   )
   const today = now.toISOString().slice(0, 10)
 

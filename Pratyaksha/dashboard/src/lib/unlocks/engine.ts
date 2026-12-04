@@ -120,13 +120,14 @@ function touches(entry: SavedEntry, topic: SoulMappingTopicId): boolean {
 }
 
 /**
- * At most one quiet invitation after a save: a Soul Mapping topic the entry touches (not answered in
- * the last 30 days) or one whose season has come round, at most once a day; otherwise a Blueprint area
- * that is new or due for review, at most once a week. Nothing right after an entry with a negative tone.
+ * At most one quiet invitation after a save, and at most one a day of any kind: a Soul Mapping topic
+ * the entry touches (not answered in the last 30 days) or one whose season has come round; otherwise a
+ * Blueprint area that is new or due for review, at most once a week. Nothing after a negative entry.
  */
 export function inviteAfterSave(state: UnlockState, journey: JourneyRecord, entry: SavedEntry, now: Date): Invitation | null {
   if (entry.tone === "negative") return null
   const today = dayKey(now)
+  if (journey.lastSoulInvite === today || journey.lastBlueprintInvite === today) return null
 
   if (journey.lastSoulInvite !== today) {
     const soul = state.steps.filter((s): s is StepState & { kind: "soul" } => s.kind === "soul" && s.open)

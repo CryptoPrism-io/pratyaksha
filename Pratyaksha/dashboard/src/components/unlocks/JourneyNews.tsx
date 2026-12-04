@@ -24,8 +24,10 @@ export function JourneyNews({ className }: { className?: string }) {
   }, [preview, shown, isLoading, state.fresh]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!preview || isLoading) return null
-  const newest = shown?.[shown.length - 1]
-  const others = shown ? shown.length - 1 : 0
+  // Only name steps open now: starting or moving a simulation in preview changes what is open without a reload
+  const stillOpen = shown?.filter((s) => state.steps.some((x) => x.id === s.id && x.open)) ?? []
+  const newest = stillOpen[stillOpen.length - 1]
+  const others = Math.max(0, stillOpen.length - 1)
   const next = state.next
   const pace = untilNext(state, karmaPerDay)
   if (!newest && !next) return null
