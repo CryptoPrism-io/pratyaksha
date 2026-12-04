@@ -5,6 +5,8 @@ import { cn } from "../../lib/utils"
 import { useThumbUi } from "../../lib/thumbUi"
 import { KARMA_COSTS } from "../../lib/gamificationStorage"
 import { CHAT_MODES, getModeMeta, type ChatModeId } from "../../config/chatModes"
+import { isJourneyPreview } from "../../lib/unlocks/preview"
+import { ModeNeedLine } from "../unlocks/ModeNeeds"
 
 interface ModePickerProps {
   value: ChatModeId
@@ -25,6 +27,7 @@ export function ModePicker({ value, onChange, disabled, large }: ModePickerProps
   const [open, setOpen] = useState(false)
   const thumb = useThumbUi()
   const active = getModeMeta(value)
+  const preview = isJourneyPreview()
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -86,6 +89,7 @@ export function ModePicker({ value, onChange, disabled, large }: ModePickerProps
                   <span className="block text-xs text-muted-foreground leading-snug mt-0.5">
                     {thumb ? THUMB_MODE_LINES[m.id] : m.blurb}
                   </span>
+                  {preview && <ModeNeedLine id={m.id} />}
                 </span>
               </button>
             )

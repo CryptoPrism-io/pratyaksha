@@ -13,6 +13,7 @@ import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/st
 import { useJournal } from "../components/patterns/journal"
 import { PeriodButton } from "../components/shared/PeriodControl"
 import { WeekStrip } from "../components/today/WeekStrip"
+import { JourneyNews } from "../components/unlocks/JourneyNews"
 import {
   describePeriod,
   entriesIn,
@@ -73,6 +74,7 @@ export function Today() {
         {greeting(now)}
         {name ? `, ${name}` : ""}
       </h1>
+      <JourneyNews />
       <WeekStrip entries={entries} now={now} />
       <section aria-labelledby="period-title" className="space-y-4">
         <div className="flex items-center justify-between gap-2 border-t-2 border-foreground pt-3">

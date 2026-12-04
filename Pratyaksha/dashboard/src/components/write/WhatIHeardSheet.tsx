@@ -4,11 +4,15 @@ import { BottomSheet } from "./BottomSheet"
 import { MonoNumbers } from "./MonoNumbers"
 import type { EntryAnalysis } from "../../lib/entryResult"
 import type { SaveOutcome } from "./saveOutcome"
+import type { Invitation } from "../../lib/unlocks/engine"
+import { InviteLine } from "../unlocks/InviteLine"
 
 interface WhatIHeardSheetProps {
   /** Null while nothing has been saved; the sheet stays mounted so Back can close it. */
   outcome: SaveOutcome | null
   rewardLine: string
+  /** At most one invitation to go deeper (preview only). */
+  invite?: Invitation | null
   onWriteAnother: () => void
   onDone: () => void
 }
@@ -77,7 +81,7 @@ function wordingFor(outcome: SaveOutcome | null): Wording {
 }
 
 /** Shown after every successful save: what the AI understood, or where the entry is while it waits. */
-export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }: WhatIHeardSheetProps) {
+export function WhatIHeardSheet({ outcome, rewardLine, invite, onWriteAnother, onDone }: WhatIHeardSheetProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Smartphone : Check
   return (
@@ -114,6 +118,7 @@ export function WhatIHeardSheet({ outcome, rewardLine, onWriteAnother, onDone }:
       <p className="mt-4 text-xs text-muted-foreground">
         <MonoNumbers text={rewardLine} />
       </p>
+      {invite && <InviteLine invite={invite} onFollow={onWriteAnother} />}
     </BottomSheet>
   )
 }

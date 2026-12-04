@@ -8,6 +8,7 @@ import { PeriodButton } from "../../components/shared/PeriodControl"
 import { greeting } from "../../components/today/greeting"
 import { describePeriod, thingToNotice } from "../../components/today/periodSentences"
 import { WeekStrip } from "../../components/today/WeekStrip"
+import { JourneyNews } from "../../components/unlocks/JourneyNews"
 import { useAuth } from "../../contexts/AuthContext"
 import { useDemoPersona } from "../../contexts/DemoPersonaContext"
 import { useStreak } from "../../hooks/useStreak"
@@ -60,6 +61,7 @@ export function DesktopToday() {
             {summary}
           </section>
           <div className="min-w-0 space-y-6">
+            <JourneyNews />
             <WeekStrip entries={entries} now={now} />
             {loaded && <PromptList entries={inPeriod.length > 0 ? inPeriod : entries} />}
           </div>
