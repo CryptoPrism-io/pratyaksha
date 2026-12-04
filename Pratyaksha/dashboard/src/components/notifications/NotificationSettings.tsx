@@ -1,9 +1,7 @@
 // Notification Settings Component
-import { Bell, BellOff, Clock, Flame, Calendar, Globe, Moon, AlertCircle } from "lucide-react"
 import { useNotifications } from "@/hooks/useNotifications"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
@@ -12,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { cn } from "@/lib/utils"
 import {
   getDefaultTimesForFrequency,
   getFrequencyLabel,
@@ -37,6 +34,12 @@ const TIMEZONES = [
   { value: "UTC", label: "UTC" },
 ]
 
+const PRIMARY =
+  "inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+const HAIRLINE =
+  "inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded border border-border bg-transparent px-4 text-sm font-medium transition-colors hover:text-primary disabled:opacity-50"
+const TIME = "min-h-11 rounded border border-border bg-background px-3 font-mono text-sm tabular-nums"
+
 export function NotificationSettings() {
   const {
     isSupported,
@@ -53,16 +56,9 @@ export function NotificationSettings() {
   // Not supported state
   if (!isSupported) {
     return (
-      <div className="rounded-lg border p-4">
-        <div className="flex items-center gap-3 text-muted-foreground">
-          <BellOff className="h-5 w-5" />
-          <div>
-            <p className="font-medium">Notifications Not Available</p>
-            <p className="text-sm">
-              Push notifications are not supported in this browser.
-            </p>
-          </div>
-        </div>
+      <div className="border-t border-border py-3 text-sm">
+        <p className="font-medium">Reminders are not available here</p>
+        <p className="text-muted-foreground">This browser does not support push notifications.</p>
       </div>
     )
   }
@@ -70,17 +66,9 @@ export function NotificationSettings() {
   // Permission denied state
   if (permission === "denied") {
     return (
-      <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4">
-        <div className="flex items-center gap-3 text-destructive">
-          <BellOff className="h-5 w-5" />
-          <div>
-            <p className="font-medium">Notifications Blocked</p>
-            <p className="text-sm text-muted-foreground">
-              Please enable notifications in your browser settings to receive
-              reminders.
-            </p>
-          </div>
-        </div>
+      <div className="border-t border-border py-3 text-sm">
+        <p className="font-medium text-destructive">Notifications are blocked</p>
+        <p className="text-muted-foreground">Allow notifications for this site in your browser settings to get reminders.</p>
       </div>
     )
   }
@@ -102,82 +90,43 @@ export function NotificationSettings() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Error display */}
+    <div className="text-sm">
       {error && (
-        <div className="rounded-lg border border-amber-500/50 bg-amber-500/5 p-4">
-          <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400">
-            <AlertCircle className="h-5 w-5 flex-shrink-0" />
-            <div>
-              <p className="font-medium">Setup Issue</p>
-              <p className="text-sm text-muted-foreground">{error}</p>
-            </div>
-          </div>
+        <div className="border-t border-border py-3">
+          <p className="font-medium text-destructive">Reminders could not be set up</p>
+          <p className="text-muted-foreground">{error}</p>
         </div>
       )}
 
       {/* Main toggle */}
-      <div className="flex items-center justify-between rounded-lg border p-4">
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full",
-              isEnabled ? "bg-primary/10" : "bg-muted"
-            )}
-          >
-            {isEnabled ? (
-              <Bell className="h-5 w-5 text-primary" />
-            ) : (
-              <BellOff className="h-5 w-5 text-muted-foreground" />
-            )}
-          </div>
-          <div>
-            <Label htmlFor="notifications-toggle" className="text-base font-medium">
-              Push Notifications
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              {isEnabled
-                ? "You'll receive reminders and updates"
-                : "Enable to get journaling reminders"}
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-4 border-t border-border py-3">
+        <div className="min-w-0">
+          <p className="font-medium">Push notifications</p>
+          <p className="text-muted-foreground">
+            {isEnabled ? "On: you get journaling reminders." : "Off. Turn on to get journaling reminders."}
+          </p>
         </div>
-
-        {isEnabled ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={disableNotifications}
-            disabled={isLoading}
-          >
-            Disable
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            onClick={enableNotifications}
-            disabled={isLoading}
-          >
-            {isLoading ? "Enabling..." : "Enable"}
-          </Button>
-        )}
+        <button
+          id="notifications-toggle"
+          type="button"
+          onClick={isEnabled ? disableNotifications : enableNotifications}
+          disabled={isLoading}
+          className={isEnabled ? HAIRLINE : PRIMARY}
+        >
+          {isEnabled ? "Turn off" : isLoading ? "Turning on…" : "Turn on"}
+        </button>
       </div>
 
-      {/* Notification preferences - only show when enabled */}
       {isEnabled && (
-        <div className="space-y-6">
-          {/* Timezone section */}
-          <div className="rounded-lg border p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-muted-foreground" />
-              <h4 className="font-medium">Timezone</h4>
-            </div>
+        <>
+          <div className="space-y-2 border-t border-border py-3">
+            <p className="font-medium">Time zone</p>
             <Select
               value={preferences.timezone}
               onValueChange={(value) => updatePreferences({ timezone: value })}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select timezone" />
+              <SelectTrigger aria-label="Time zone" className="min-h-11 w-full shadow-none">
+                <SelectValue placeholder="Select time zone" />
               </SelectTrigger>
               <SelectContent>
                 {TIMEZONES.map((tz) => (
@@ -187,147 +136,90 @@ export function NotificationSettings() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              Auto-detected from your browser. Change if needed.
-            </p>
+            <p className="text-xs text-muted-foreground">Taken from your browser. Change it if it is wrong.</p>
           </div>
 
-          {/* Frequency section */}
-          <div className="rounded-lg border p-4 space-y-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              <h4 className="font-medium">Reminder Frequency</h4>
-            </div>
-
+          <div className="space-y-2 border-t border-border py-3">
+            <p className="font-medium">How often</p>
             <RadioGroup
               value={preferences.frequency}
               onValueChange={(value) => handleFrequencyChange(value as NotificationFrequency)}
-              className="space-y-3"
+              className="gap-0"
             >
-              {(["hourly", "3x_daily", "2x_daily", "1x_daily"] as NotificationFrequency[]).map(
-                (freq) => (
-                  <div key={freq} className="flex items-center space-x-3">
-                    <RadioGroupItem value={freq} id={freq} />
-                    <Label htmlFor={freq} className="font-normal cursor-pointer">
-                      {getFrequencyLabel(freq)}
-                    </Label>
-                  </div>
-                )
-              )}
+              {(["hourly", "3x_daily", "2x_daily", "1x_daily"] as NotificationFrequency[]).map((freq) => (
+                <Label key={freq} htmlFor={freq} className="flex min-h-11 cursor-pointer items-center gap-3 font-normal">
+                  <RadioGroupItem value={freq} id={freq} />
+                  {getFrequencyLabel(freq)}
+                </Label>
+              ))}
             </RadioGroup>
 
-            {/* Custom times - show for non-hourly frequencies */}
             {preferences.frequency !== "hourly" && preferences.customTimes.length > 0 && (
-              <div className="mt-4 pl-7 space-y-2">
-                <Label className="text-sm text-muted-foreground">
-                  Notification times:
-                </Label>
+              <div className="space-y-1 pt-1">
+                <p className="text-xs text-muted-foreground">Reminder times</p>
                 <div className="flex flex-wrap gap-3">
                   {preferences.customTimes.map((time, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <input
-                        type="time"
-                        value={time}
-                        onChange={(e) => handleTimeChange(index, e.target.value)}
-                        className="rounded-md border bg-background px-3 py-1.5 text-sm"
-                      />
-                    </div>
+                    <input
+                      key={index}
+                      type="time"
+                      aria-label={`Reminder time ${index + 1}`}
+                      value={time}
+                      onChange={(e) => handleTimeChange(index, e.target.value)}
+                      className={TIME}
+                    />
                   ))}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Quiet hours section */}
-          <div className="rounded-lg border p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Moon className="h-4 w-4 text-muted-foreground" />
-              <h4 className="font-medium">Quiet Hours</h4>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              No notifications during these hours
-            </p>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="quiet-start" className="text-sm text-muted-foreground">
-                  From:
-                </Label>
-                <input
-                  type="time"
-                  id="quiet-start"
-                  value={preferences.quietHoursStart}
-                  onChange={(e) =>
-                    updatePreferences({ quietHoursStart: e.target.value })
-                  }
-                  className="rounded-md border bg-background px-3 py-1.5 text-sm"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Label htmlFor="quiet-end" className="text-sm text-muted-foreground">
-                  To:
-                </Label>
-                <input
-                  type="time"
-                  id="quiet-end"
-                  value={preferences.quietHoursEnd}
-                  onChange={(e) =>
-                    updatePreferences({ quietHoursEnd: e.target.value })
-                  }
-                  className="rounded-md border bg-background px-3 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Other notification types */}
-          <div className="rounded-lg border p-4 space-y-4">
-            <h4 className="font-medium">Other Notifications</h4>
-
-            {/* Streak at risk */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Flame className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <Label htmlFor="streak-risk" className="font-normal">
-                    Streak at Risk
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Alert when your streak might be lost
-                  </p>
-                </div>
-              </div>
-              <Switch
-                id="streak-risk"
-                checked={preferences.streakAtRisk}
-                onCheckedChange={(checked) =>
-                  updatePreferences({ streakAtRisk: checked })
-                }
+          <div className="space-y-2 border-t border-border py-3">
+            <p className="font-medium">Quiet hours</p>
+            <p className="text-muted-foreground">No reminders between these times.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Label htmlFor="quiet-start" className="font-normal text-muted-foreground">From</Label>
+              <input
+                type="time"
+                id="quiet-start"
+                value={preferences.quietHoursStart}
+                onChange={(e) => updatePreferences({ quietHoursStart: e.target.value })}
+                className={TIME}
               />
-            </div>
-
-            {/* Weekly summary */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <Label htmlFor="weekly-summary" className="font-normal">
-                    Weekly Summary
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Get your weekly insights every Sunday
-                  </p>
-                </div>
-              </div>
-              <Switch
-                id="weekly-summary"
-                checked={preferences.weeklySummary}
-                onCheckedChange={(checked) =>
-                  updatePreferences({ weeklySummary: checked })
-                }
+              <Label htmlFor="quiet-end" className="font-normal text-muted-foreground">to</Label>
+              <input
+                type="time"
+                id="quiet-end"
+                value={preferences.quietHoursEnd}
+                onChange={(e) => updatePreferences({ quietHoursEnd: e.target.value })}
+                className={TIME}
               />
             </div>
           </div>
-        </div>
+
+          <Label htmlFor="streak-risk" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-t border-border py-3 font-normal">
+            <span>
+              <span className="block font-medium">Streak at risk</span>
+              <span className="block text-muted-foreground">A reminder when your streak might end.</span>
+            </span>
+            <Switch
+              id="streak-risk"
+              checked={preferences.streakAtRisk}
+              onCheckedChange={(checked) => updatePreferences({ streakAtRisk: checked })}
+            />
+          </Label>
+
+          <Label htmlFor="weekly-summary" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-t border-border py-3 font-normal">
+            <span>
+              <span className="block font-medium">Weekly summary</span>
+              <span className="block text-muted-foreground">Your week in review, every Sunday.</span>
+            </span>
+            <Switch
+              id="weekly-summary"
+              checked={preferences.weeklySummary}
+              onCheckedChange={(checked) => updatePreferences({ weeklySummary: checked })}
+            />
+          </Label>
+        </>
       )}
     </div>
   )

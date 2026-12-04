@@ -1,261 +1,103 @@
-// Soul Mapping Progress - Shows all 17 topics with completion status and tier locks
-import { Check, Lock, ChevronDown, Sparkles, Baby, Heart, Smile, Users, Target, Flame, User, CloudRain, Moon, PenLine } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useKarma } from "../../contexts/KarmaContext";
-import type { UnlockTier } from "../../lib/gamificationStorage";
-import {
-  SOUL_MAPPING_TOPICS,
-  UNLOCK_THRESHOLDS,
-} from "../../lib/gamificationStorage";
-import { cn } from "../../lib/utils";
+// Soul Mapping: the 17 topics as a ruled list grouped by level, each opening Write with its question.
+import { useNavigate } from "react-router-dom"
+import { useKarma } from "../../contexts/KarmaContext"
+import { useLayout } from "../../lib/layoutMode"
+import type { UnlockTier } from "../../lib/gamificationStorage"
+import { SOUL_MAPPING_TOPICS, UNLOCK_THRESHOLDS } from "../../lib/gamificationStorage"
+import { cn } from "../../lib/utils"
 
-// Topic metadata - matching PROFILE_CATEGORIES from GuidedEntryForm
-const TOPIC_META: Record<string, { name: string; icon: React.ReactNode; color: string }> = {
-  // Surface
-  childhood: { name: "Childhood Memories", icon: <Baby className="h-4 w-4" />, color: "text-sky-400" },
-  joys: { name: "Peak Joys", icon: <Sparkles className="h-4 w-4" />, color: "text-yellow-400" },
-  friendships: { name: "Friendships", icon: <Smile className="h-4 w-4" />, color: "text-pink-400" },
-  interests: { name: "Passions & Hobbies", icon: <Heart className="h-4 w-4" />, color: "text-rose-400" },
-  // Deep
-  parents: { name: "Parental Bond", icon: <Users className="h-4 w-4" />, color: "text-orange-400" },
-  siblings: { name: "Siblings & Family", icon: <Users className="h-4 w-4" />, color: "text-teal-400" },
-  love: { name: "Love & Romance", icon: <Heart className="h-4 w-4" />, color: "text-red-400" },
-  career: { name: "Work & Purpose", icon: <Target className="h-4 w-4" />, color: "text-emerald-400" },
-  "turning-points": { name: "Turning Points", icon: <Flame className="h-4 w-4" />, color: "text-amber-400" },
-  body: { name: "Body & Health", icon: <User className="h-4 w-4" />, color: "text-lime-400" },
-  // Core
-  wounds: { name: "Emotional Wounds", icon: <Flame className="h-4 w-4" />, color: "text-red-500" },
-  fears: { name: "Deepest Fears", icon: <CloudRain className="h-4 w-4" />, color: "text-slate-400" },
-  regrets: { name: "Regrets & What-Ifs", icon: <Moon className="h-4 w-4" />, color: "text-indigo-400" },
-  shadow: { name: "Shadow Self", icon: <Moon className="h-4 w-4" />, color: "text-zinc-400" },
-  identity: { name: "Core Identity", icon: <User className="h-4 w-4" />, color: "text-violet-400" },
-  beliefs: { name: "Beliefs & Spirituality", icon: <Sparkles className="h-4 w-4" />, color: "text-purple-400" },
-  mortality: { name: "Death & Legacy", icon: <Moon className="h-4 w-4" />, color: "text-gray-400" },
-};
-
-const TIER_INFO: Record<UnlockTier, { label: string; color: string; bgColor: string; description: string; threshold: number }> = {
-  surface: {
-    label: "Surface",
-    color: "text-sky-400",
-    bgColor: "bg-sky-500/10",
-    description: "Easy starting points",
-    threshold: UNLOCK_THRESHOLDS.SURFACE,
-  },
-  deep: {
-    label: "Deep",
-    color: "text-amber-400",
-    bgColor: "bg-amber-500/10",
-    description: "Requires reflection",
-    threshold: UNLOCK_THRESHOLDS.DEEP,
-  },
-  core: {
-    label: "Core",
-    color: "text-violet-400",
-    bgColor: "bg-violet-500/10",
-    description: "Deepest vulnerability",
-    threshold: UNLOCK_THRESHOLDS.CORE,
-  },
-};
-
-interface SoulMappingProgressProps {
-  className?: string;
-  compact?: boolean;
+interface TopicMeta {
+  name: string
+  /** The question Write opens with. */
+  prompt: string
 }
 
-export function SoulMappingProgress({ className, compact = false }: SoulMappingProgressProps) {
-  const { soulMappingProgress, isTierUnlocked, isTopicCompleted, entriesUntilNextLevel, nextUnlockLevel } = useKarma();
-  const [expandedTiers, setExpandedTiers] = useState<Set<UnlockTier>>(new Set(["surface"]));
-  const navigate = useNavigate();
+const TOPICS: Record<string, TopicMeta> = {
+  childhood: { name: "Childhood memories", prompt: "What's your earliest happy memory?" },
+  joys: { name: "Peak joys", prompt: "The happiest day of your life..." },
+  friendships: { name: "Friendships", prompt: "Who was your first best friend?" },
+  interests: { name: "Passions and hobbies", prompt: "What activity makes you lose track of time?" },
+  parents: { name: "Parental bond", prompt: "How would you describe your mother?" },
+  siblings: { name: "Siblings and family", prompt: "Describe your sibling relationships..." },
+  love: { name: "Love and romance", prompt: "Your first love — what was it like?" },
+  career: { name: "Work and purpose", prompt: "What work makes you feel meaningful?" },
+  "turning-points": { name: "Turning points", prompt: "A decision that altered your life path..." },
+  body: { name: "Body and health", prompt: "How do you feel about your body?" },
+  wounds: { name: "Emotional wounds", prompt: "A pain you've carried for years..." },
+  fears: { name: "Deepest fears", prompt: "What fear controls your decisions?" },
+  regrets: { name: "Regrets and what-ifs", prompt: "Your biggest regret in life..." },
+  shadow: { name: "Shadow self", prompt: "A part of yourself you're ashamed of..." },
+  identity: { name: "Core identity", prompt: "What values define you at your core?" },
+  beliefs: { name: "Beliefs and spirituality", prompt: "How has your spirituality evolved?" },
+  mortality: { name: "Death and legacy", prompt: "What do you want your legacy to be?" },
+}
 
-  const toggleTier = (tier: UnlockTier) => {
-    setExpandedTiers(prev => {
-      const next = new Set(prev);
-      if (next.has(tier)) {
-        next.delete(tier);
-      } else {
-        next.add(tier);
-      }
-      return next;
-    });
-  };
+const LEVELS: { tier: UnlockTier; label: string; description: string; threshold: number }[] = [
+  { tier: "surface", label: "Surface", description: "Easy starting points", threshold: UNLOCK_THRESHOLDS.SURFACE },
+  { tier: "deep", label: "Deep", description: "Needs some reflection", threshold: UNLOCK_THRESHOLDS.DEEP },
+  { tier: "core", label: "Core", description: "The most personal", threshold: UNLOCK_THRESHOLDS.CORE },
+]
 
-  const renderTier = (tier: UnlockTier, topics: readonly string[]) => {
-    const info = TIER_INFO[tier];
-    const isUnlocked = isTierUnlocked(tier);
-    const isExpanded = expandedTiers.has(tier);
-    const tierProgress = soulMappingProgress.byTier[tier];
+interface SoulMappingProgressProps {
+  className?: string
+}
 
-    return (
-      <div key={tier} className="space-y-2">
-        {/* Tier Header */}
-        <button
-          onClick={() => toggleTier(tier)}
-          className={cn(
-            "w-full flex items-center justify-between p-3 rounded-lg transition-colors",
-            info.bgColor,
-            "hover:opacity-90",
-            !isUnlocked && "opacity-60"
-          )}
-        >
-          <div className="flex items-center gap-3">
-            <div className={cn(
-              "flex items-center justify-center h-6 w-6 rounded-full",
-              isUnlocked ? "bg-background" : "bg-muted"
-            )}>
-              {isUnlocked ? (
-                <span className={cn("text-xs font-bold", info.color)}>
-                  {tierProgress.completed}
-                </span>
-              ) : (
-                <Lock className="h-3 w-3 text-muted-foreground" />
-              )}
-            </div>
-            <div className="text-left">
-              <div className="flex items-center gap-2">
-                <span className={cn("text-sm font-medium", info.color)}>{info.label}</span>
-                {!isUnlocked && (
-                  <span className="text-xs text-muted-foreground">
-                    ({info.threshold} entries)
-                  </span>
-                )}
-              </div>
-              {!compact && (
-                <p className="text-xs text-muted-foreground">{info.description}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              {tierProgress.completed}/{tierProgress.total}
-            </span>
-            <ChevronDown className={cn(
-              "h-4 w-4 text-muted-foreground transition-transform",
-              isExpanded && "rotate-180"
-            )} />
-          </div>
-        </button>
+export function SoulMappingProgress({ className }: SoulMappingProgressProps) {
+  const { soulMappingProgress, isTierUnlocked, isTopicCompleted } = useKarma()
+  const navigate = useNavigate()
+  const layout = useLayout()
 
-        {/* Topics List */}
-        {isExpanded && (
-          <div className={cn(
-            "grid gap-2 pl-4",
-            compact ? "grid-cols-1" : "grid-cols-2"
-          )}>
-            {topics.map(topicId => {
-              const meta = TOPIC_META[topicId];
-              const isCompleted = isTopicCompleted(topicId);
-
-              const cardContent = (
-                <>
-                  {/* Status Icon */}
-                  <div className={cn(
-                    "flex items-center justify-center h-5 w-5 rounded-full flex-shrink-0",
-                    isCompleted ? "bg-emerald-500" : isUnlocked ? "bg-muted" : "bg-muted/50"
-                  )}>
-                    {isCompleted ? (
-                      <Check className="h-3 w-3 text-white" />
-                    ) : isUnlocked ? (
-                      <span className={meta.color}>{meta.icon}</span>
-                    ) : (
-                      <Lock className="h-2.5 w-2.5 text-muted-foreground" />
-                    )}
-                  </div>
-
-                  {/* Topic Name */}
-                  <span className={cn(
-                    "text-xs font-medium truncate flex-1 text-left",
-                    isCompleted ? "text-emerald-600 dark:text-emerald-400" : ""
-                  )}>
-                    {meta?.name || topicId}
-                  </span>
-
-                  {/* Write hint — only for unlocked uncompleted topics */}
-                  {isUnlocked && !isCompleted && (
-                    <PenLine className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                  )}
-                </>
-              );
-
-              if (isUnlocked) {
-                return (
-                  <button
-                    key={topicId}
-                    onClick={() => navigate(`/logs?topic=${topicId}`)}
-                    className={cn(
-                      "group flex items-center gap-2 p-2 rounded-lg border transition-colors text-left w-full",
-                      isCompleted
-                        ? "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/15"
-                        : "bg-muted/30 border-border/50 hover:border-primary/40 hover:bg-primary/5 cursor-pointer"
-                    )}
-                  >
-                    {cardContent}
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={topicId}
-                  className="flex items-center gap-2 p-2 rounded-lg border bg-muted/20 border-transparent opacity-50"
-                >
-                  {cardContent}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    );
-  };
+  // The classic Logs page records a finished topic; the new Write page takes the question as a prompt.
+  const open = (topicId: string) =>
+    navigate(layout === "classic" ? `/logs?topic=${topicId}` : `/write?prompt=${encodeURIComponent(TOPICS[topicId].prompt)}`)
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold">Soul Mapping</h3>
-          <p className="text-xs text-muted-foreground">
-            {soulMappingProgress.completed} of {soulMappingProgress.total} topics completed
-          </p>
-        </div>
-        <div className="text-right">
-          <span className="text-2xl font-bold">{soulMappingProgress.percentage}%</span>
-        </div>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div
-          className="h-full bg-violet-500/60 transition-colors duration-500"
-          style={{ width: `${soulMappingProgress.percentage}%` }}
-        />
-      </div>
-
-      {/* Next unlock hint */}
-      {nextUnlockLevel && entriesUntilNextLevel > 0 && (
-        <div className={cn(
-          "flex items-center gap-2 p-2 rounded-lg text-xs",
-          TIER_INFO[nextUnlockLevel].bgColor
-        )}>
-          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-          <span>
-            <span className="font-medium">{entriesUntilNextLevel}</span> more{" "}
-            {entriesUntilNextLevel === 1 ? "entry" : "entries"} to unlock{" "}
-            <span className={cn("font-medium", TIER_INFO[nextUnlockLevel].color)}>
-              {TIER_INFO[nextUnlockLevel].label}
-            </span>{" "}
-            level
-          </span>
-        </div>
-      )}
-
-      {/* Tiers */}
-      <div className="space-y-3">
-        {renderTier("surface", SOUL_MAPPING_TOPICS.surface)}
-        {renderTier("deep", SOUL_MAPPING_TOPICS.deep)}
-        {renderTier("core", SOUL_MAPPING_TOPICS.core)}
-      </div>
+    <div className={cn("space-y-6", className)}>
+      {LEVELS.map(({ tier, label, description, threshold }) => {
+        const isOpen = isTierUnlocked(tier)
+        const progress = soulMappingProgress.byTier[tier]
+        return (
+          <div key={tier}>
+            <div className="flex items-baseline justify-between gap-4 pb-1">
+              <h3 className="font-serif text-base font-medium">
+                {label}
+                <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">
+                  {isOpen ? description : <>Opens at <span className="font-mono tabular-nums">{threshold}</span> entries</>}
+                </span>
+              </h3>
+              <span className="font-mono text-sm tabular-nums text-muted-foreground" aria-label={`${progress.completed} of ${progress.total} done`}>
+                {progress.completed}/{progress.total}
+              </span>
+            </div>
+            <ul className="border-b border-border">
+              {SOUL_MAPPING_TOPICS[tier].map((topicId) => {
+                const meta = TOPICS[topicId]
+                const done = isTopicCompleted(topicId)
+                const status = done ? "Done" : isOpen ? "Write" : "Not open yet"
+                return (
+                  <li key={topicId} className="border-t border-border">
+                    {isOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => open(topicId)}
+                        className="flex min-h-11 w-full items-center justify-between gap-4 py-2 text-left text-sm transition-colors hover:text-primary"
+                      >
+                        <span>{meta.name}</span>
+                        <span className={cn("text-xs", done ? "text-primary" : "text-muted-foreground")}>{status}</span>
+                      </button>
+                    ) : (
+                      <div className="flex min-h-11 items-center justify-between gap-4 py-2 text-sm text-muted-foreground">
+                        <span>{meta.name}</span>
+                        <span className="text-xs">{status}</span>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )
+      })}
     </div>
-  );
+  )
 }
