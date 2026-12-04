@@ -4,10 +4,14 @@ import { Button } from "../../ui/button"
 import type { EntryAnalysis } from "../../../lib/entryResult"
 import { MonoNumbers } from "../../write/MonoNumbers"
 import type { SaveOutcome } from "../../write/saveOutcome"
+import type { Invitation } from "../../../lib/unlocks/engine"
+import { InviteLine } from "../../unlocks/InviteLine"
 
 interface SaveResultProps {
   outcome: SaveOutcome
   rewardLine: string
+  /** At most one invitation to go deeper (preview only). */
+  invite?: Invitation | null
   onWriteAnother: () => void
 }
 
@@ -75,7 +79,7 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
 }
 
 /** What the AI understood, or where the entry is while it waits; a ruled section under the editor after Save. */
-export function SaveResult({ outcome, rewardLine, onWriteAnother }: SaveResultProps) {
+export function SaveResult({ outcome, rewardLine, invite, onWriteAnother }: SaveResultProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Laptop : Check
   return (
@@ -103,6 +107,7 @@ export function SaveResult({ outcome, rewardLine, onWriteAnother }: SaveResultPr
           <MonoNumbers text={rewardLine} />
         </p>
       )}
+      {invite && <InviteLine invite={invite} onFollow={onWriteAnother} />}
       <div className="mt-4 flex items-center gap-2">
         <Button variant="outline" className="h-10 rounded border-border bg-transparent shadow-none hover:bg-transparent hover:text-primary" onClick={onWriteAnother}>
           Write another

@@ -17,6 +17,8 @@ import { AboutYou } from "../components/profile/AboutYou"
 import { ThemeChoice } from "../components/profile/ThemeChoice"
 import { DownloadEntries } from "../components/profile/DownloadEntries"
 import type { ExportOwner } from "../components/profile/exportEntries"
+import { JourneySoulList } from "../components/unlocks/JourneySoulList"
+import { useJourney } from "../hooks/useJourney"
 
 const DASH = "—"
 
@@ -49,6 +51,7 @@ export function Profile() {
   const { entryDates } = useStreak(list.data)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [profile, setProfile] = useState(loadOnboardingProfile)
+  const { preview } = useJourney()
 
   useEffect(() => {
     if (!location.hash) {
@@ -144,7 +147,7 @@ export function Profile() {
           title="Soul Mapping"
           lead="Seventeen questions about who you are, in three levels. Pick one to write about it."
         >
-          <SoulMappingProgress />
+          {preview ? <JourneySoulList /> : <SoulMappingProgress />}
         </Section>
 
         <Section id="life-blueprint" title="Life Blueprint">

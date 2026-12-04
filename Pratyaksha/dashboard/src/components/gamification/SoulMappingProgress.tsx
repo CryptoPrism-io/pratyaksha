@@ -12,7 +12,7 @@ interface TopicMeta {
   prompt: string
 }
 
-const TOPICS: Record<string, TopicMeta> = {
+export const TOPICS: Record<string, TopicMeta> = {
   childhood: { name: "Childhood memories", prompt: "What's your earliest happy memory?" },
   joys: { name: "Peak joys", prompt: "The happiest day of your life..." },
   friendships: { name: "Friendships", prompt: "Who was your first best friend?" },

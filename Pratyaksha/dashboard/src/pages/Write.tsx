@@ -25,11 +25,14 @@ import { useSpeechToText } from "../hooks/useSpeechToText"
 import { useStreak } from "../hooks/useStreak"
 import { useWriteDraft } from "../hooks/useWriteDraft"
 import { TAB_BAR_HEIGHT_PX } from "../lib/thumbLayout"
+import type { Invitation } from "../lib/unlocks/engine"
+import { PreviousAnswer } from "../components/unlocks/PreviousAnswer"
+import { useWriteJourney } from "../components/unlocks/useWriteJourney"
 
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null }
   | { status: "failed"; message: string }
 
 /** The date / draft row (44px) plus room for the close badge sonner hangs off each toast's corner. */
@@ -55,6 +58,7 @@ export function Write() {
   // State lags a render behind, so two presses in one frame would both see "idle".
   const saving = useRef(false)
   const keyboardInset = useKeyboardInset()
+  const journey = useWriteJourney()
 
   const { isOnline, submitEntry } = useOffline()
   const { earnKarma } = useKarma()
@@ -74,17 +78,21 @@ export function Write() {
   const voiceSupported = typeof MediaRecorder !== "undefined"
 
   const linkedPrompt = searchParams.get("prompt")
+  const linkedTopic = searchParams.get("topic")
   useEffect(() => {
-    if (!linkedPrompt) return
-    setPrompt(linkedPrompt)
+    if (!linkedPrompt && !linkedTopic) return
+    const topicQuestion = journey.choose(linkedTopic)
+    const next = linkedPrompt ?? topicQuestion
+    if (next) setPrompt(next)
     setSearchParams(
       (params) => {
         params.delete("prompt")
+        params.delete("topic")
         return params
       },
       { replace: true },
     )
-  }, [linkedPrompt, setPrompt, setSearchParams])
+  }, [linkedPrompt, linkedTopic, setPrompt, setSearchParams]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = save.status === "saving" || speech.isRecording || speech.isProcessing
   const canSave = hasOwnWords(text) && !busy
@@ -108,7 +116,8 @@ export function Write() {
       if (note?.celebrate) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
-      setSave({ status: "saved", outcome, rewardLine })
+      const invite = journey.afterSave(words, outcome)
+      setSave({ status: "saved", outcome, rewardLine, invite })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -134,6 +143,7 @@ export function Write() {
   const keyboardOpen = keyboardInset > 0
   const showWelcome = !text && !prompt && !keyboardOpen && save.status === "idle" && !speech.isRecording && !speech.isProcessing
   const pickPrompt = (next: string | null) => {
+    journey.forget()
     setPrompt(next)
     textarea.current?.focus()
   }
@@ -152,7 +162,16 @@ export function Write() {
       <WriteHeader draftStatus={draft.status} offline={!isOnline} />
 
       <main className="flex min-h-0 flex-1 flex-col px-4">
-        {prompt && <PromptLine prompt={prompt} onDismiss={() => setPrompt(null)} />}
+        {journey.previous && <PreviousAnswer answer={journey.previous} />}
+        {prompt && (
+          <PromptLine
+            prompt={prompt}
+            onDismiss={() => {
+              journey.forget()
+              setPrompt(null)
+            }}
+          />
+        )}
         <label htmlFor="write-text" className="sr-only">
           Your entry
         </label>
@@ -262,6 +281,7 @@ export function Write() {
       <WhatIHeardSheet
         outcome={save.status === "saved" ? save.outcome : null}
         rewardLine={save.status === "saved" ? save.rewardLine : ""}
+        invite={save.status === "saved" ? save.invite : null}
         onWriteAnother={writeAnother}
         onDone={() => navigate("/journal", { replace: true })}
       />

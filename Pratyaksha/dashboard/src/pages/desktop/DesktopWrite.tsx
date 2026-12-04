@@ -22,11 +22,14 @@ import { useHeldRecordings } from "../../hooks/useHeldRecordings"
 import { useSpeechToText } from "../../hooks/useSpeechToText"
 import { useStreak } from "../../hooks/useStreak"
 import { useWriteDraft, type DraftStatus } from "../../hooks/useWriteDraft"
+import type { Invitation } from "../../lib/unlocks/engine"
+import { PreviousAnswer } from "../../components/unlocks/PreviousAnswer"
+import { useWriteJourney } from "../../components/unlocks/useWriteJourney"
 
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null }
   | { status: "failed"; message: string }
 
 const SIGN_IN_TO_SAVE = "Saving needs an account. Sign in to save entries to your journal."
@@ -58,6 +61,7 @@ export function DesktopWrite() {
   const textarea = useRef<HTMLTextAreaElement>(null)
   // State lags a render behind, so two presses in one frame would both see "idle".
   const saving = useRef(false)
+  const journey = useWriteJourney()
 
   const { isOnline, submitEntry } = useOffline()
   const { earnKarma } = useKarma()
@@ -77,17 +81,21 @@ export function DesktopWrite() {
   const voiceSupported = typeof MediaRecorder !== "undefined"
 
   const linkedPrompt = searchParams.get("prompt")
+  const linkedTopic = searchParams.get("topic")
   useEffect(() => {
-    if (!linkedPrompt) return
-    setPrompt(linkedPrompt)
+    if (!linkedPrompt && !linkedTopic) return
+    const topicQuestion = journey.choose(linkedTopic)
+    const next = linkedPrompt ?? topicQuestion
+    if (next) setPrompt(next)
     setSearchParams(
       (params) => {
         params.delete("prompt")
+        params.delete("topic")
         return params
       },
       { replace: true },
     )
-  }, [linkedPrompt, setPrompt, setSearchParams])
+  }, [linkedPrompt, linkedTopic, setPrompt, setSearchParams]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = save.status === "saving" || speech.isRecording || speech.isProcessing
   const canSave = hasOwnWords(text) && !busy
@@ -109,7 +117,8 @@ export function DesktopWrite() {
       const note = outcome.kind === "on-device" ? null : streakNote(streak, loggedToday, entries.length)
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
-      setSave({ status: "saved", outcome, rewardLine })
+      const invite = journey.afterSave(words, outcome)
+      setSave({ status: "saved", outcome, rewardLine, invite })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -133,6 +142,7 @@ export function DesktopWrite() {
   }
 
   const pickPrompt = (next: string | null) => {
+    journey.forget()
     setPrompt(next)
     textarea.current?.focus()
   }
@@ -156,7 +166,16 @@ export function DesktopWrite() {
           <BacklogBanner />
 
           <div className="rounded border border-border bg-card px-5 pb-2 pt-3 transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground">
-            {prompt && <PromptLine prompt={prompt} onDismiss={() => setPrompt(null)} />}
+            {journey.previous && <PreviousAnswer answer={journey.previous} />}
+            {prompt && (
+              <PromptLine
+                prompt={prompt}
+                onDismiss={() => {
+                  journey.forget()
+                  setPrompt(null)
+                }}
+              />
+            )}
             <label htmlFor="write-text" className="sr-only">
               Your entry
             </label>
@@ -224,7 +243,7 @@ export function DesktopWrite() {
 
           <div className="space-y-3" aria-live="polite">
             {save.status === "saved" && (
-              <SaveResult outcome={save.outcome} rewardLine={save.rewardLine} onWriteAnother={writeAnother} />
+              <SaveResult outcome={save.outcome} rewardLine={save.rewardLine} invite={save.invite} onWriteAnother={writeAnother} />
             )}
             {save.status === "failed" && (
               <WriteNotice
