@@ -33,10 +33,16 @@ const ENERGY: Record<string, number> = {
 }
 const energyOf = (entry: Entry) => ENERGY[entry.inferredEnergy] ?? 0.5
 
-export function petalUnit(kind: PeriodRef["kind"]): PetalUnit {
-  if (kind === "month") return "day"
-  if (kind === "all") return "week"
-  return "entry"
+/**
+ * What one petal stands for. Given the period's entries, the finest unit that still fits in one
+ * flower: each entry if there are few, else each writing day, else each week. Without them, the
+ * period's usual unit.
+ */
+export function petalUnit(kind: PeriodRef["kind"], entries?: readonly Entry[]): PetalUnit {
+  if (!entries) return kind === "month" ? "day" : kind === "all" ? "week" : "entry"
+  if (kind === "day" || kind === "week" || entries.length <= MAX_PETALS) return "entry"
+  const days = new Set(entries.map((e) => e.date.slice(0, 10))).size
+  return kind === "month" || days <= MAX_PETALS ? "day" : "week"
 }
 
 /** The Monday that starts an entry's week, as YYYY-MM-DD. */

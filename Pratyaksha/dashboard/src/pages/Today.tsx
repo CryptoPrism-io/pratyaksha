@@ -47,7 +47,7 @@ export function Today() {
   const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
   const caption = periodCaption(entries, period.rangeRef, now)
   const { streak, loggedToday } = useStreak(entries)
-  const unit = petalUnit(period.rangeRef.kind)
+  const unit = petalUnit(period.rangeRef.kind, inPeriod)
   const petals = useMemo(() => petalsFor(inPeriod, unit), [inPeriod, unit])
   const mix = useMemo(() => toneMix(inPeriod), [inPeriod])
 

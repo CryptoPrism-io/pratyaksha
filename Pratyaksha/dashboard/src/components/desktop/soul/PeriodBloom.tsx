@@ -28,7 +28,7 @@ interface PeriodBloomProps {
 
 /** The chosen period as a flower with its caption; a closed bud when nothing was written in it. */
 export function PeriodBloom({ entries, period, now, size = 190, animate = false, className }: PeriodBloomProps) {
-  const unit = petalUnit(period.kind)
+  const unit = petalUnit(period.kind, entries)
   const petals = useMemo(() => petalsFor(entries, unit), [entries, unit])
   return (
     <figure className={cn("text-center", className)} data-testid="period-bloom">

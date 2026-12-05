@@ -29,6 +29,16 @@ test.describe("the flower's petals", () => {
     expect(petals[petals.length - 1].key > petals[0].key).toBe(true)
   })
 
+  test("given the entries, a petal stands for the finest unit that fits one flower", () => {
+    const daily = (n: number, perDay: number) =>
+      Array.from({ length: n * perDay }, (_, i) => entry(`e${i}`, new Date(Date.UTC(2026, 0, 1 + Math.floor(i / perDay))).toISOString().slice(0, 10), "Neutral"))
+    expect(petalUnit("all", daily(10, 2))).toBe("entry")
+    expect(petalUnit("all", daily(15, 3))).toBe("day")
+    expect(petalUnit("all", daily(60, 1))).toBe("week")
+    expect(petalUnit("month", daily(20, 3))).toBe("day")
+    expect(petalUnit("week", daily(7, 6))).toBe("entry")
+  })
+
   test("no entries is a bud, in words too", () => {
     expect(petalsFor([], "entry")).toEqual([])
     expect(describeBloom([], "entry")).toBe("A closed bud. It opens when you write.")
