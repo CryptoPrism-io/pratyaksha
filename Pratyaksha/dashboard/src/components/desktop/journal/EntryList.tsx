@@ -2,8 +2,9 @@ import { Star } from "lucide-react"
 import type { Entry } from "../../../lib/airtable"
 import { cn } from "../../../lib/utils"
 import { DayLabel } from "../../journal/DayLabel"
+import { PetalGlyph } from "../../soul/glyphs"
 import { LABEL } from "../../journal/folio"
-import { TONE_DOT, TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type DayGroup } from "../../journal/model"
+import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type DayGroup } from "../../journal/model"
 
 interface EntryListProps {
   groups: DayGroup[]
@@ -30,7 +31,9 @@ function Row({ entry, selected, onSelect }: { entry: Entry; selected: boolean; o
           <span className="text-muted-foreground">{statusLabel(entry)}</span>
         ) : (
           <>
-            <span role="img" aria-label={TONE_LABEL[tone]} className={cn("h-2 w-2 shrink-0 rounded-full", TONE_DOT[tone])} />
+            <span role="img" aria-label={TONE_LABEL[tone]} className="shrink-0">
+              <PetalGlyph tone={tone} size={16} className="block" />
+            </span>
             <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
             <span className="truncate text-muted-foreground">· {entry.type || "Entry"}</span>
           </>

@@ -11,6 +11,7 @@ import { ChartDialog } from "./ChartDialog"
 import { headlineFor, useVisionFacts } from "./headlines"
 import { Loading } from "./Loading"
 import { chartReading } from "./readings"
+import { WeekGarden } from "./WeekGarden"
 
 /**
  * Where each chart sits in the six-column grid: halves and thirds, rows always full. The energy chart
@@ -52,24 +53,27 @@ export function OverviewPanel() {
   if (isError) return <LoadFailed onRetry={() => refetch()} />
 
   const caption = periodCaption(entries, period.rangeRef, now)
+  const garden = entries.length > 0 && <WeekGarden entries={entries} now={now} period={period} />
   const dialog = (
     <ChartDialog summary={summaries.find((s) => s.chart.id === openId) ?? null} caption={caption} onClose={() => setOpenId(null)} />
   )
 
   if (inPeriod.length === 0) {
     return (
-      <>
+      <div className="space-y-8">
+        {garden}
         <EmptyPeriod
           message={describePeriod(entries, period.rangeRef, now)}
           alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
         />
         {dialog}
-      </>
+      </div>
     )
   }
 
   return (
     <div className="space-y-12">
+      {garden}
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 border-t-2 border-foreground pt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-label="This period">
           <p className="font-serif text-2xl leading-snug" data-testid="period-sentence">

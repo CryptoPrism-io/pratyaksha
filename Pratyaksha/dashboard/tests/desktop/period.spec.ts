@@ -26,7 +26,7 @@ async function score(page: Page): Promise<string> {
 test("the desktop opens on this week, and the button names the period", async ({ page }) => {
   await go(page, "/today")
   await expect(named(page, "This week")).toBeVisible()
-  await expect(page.locator("section[aria-label='This period'] p").first()).toContainText("this week")
+  await expect(page.locator("section[aria-label='This period'] [data-testid=period-sentence]")).toContainText("this week")
 })
 
 test("the picker is a popover beside the button, with steppers; Next is off at the current period", async ({ page }) => {
@@ -60,7 +60,7 @@ test("a period picked on Today is the period of Overview, Summaries and Compare,
   const weekScore = await score(page)
   await pickUnit(page, "Month")
   await expect(named(page, "This month")).toBeVisible()
-  await expect(page.locator("section[aria-label='This period'] p").first()).toContainText("this month")
+  await expect(page.locator("section[aria-label='This period'] [data-testid=period-sentence]")).toContainText("this month")
   const monthScore = await score(page)
 
   await go(page, "/patterns?view=overview")
@@ -89,7 +89,7 @@ test("stepping back a week on Summaries moves Today and Overview to that week", 
 
   await go(page, "/today")
   await expect(named(page, "Last week")).toBeVisible()
-  await expect(page.locator("section[aria-label='This period'] p").first()).toContainText(/^Last week you wrote/)
+  await expect(page.locator("section[aria-label='This period'] [data-testid=period-sentence]")).toContainText(/^Last week you wrote/)
 
   await go(page, "/patterns?view=overview")
   await expect(named(page, "Last week")).toBeVisible()

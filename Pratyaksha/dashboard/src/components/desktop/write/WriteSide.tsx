@@ -31,7 +31,7 @@ export function WriteSide({ name, streak, loggedToday, hasEntries, prompts, onPi
   return (
     <aside aria-label="Ideas to start" className="space-y-8">
       <div>
-        <p className="font-serif text-2xl font-medium">
+        <p className="font-serif text-2xl italic">
           {greeting(new Date())}
           {name ? `, ${name}` : ""}
         </p>

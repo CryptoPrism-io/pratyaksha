@@ -7,8 +7,11 @@ import { useUpdateEntry } from "../../../hooks/useEntries"
 import { Button } from "../../ui/button"
 import { GlossaryTerm } from "../../glossary/GlossaryTerm"
 import { DayLabel } from "../../journal/DayLabel"
+import { PetalGlyph } from "../../soul/glyphs"
+import { Wash } from "../../soul/Wash"
 import { HAIRLINE_BUTTON, LABEL } from "../../journal/folio"
-import { TONE_DOT, TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "../../journal/model"
+import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type Tone } from "../../journal/model"
+import type { ToneMix } from "../../soul/bloomModel"
 
 interface ReadingPaneProps {
   entry: Entry
@@ -96,6 +99,15 @@ function DeleteConfirm({ deleting, onConfirm, onCancel }: { deleting: boolean; o
   )
 }
 
+/** An entry has one tone, so its wash is that one pigment with a trace of the other two. */
+const TONE_MIX: Record<Tone, ToneMix> = {
+  positive: { positive: 1, neutral: 0.15, negative: 0 },
+  neutral: { positive: 0.1, neutral: 1, negative: 0.1 },
+  negative: { positive: 0, neutral: 0.15, negative: 1 },
+}
+/** The wash sits behind the heading only and thins out toward the right and the bottom. */
+const WASH_PLACE = "!-top-5 !bottom-auto h-44 [mask-image:radial-gradient(ellipse_at_30%_30%,black,transparent_72%)]"
+
 /** The selected entry in full, with Star, Edit and Delete as labelled buttons. */
 export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggleStar, onDelete }: ReadingPaneProps) {
   const [confirming, setConfirming] = useState(false)
@@ -107,7 +119,9 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
 
   return (
     <article aria-label="Selected entry" className="max-w-[40rem] space-y-5">
-      <header>
+      <header className="relative">
+        {!waiting && <Wash key={entry.id} mix={TONE_MIX[tone]} soft className={WASH_PLACE} />}
+        <div className="relative z-10">
         <h2 className="font-serif text-2xl font-medium leading-snug">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           <DayLabel date={entry.date} />
@@ -117,7 +131,7 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
             <span className="text-muted-foreground">{statusLabel(entry)}</span>
           ) : (
             <>
-              <span className={cn("h-2 w-2 rounded-full", TONE_DOT[tone])} aria-hidden />
+              <PetalGlyph tone={tone} size={16} />
               <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
               <span className="text-muted-foreground">·</span>
               {entry.inferredMode ? <GlossaryTerm kind="mode" term={entry.inferredMode} /> : <span>No mood yet</span>}
@@ -145,6 +159,7 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
             <Trash2 className="h-4 w-4" aria-hidden />
             Delete
           </Button>
+        </div>
         </div>
       </header>
 

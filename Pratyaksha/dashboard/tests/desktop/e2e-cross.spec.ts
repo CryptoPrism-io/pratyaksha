@@ -143,7 +143,7 @@ test("1b. a period picked in Patterns carries back to Today", async ({ page }) =
   await expect(page.getByTestId("period-sentence")).not.toHaveText(allTime)
   await go(page, "Today")
   await expect(periodButton(page)).toHaveAccessibleName(/This week/)
-  const sentence = page.locator("section[aria-label='This period'] p").first()
+  const sentence = page.locator("section[aria-label='This period'] [data-testid=period-sentence]")
   await expect(sentence).toContainText(/week/i)
   await page.reload()
   await expect(periodButton(page)).toHaveAccessibleName(/This week/)
@@ -463,7 +463,7 @@ test("9b. entries API 500: Today shows an error with Try again, not a blank page
   api.entriesStatus = 200
   await page.getByRole("button", { name: "Try again" }).click()
   await expect(page.getByText("Your entries could not be loaded")).toHaveCount(0)
-  await expect(page.locator("section[aria-label='This period'] p").first()).not.toBeEmpty()
+  await expect(page.locator("section[aria-label='This period'] [data-testid=period-sentence]")).not.toBeEmpty()
 })
 
 test("9c. a failed chat reply shows a readable message without server internals", async ({ page }) => {

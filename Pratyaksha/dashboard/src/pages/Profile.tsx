@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { useStreak } from "../hooks/useStreak"
@@ -19,6 +19,12 @@ import { DownloadEntries } from "../components/profile/DownloadEntries"
 import type { ExportOwner } from "../components/profile/exportEntries"
 import { JourneySoulList } from "../components/unlocks/JourneySoulList"
 import { useJourney } from "../hooks/useJourney"
+import { gardenWeeks } from "../components/soul/bloomModel"
+import { Garden } from "../components/soul/Garden"
+import { MothStages, mothStage } from "../components/soul/MothStages"
+
+/** Four flowers keep their labels on one line in a phone column and in half of the desktop one. */
+const GARDEN_WEEKS = 4
 
 const DASH = "—"
 
@@ -37,7 +43,8 @@ export function Profile() {
   const { entryDates } = useStreak(list.data)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [profile, setProfile] = useState(loadOnboardingProfile)
-  const { preview } = useJourney()
+  const { preview, state, now } = useJourney()
+  const weeks = useMemo(() => gardenWeeks(analysed, now, GARDEN_WEEKS), [analysed, now])
 
   useEffect(() => {
     if (!location.hash) {
@@ -121,6 +128,17 @@ export function Profile() {
               <Row label="Average entries per day written" mono>{average ?? DASH}</Row>
             </Rows>
           )}
+        </Section>
+
+        <Section id="journey" title="Your journey">
+          <div className={preview ? "grid gap-x-12 gap-y-6 md:grid-cols-2 md:items-end" : undefined} data-testid="your-journey">
+            {preview && <MothStages stage={mothStage(state)} />}
+            <div className={preview ? undefined : "max-w-sm"}>
+              <p className="text-xs text-muted-foreground">Your weeks</p>
+              <Garden weeks={weeks} size={60} className="mt-2 grid gap-1 text-center" />
+              <p className="mt-2 text-xs text-muted-foreground">One flower for each week, one petal for each entry.</p>
+            </div>
+          </div>
         </Section>
 
         <Section id="karma" title="Karma">

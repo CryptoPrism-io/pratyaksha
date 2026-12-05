@@ -6,9 +6,14 @@ import { MonoNumbers } from "../../write/MonoNumbers"
 import type { SaveOutcome } from "../../write/saveOutcome"
 import type { Invitation } from "../../../lib/unlocks/engine"
 import { InviteLine } from "../../unlocks/InviteLine"
+import { Bloom } from "../../soul/Bloom"
+import { describeBloom } from "../../soul/bloomModel"
+import type { SavedBloom } from "../soul/savedBloom"
 
 interface SaveResultProps {
   outcome: SaveOutcome
+  /** This week as a flower, with the petal this entry added. */
+  bloom: SavedBloom
   rewardLine: string
   /** At most one invitation to go deeper (preview only). */
   invite?: Invitation | null
@@ -79,11 +84,13 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
 }
 
 /** What the AI understood, or where the entry is while it waits; a ruled section under the editor after Save. */
-export function SaveResult({ outcome, rewardLine, invite, onWriteAnother }: SaveResultProps) {
+export function SaveResult({ outcome, bloom, rewardLine, invite, onWriteAnother }: SaveResultProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Laptop : Check
   return (
     <section aria-labelledby="save-result-title" className="border-t-2 border-foreground pt-4">
+      <div className="flex items-start gap-8">
+        <div className="min-w-0 flex-1">
       <p
         className={
           onDevice
@@ -107,6 +114,12 @@ export function SaveResult({ outcome, rewardLine, invite, onWriteAnother }: Save
           <MonoNumbers text={rewardLine} />
         </p>
       )}
+        </div>
+        <figure className="w-48 shrink-0 text-center" data-testid="saved-bloom">
+          <Bloom petals={bloom.petals} size={150} freshKey={bloom.freshKey} label={`Your week with a new petal. ${describeBloom(bloom.petals, "entry")}`} className="mx-auto block" />
+          <figcaption className="mt-1 text-xs text-muted-foreground">A new petal opened for today.</figcaption>
+        </figure>
+      </div>
       {invite && <InviteLine invite={invite} onFollow={onWriteAnother} />}
       <div className="mt-4 flex items-center gap-2">
         <Button variant="outline" className="h-10 rounded border-border bg-transparent shadow-none hover:bg-transparent hover:text-primary" onClick={onWriteAnother}>

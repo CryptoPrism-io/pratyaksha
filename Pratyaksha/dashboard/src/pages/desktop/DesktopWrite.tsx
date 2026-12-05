@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { BacklogBanner } from "../../components/backlog/BacklogBanner"
 import { PageHeader } from "../../components/desktop/PageHeader"
 import { DesktopPromptChips } from "../../components/desktop/write/DesktopPromptChips"
+import { bloomAfterSave, entriesThisWeek, type SavedBloom } from "../../components/desktop/soul/savedBloom"
 import { SaveResult } from "../../components/desktop/write/SaveResult"
 import { WriteSide } from "../../components/desktop/write/WriteSide"
+import { toneMix } from "../../components/soul/bloomModel"
+import { Wash } from "../../components/soul/Wash"
 import { suggestPrompts } from "../../components/today/periodSentences"
 import { Button } from "../../components/ui/button"
 import { MicButton } from "../../components/write/MicButton"
@@ -13,6 +16,7 @@ import { PromptLine } from "../../components/write/PromptLine"
 import { hasOwnWords } from "../../components/write/prompt"
 import { describeSaveError, streakNote, toOutcome, type SaveOutcome } from "../../components/write/saveOutcome"
 import { WriteNotice } from "../../components/write/WriteNotice"
+import { cn } from "../../lib/utils"
 import { useAuth } from "../../contexts/AuthContext"
 import { useDemoPersona } from "../../contexts/DemoPersonaContext"
 import { useKarma } from "../../contexts/KarmaContext"
@@ -29,7 +33,7 @@ import { useWriteJourney } from "../../components/unlocks/useWriteJourney"
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom }
   | { status: "failed"; message: string }
 
 const SIGN_IN_TO_SAVE = "Saving needs an account. Sign in to save entries to your journal."
@@ -40,6 +44,9 @@ const DRAFT_TEXT: Record<DraftStatus, string> = {
   saved: "Draft saved on this computer",
   unavailable: "Draft can't be saved on this computer",
 }
+
+/** The wash sits behind the question and thins out down the page, so the words being written stay on plain paper. */
+const WASH_FADE = "[mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
 
 const SAVE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ Enter" : "Ctrl+Enter"
 
@@ -68,6 +75,7 @@ export function DesktopWrite() {
   const { data: entries = [] } = useEntries()
   const { streak, loggedToday } = useStreak(entries)
   const recordings = useHeldRecordings(user?.uid)
+  const weekMix = useMemo(() => toneMix(entriesThisWeek(entries, new Date())), [entries])
 
   const speech = useSpeechToText({
     processIntent: true,
@@ -118,7 +126,8 @@ export function DesktopWrite() {
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
       const invite = journey.afterSave(words, outcome)
-      setSave({ status: "saved", outcome, rewardLine, invite })
+      const bloom = bloomAfterSave(entries, outcome.kind === "analysed" ? outcome.analysis : null, new Date())
+      setSave({ status: "saved", outcome, rewardLine, invite, bloom })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -148,6 +157,7 @@ export function DesktopWrite() {
   }
 
   const heldCount = recordings.held.length
+  const pageEmpty = text.trim() === "" && save.status !== "saved"
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
 
   return (
@@ -165,7 +175,9 @@ export function DesktopWrite() {
         >
           <BacklogBanner />
 
-          <div className="rounded border border-border bg-card px-5 pb-2 pt-3 transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground">
+          <div className="relative overflow-hidden rounded border border-border bg-card transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground">
+            <Wash mix={weekMix} soft className={cn(WASH_FADE, "transition-opacity duration-700", pageEmpty ? "opacity-60" : "!opacity-0")} />
+            <div className="relative z-10 px-5 pb-2 pt-3">
             {journey.previous && <PreviousAnswer answer={journey.previous} />}
             {prompt && (
               <PromptLine
@@ -195,6 +207,7 @@ export function DesktopWrite() {
               }
               className="mt-2 block min-h-[320px] w-full resize-y bg-transparent font-serif text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:!outline-none"
             />
+            </div>
           </div>
 
           <DesktopPromptChips disabled={busy} selected={prompt} onPick={pickPrompt} />
@@ -243,7 +256,7 @@ export function DesktopWrite() {
 
           <div className="space-y-3" aria-live="polite">
             {save.status === "saved" && (
-              <SaveResult outcome={save.outcome} rewardLine={save.rewardLine} invite={save.invite} onWriteAnother={writeAnother} />
+              <SaveResult bloom={save.bloom} outcome={save.outcome} rewardLine={save.rewardLine} invite={save.invite} onWriteAnother={writeAnother} />
             )}
             {save.status === "failed" && (
               <WriteNotice

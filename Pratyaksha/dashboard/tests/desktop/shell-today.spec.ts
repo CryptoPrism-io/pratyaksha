@@ -88,7 +88,7 @@ test("there is a single period control and changing it updates the sentence", as
   await open(page)
   const period = page.getByRole("button", { name: /^Period:/ })
   await expect(period).toHaveCount(1)
-  const sentence = page.locator("section[aria-label='This period'] p").first()
+  const sentence = page.locator("section[aria-label='This period'] [data-testid=period-sentence]")
   await expect(sentence).toBeVisible()
   const before = await sentence.innerText()
   await period.click()
