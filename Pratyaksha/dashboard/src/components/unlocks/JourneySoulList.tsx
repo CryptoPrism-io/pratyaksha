@@ -51,13 +51,12 @@ export function JourneySoulList() {
         const answered = steps.filter((s) => s.answeredOn.length > 0).length
         return (
           <div key={tier}>
-            <div className="flex items-baseline justify-between gap-4 pb-1">
-              <h3 className="font-serif text-base font-medium">
-                {label}
-                <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">{description}</span>
+            <div className="flex items-baseline justify-between gap-4 pb-1 text-xs text-muted-foreground">
+              <h3 className="font-sans text-xs font-normal">
+                {label} · {description.toLowerCase()}
               </h3>
-              <span className="font-mono text-sm tabular-nums text-muted-foreground" aria-label={`${answered} of ${steps.length} answered`}>
-                {answered}/{steps.length}
+              <span className="font-mono tabular-nums">
+                {answered} of {steps.length} answered
               </span>
             </div>
             <ul className="border-b border-border">

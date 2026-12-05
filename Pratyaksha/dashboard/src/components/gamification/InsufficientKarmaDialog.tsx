@@ -1,5 +1,5 @@
 // Insufficient Karma Dialog - Shows when user can't afford an AI action
-import { Sparkles, PenLine, MapPin, LayoutDashboard, X } from "lucide-react";
+import { Sparkles, PenLine, LayoutDashboard, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useKarma } from "../../contexts/KarmaContext";
 import { KARMA_REWARDS, KARMA_COSTS } from "../../lib/gamificationStorage";
@@ -101,22 +101,16 @@ export function InsufficientKarmaDialog({
             {soulMappingProgress.completed < soulMappingProgress.total && (
               <button
                 onClick={() => handleNavigate("/logs")}
-                className={cn(
-                  "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
-                  "border border-violet-500/30 bg-violet-500/5",
-                  "hover:bg-violet-500/10 hover:border-violet-500/50"
-                )}
+                className="w-full flex items-center gap-3 p-3 rounded-lg border border-border text-left transition-colors hover:text-primary"
               >
-                <div className="p-2 rounded-lg bg-violet-500/20">
-                  <MapPin className="h-4 w-4 text-violet-500" />
-                </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium">Complete a Soul Mapping topic</p>
                   <p className="text-xs text-muted-foreground">
-                    {soulMappingProgress.total - soulMappingProgress.completed} topics remaining
+                    <span className="font-mono tabular-nums">{soulMappingProgress.total - soulMappingProgress.completed}</span> of{" "}
+                    <span className="font-mono tabular-nums">{soulMappingProgress.total}</span> topics left
                   </p>
                 </div>
-                <span className="text-sm font-semibold text-violet-500">
+                <span className="font-mono text-sm tabular-nums">
                   +{KARMA_REWARDS.SOUL_MAPPING_COMPLETE}
                 </span>
               </button>
