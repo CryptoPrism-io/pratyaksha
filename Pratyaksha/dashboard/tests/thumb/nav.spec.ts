@@ -39,15 +39,11 @@ test.describe("signed out: tab bar and routing", () => {
     await expectLayout(page, "signedout-write")
   })
 
-  test("welcome karma toast does not cover the Write header", async ({ page, open }) => {
+  test("no welcome karma toast lands on the Write header", async ({ page, open }) => {
     await open("/write")
-    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })
-    await expect(toast).toBeVisible({ timeout: 5000 })
-    await page.waitForTimeout(500)
-    const header = (await page.locator("header").filter({ has: page.getByRole("status") }).last().boundingBox())!
-    const box = (await toast.boundingBox())!
-    if (box.y < header.y + header.height) await page.screenshot({ path: "tests/thumb/shots/write-toast-covers-close.png" })
-    expect(box.y, "the toast starts below the date / draft row").toBeGreaterThanOrEqual(header.y + header.height - 1)
+    await settle(page)
+    await page.waitForTimeout(1500)
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })).toHaveCount(0)
   })
 
   test("the three Patterns views switch from the bottom control", async ({ page, open }) => {
