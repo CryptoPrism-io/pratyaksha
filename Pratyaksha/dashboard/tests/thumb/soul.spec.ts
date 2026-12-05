@@ -65,13 +65,13 @@ async function worstContrastOnWash(page: Page, scope: Locator): Promise<number> 
 }
 
 test.describe("Today: the period's flower", () => {
-  test("one petal per entry this week, one per week across all time, with a caption in words", async ({ page, open, api }) => {
+  test("one petal per entry, in a week and across a young journal, with a caption in words", async ({ page, open, api }) => {
     api.entries = weekEntries()
     await open("/today")
     await settle(page)
-    // All time is drawn by week: three entries this week and two last week are two petals.
-    await expect(hero(page)).toHaveAttribute("data-petals", "2")
-    await expect(page.getByText("All time, drawn from your 5 entries: a petal for each week.")).toBeVisible()
+    // Five entries fit one flower, so all time is drawn by entry too; days and weeks take over as it grows.
+    await expect(hero(page)).toHaveAttribute("data-petals", "5")
+    await expect(page.getByText("All time, drawn from your 5 entries.")).toBeVisible()
     await chooseWeek(page)
     await expect(hero(page)).toHaveAttribute("data-petals", "3")
     await expect(hero(page)).toHaveAttribute("aria-label", "A flower with 3 petals, one for each entry: 2 felt positive, 0 neutral, 1 hard.")
