@@ -6,7 +6,10 @@ import { GlossaryTerm } from "../glossary/GlossaryTerm"
 import { BottomSheet } from "./BottomSheet"
 import { DayLabel } from "./DayLabel"
 import { HAIRLINE_BUTTON, LABEL } from "./folio"
-import { TONE_DOT, TONE_LABEL, statusLabel, isWaitingForAnalysis, titleOf, toneOf } from "./model"
+import { PetalGlyph } from "../soul/glyphs"
+import { Wash } from "../soul/Wash"
+import type { ToneMix } from "../soul/bloomModel"
+import { TONE_LABEL, statusLabel, isWaitingForAnalysis, titleOf, toneOf, type Tone } from "./model"
 import { cn } from "../../lib/utils"
 
 interface EntrySheetProps {
@@ -86,6 +89,13 @@ function MoreSheet({ entry, open, onOpenChange, onDelete, deleting, onGone }: {
   )
 }
 
+/** One entry is all one tone, so its wash is that pigment alone. */
+const TONE_WASH: Record<Tone, ToneMix> = {
+  positive: { positive: 1, neutral: 0, negative: 0 },
+  neutral: { positive: 0, neutral: 1, negative: 0 },
+  negative: { positive: 0, neutral: 0, negative: 1 },
+}
+
 /** The full entry. Star and Edit stay in view; Delete is behind More. */
 export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, deleting }: EntrySheetProps) {
   const [moreOpen, setMoreOpen] = useState(false)
@@ -101,6 +111,7 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
         onOpenChange={(open) => !open && onClose()}
         title={title}
         description={<DayLabel date={entry.date} />}
+        backdrop={waiting ? undefined : <Wash mix={TONE_WASH[tone]} />}
         footer={
           <div className="grid grid-cols-3 gap-2">
             <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-11")} onClick={() => onToggleStar(entry)}>
@@ -122,7 +133,7 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
           <div className="flex flex-wrap items-center gap-x-2 text-sm">
             {!waiting && (
               <>
-                <span className={cn("h-2 w-2 rounded-full", TONE_DOT[tone])} aria-hidden />
+                <PetalGlyph tone={tone} className="-ml-0.5 shrink-0" />
                 <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
                 <span className="text-muted-foreground">·</span>
               </>

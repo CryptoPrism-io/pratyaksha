@@ -80,6 +80,12 @@ export function Journal() {
   const types = useMemo(() => [...new Set((entries ?? []).map((e) => e.type).filter(Boolean))].sort(), [entries])
   const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
   const groups = useMemo(() => groupByDay(visible), [visible])
+  // The moon shows how much was written that day, whatever the filters hide.
+  const writtenOn = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const e of entries ?? []) counts.set(e.date.slice(0, 10), (counts.get(e.date.slice(0, 10)) ?? 0) + 1)
+    return counts
+  }, [entries])
   // A deleted entry stays on screen until its sheet has closed, so the sheets close one history step at a time.
   const lastOpened = useRef<Entry | null>(null)
   const found = entries?.find((e) => e.id === openId) ?? null
@@ -160,7 +166,7 @@ export function Journal() {
           <section key={group.label} aria-label={group.label}>
             {/* !text-xs: a global `.min-h-screen section h2` rule would otherwise set this label at 20px. */}
             <h2 className={`${LABEL} pb-1.5 !text-xs`}>
-              <DayLabel date={group.date} />
+              <DayLabel date={group.date} count={writtenOn.get(group.date.slice(0, 10)) ?? group.entries.length} />
             </h2>
             <div className="divide-y border-y">
               {group.entries.map((entry) => (
