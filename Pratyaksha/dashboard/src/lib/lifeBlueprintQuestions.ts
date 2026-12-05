@@ -83,7 +83,7 @@ export const LIFE_CATEGORIES: CategoryQuestions[] = [
       },
       {
         id: "career-l2",
-        question: "What skill, if mastered, would 10x your career?",
+        question: "What skill, if you mastered it, would change your work the most?",
         placeholder: "If I became great at..."
       },
     ],
@@ -204,9 +204,9 @@ export const LIFE_CATEGORIES: CategoryQuestions[] = [
       },
       {
         id: "fin-v2",
-        question: "What would you do differently if you had 10x your current wealth?",
+        question: "What would you do differently if money were much less of a worry?",
         followUp: "This reveals what money represents to you",
-        placeholder: "With 10x wealth, I would..."
+        placeholder: "With less worry about money, I would..."
       },
     ],
     antiVisionQuestions: [
@@ -331,14 +331,14 @@ export const TIME_HORIZONS: TimeHorizon[] = [
   {
     id: "6months",
     label: "6 Months",
-    description: "What's the ONE thing that would make the next 6 months a win?",
+    description: "What one thing would make the next 6 months feel worthwhile?",
     color: "sky",
     questions: [
       {
         id: "6m-1",
-        question: "If you could only accomplish ONE thing in 6 months, what would make everything else easier or unnecessary?",
+        question: "If you could do only one thing in the next 6 months, which would make the rest easier?",
         followUp: "Think domino effect - what tips over other goals?",
-        placeholder: "The ONE thing is..."
+        placeholder: "The one thing is..."
       },
       {
         id: "6m-2",

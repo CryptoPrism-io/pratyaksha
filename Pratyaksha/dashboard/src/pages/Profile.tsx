@@ -22,20 +22,6 @@ import { useJourney } from "../hooks/useJourney"
 
 const DASH = "—"
 
-/*
- * LifeBlueprintGuided is not ours to edit, so its card is flattened from outside: no box, no
- * tinted icon square, flat green progress instead of a gradient. Its own flow is unchanged.
- */
-const FLAT_BLUEPRINT = [
-  // Important: the card's dark rule (.dark .glass-card) outranks a plain child selector.
-  "[&>div]:!rounded-none [&>div]:!border-0 [&>div]:!bg-transparent [&>div]:!shadow-none [&>div]:![backdrop-filter:none]",
-  "[&_.bg-gradient-to-br]:hidden",
-  "[&_.bg-gradient-to-r]:bg-none [&_.bg-gradient-to-r]:bg-primary",
-  "[&>div>button]:px-0 [&>div>button]:py-3 [&>div>button:hover]:bg-transparent",
-  // The section already says "Life Blueprint"; the collapsed card's own title would repeat it.
-  "[&>div>button_h2]:sr-only",
-].join(" ")
-
 function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
@@ -151,9 +137,7 @@ export function Profile() {
         </Section>
 
         <Section id="life-blueprint" title="Life Blueprint">
-          <div className={FLAT_BLUEPRINT}>
-            <LifeBlueprintGuided />
-          </div>
+          <LifeBlueprintGuided />
         </Section>
 
         <Section id="about" title="About you" lead="What you told Becoming when you started. It shapes your prompts.">
