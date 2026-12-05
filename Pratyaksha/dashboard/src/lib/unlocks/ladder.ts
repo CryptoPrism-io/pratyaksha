@@ -1,5 +1,6 @@
 /**
- * The unlock journey: what opens at which amount of karma earned, as plain data.
+ * The unlock journey: what opens at which amount of karma earned, as plain data. A daily writer has
+ * everything open in about 30 days; answered pieces come back about every 30 days.
  * Plan: ~/becoming-gamification/index.html. Nothing is locked yet; the app only shows this in preview.
  */
 import type { SoulMappingTopicId } from "../gamificationStorage"
@@ -15,29 +16,29 @@ export type LadderStep =
 export const LADDER: readonly LadderStep[] = [
   { id: "soul:interests", kind: "soul", topic: "interests", tier: "surface", at: 0, label: "Passions and hobbies" },
   { id: "bp:career:vision", kind: "blueprint", area: "career", part: "vision", at: 0, label: "Career and purpose: your vision" },
-  { id: "soul:joys", kind: "soul", topic: "joys", tier: "surface", at: 100, label: "Peak joys" },
-  { id: "soul:friendships", kind: "soul", topic: "friendships", tier: "surface", at: 175, label: "Friendships" },
-  { id: "soul:childhood", kind: "soul", topic: "childhood", tier: "surface", at: 250, label: "Childhood memories" },
-  { id: "bp:career:full", kind: "blueprint", area: "career", part: "full", at: 250, label: "Career and purpose: what to avoid and 6-month goals" },
-  { id: "bp:health", kind: "blueprint", area: "health", part: "full", at: 350, label: "Health and energy" },
-  { id: "soul:career", kind: "soul", topic: "career", tier: "deep", at: 450, label: "Work and purpose" },
-  { id: "soul:body", kind: "soul", topic: "body", tier: "deep", at: 550, label: "Body and health" },
-  { id: "soul:siblings", kind: "soul", topic: "siblings", tier: "deep", at: 650, label: "Siblings and family" },
-  { id: "bp:relationships", kind: "blueprint", area: "relationships", part: "full", at: 750, label: "Relationships" },
-  { id: "soul:love", kind: "soul", topic: "love", tier: "deep", at: 850, label: "Love and romance" },
-  { id: "soul:turning-points", kind: "soul", topic: "turning-points", tier: "deep", at: 950, label: "Turning points" },
-  { id: "soul:parents", kind: "soul", topic: "parents", tier: "deep", at: 1050, label: "Parental bond" },
-  { id: "bp:finance", kind: "blueprint", area: "finance", part: "full", at: 1150, label: "Financial" },
-  { id: "soul:beliefs", kind: "soul", topic: "beliefs", tier: "core", at: 1300, label: "Beliefs and spirituality" },
-  { id: "soul:identity", kind: "soul", topic: "identity", tier: "core", at: 1450, label: "Core identity" },
-  { id: "soul:regrets", kind: "soul", topic: "regrets", tier: "core", at: 1600, label: "Regrets and what-ifs" },
-  { id: "bp:growth", kind: "blueprint", area: "growth", part: "full", at: 1700, label: "Personal growth" },
-  { id: "soul:fears", kind: "soul", topic: "fears", tier: "core", at: 1750, label: "Deepest fears" },
-  { id: "soul:wounds", kind: "soul", topic: "wounds", tier: "core", at: 1900, label: "Emotional wounds" },
-  { id: "bp:lifestyle", kind: "blueprint", area: "lifestyle", part: "full", at: 2000, label: "Lifestyle and freedom" },
-  { id: "soul:shadow", kind: "soul", topic: "shadow", tier: "core", at: 2050, label: "Shadow self" },
-  { id: "soul:mortality", kind: "soul", topic: "mortality", tier: "core", at: 2200, label: "Death and legacy" },
-  { id: "bp:horizons", kind: "blueprint", area: "horizons", part: "full", at: 2300, label: "5- and 10-year horizons and open questions" },
+  { id: "soul:joys", kind: "soul", topic: "joys", tier: "surface", at: 60, label: "Peak joys" },
+  { id: "soul:friendships", kind: "soul", topic: "friendships", tier: "surface", at: 100, label: "Friendships" },
+  { id: "soul:childhood", kind: "soul", topic: "childhood", tier: "surface", at: 140, label: "Childhood memories" },
+  { id: "bp:career:full", kind: "blueprint", area: "career", part: "full", at: 140, label: "Career and purpose: what to avoid and 6-month goals" },
+  { id: "bp:health", kind: "blueprint", area: "health", part: "full", at: 190, label: "Health and energy" },
+  { id: "soul:career", kind: "soul", topic: "career", tier: "deep", at: 250, label: "Work and purpose" },
+  { id: "soul:body", kind: "soul", topic: "body", tier: "deep", at: 300, label: "Body and health" },
+  { id: "soul:siblings", kind: "soul", topic: "siblings", tier: "deep", at: 360, label: "Siblings and family" },
+  { id: "bp:relationships", kind: "blueprint", area: "relationships", part: "full", at: 410, label: "Relationships" },
+  { id: "soul:love", kind: "soul", topic: "love", tier: "deep", at: 470, label: "Love and romance" },
+  { id: "soul:turning-points", kind: "soul", topic: "turning-points", tier: "deep", at: 520, label: "Turning points" },
+  { id: "soul:parents", kind: "soul", topic: "parents", tier: "deep", at: 580, label: "Parental bond" },
+  { id: "bp:finance", kind: "blueprint", area: "finance", part: "full", at: 630, label: "Financial" },
+  { id: "soul:beliefs", kind: "soul", topic: "beliefs", tier: "core", at: 720, label: "Beliefs and spirituality" },
+  { id: "soul:identity", kind: "soul", topic: "identity", tier: "core", at: 800, label: "Core identity" },
+  { id: "soul:regrets", kind: "soul", topic: "regrets", tier: "core", at: 880, label: "Regrets and what-ifs" },
+  { id: "bp:growth", kind: "blueprint", area: "growth", part: "full", at: 940, label: "Personal growth" },
+  { id: "soul:fears", kind: "soul", topic: "fears", tier: "core", at: 960, label: "Deepest fears" },
+  { id: "soul:wounds", kind: "soul", topic: "wounds", tier: "core", at: 1040, label: "Emotional wounds" },
+  { id: "bp:lifestyle", kind: "blueprint", area: "lifestyle", part: "full", at: 1100, label: "Lifestyle and freedom" },
+  { id: "soul:shadow", kind: "soul", topic: "shadow", tier: "core", at: 1130, label: "Shadow self" },
+  { id: "soul:mortality", kind: "soul", topic: "mortality", tier: "core", at: 1210, label: "Death and legacy" },
+  { id: "bp:horizons", kind: "blueprint", area: "horizons", part: "full", at: 1260, label: "5- and 10-year horizons and open questions" },
 ]
 
 export type ChatModeId = "rama" | "krishna" | "shiva"
@@ -45,8 +46,8 @@ export type ChatModeId = "rama" | "krishna" | "shiva"
 /** Chat is always open; deeper voices need karma earned and Soul Mapping answers. */
 export const MODE_RULES: Record<ChatModeId, { karma: number; answered?: { tier: SoulTier; count: number } }> = {
   rama: { karma: 0 },
-  krishna: { karma: 500, answered: { tier: "surface", count: 4 } },
-  shiva: { karma: 1400, answered: { tier: "deep", count: 4 } },
+  krishna: { karma: 280, answered: { tier: "surface", count: 4 } },
+  shiva: { karma: 770, answered: { tier: "deep", count: 4 } },
 }
 
 /** Karma for things that count toward unlocks. Gifts and welcome bonuses never count. */
@@ -54,11 +55,11 @@ export const EARN = { entry: 10, writingDay: 10, soulAnswer: 25, blueprintArea: 
 
 export const RECUR = {
   /** A topic comes back this long after its last answer. */
-  seasonalDays: 90,
+  seasonalDays: 30,
   /** Never sooner than this, even when the journal touches the topic. */
-  minDays: 30,
+  minDays: 14,
   /** A Blueprint area comes up for review this long after it was last reviewed. */
-  blueprintReviewDays: 90,
+  blueprintReviewDays: 30,
 } as const
 
 /** Words that, in an entry, mean it touches a topic. Lower case; whole words or phrases. */

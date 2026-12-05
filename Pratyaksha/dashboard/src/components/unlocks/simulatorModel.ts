@@ -8,7 +8,7 @@ import type { Simulation } from "../../lib/unlocks/store"
 
 const DAY_MS = 86_400_000
 export const KARMA_PER_DAY = EARN.entry + EARN.writingDay
-export const JUMP_PRESETS = [1, 3, 13, 15, 24, 45, 48, 90] as const
+export const JUMP_PRESETS = [1, 3, 5, 10, 16, 24, 31, 60] as const
 
 const answersIn = (r: JourneyRecord) =>
   Object.values(r.soulAnswers).reduce((n, list) => n + (list?.length ?? 0), 0) + Object.keys(r.blueprintReviewed).length

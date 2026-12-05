@@ -24,13 +24,13 @@ test("the control sits above the tab bar and Start then Next day raises day and 
   await expect(page.getByTestId("sim-karma")).toHaveText("90")
 })
 
-test("day 15 plus answering every open topic opens Krishna", async ({ page, open }) => {
+test("day 16 plus answering every open topic opens Krishna", async ({ page, open }) => {
   await open("/today?gamify=preview")
   await settle(page)
   await control(page).click()
   await page.getByRole("button", { name: "Start a simulated journey" }).click()
   await page.getByRole("button", { name: "Jump to day…" }).click()
-  await page.getByRole("button", { name: "15", exact: true }).click()
+  await page.getByRole("button", { name: "16", exact: true }).click()
   const krishna = page.getByRole("list", { name: "Chat voices" }).getByRole("listitem").filter({ hasText: "krishna" })
   await expect(krishna).toHaveAttribute("data-open", "false")
   await page.getByRole("button", { name: "Answer every open topic" }).click()

@@ -19,7 +19,7 @@ function wording(invite: Invitation, now: Date): ReactNode {
     return <>You wrote about {label} on {longDate(invite.lastAnswered, now)}. Want to see what changed? {karma}</>
   }
   if (invite.kind === "soul") return <>This touches {label}. Go deeper on it? {karma}</>
-  if (invite.reason === "review") return <>Your {label} vision is 3 months old. Keep, change or drop each line?</>
+  if (invite.reason === "review") return <>Your {label} vision is a month old. Keep, change or drop each line?</>
   return <>Your Life Blueprint has a new area: {label}.</>
 }
 

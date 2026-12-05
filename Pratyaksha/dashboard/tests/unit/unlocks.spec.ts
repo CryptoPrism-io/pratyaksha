@@ -30,17 +30,18 @@ test.describe("unlock state", () => {
 
   test("fresh lists open steps not yet announced", () => {
     const s = unlockState(180, journey({ announced: ["soul:interests", "bp:career:vision"] }), now)
-    expect(s.fresh.map((x) => x.id)).toEqual(["soul:joys", "soul:friendships"])
+    expect(s.fresh.map((x) => x.id)).toEqual(["soul:joys", "soul:friendships", "soul:childhood", "bp:career:full"])
   })
 
-  test("a topic answered 90 days ago is due again", () => {
-    const s = unlockState(200, journey({ soulAnswers: { joys: [daysAgo(91)] } }), now)
+  test("a topic answered 30 days ago is due again, not sooner", () => {
+    expect(unlockState(200, journey({ soulAnswers: { joys: [daysAgo(29)] } }), now).steps.find((x) => x.id === "soul:joys")?.dueAgain).toBe(false)
+    const s = unlockState(200, journey({ soulAnswers: { joys: [daysAgo(31)] } }), now)
     expect(s.steps.find((x) => x.id === "soul:joys")?.dueAgain).toBe(true)
   })
 
   test("time to the next step reads in plain words", () => {
-    expect(untilNext(unlockState(900, journey(), now), 20)).toBe("about 3 days of writing")
-    expect(untilNext(unlockState(0, journey(), now), 20)).toBe("about 5 days of writing")
+    expect(untilNext(unlockState(900, journey(), now), 20)).toBe("about 2 days of writing")
+    expect(untilNext(unlockState(0, journey(), now), 20)).toBe("about 3 days of writing")
   })
 })
 
@@ -53,12 +54,12 @@ test.describe("invitation after a save", () => {
   })
 
   test("at most one Soul Mapping invitation a day", () => {
-    const j = journey({ lastSoulInvite: now.toISOString().slice(0, 10), blueprintReviewed: { "bp:career:vision": daysAgo(1), "bp:career:full": daysAgo(1), "bp:health": daysAgo(1) } })
+    const j = journey({ lastSoulInvite: now.toISOString().slice(0, 10), blueprintReviewed: { "bp:career:vision": daysAgo(1), "bp:career:full": daysAgo(1), "bp:health": daysAgo(1), "bp:relationships": daysAgo(1) } })
     expect(inviteAfterSave(open, j, { text: "Dinner with old friends." }, now)).toBeNull()
   })
 
-  test("not within 30 days of the last answer, even if the entry touches it", () => {
-    const j = journey({ soulAnswers: { friendships: [daysAgo(10)] }, blueprintReviewed: { "bp:career:vision": daysAgo(1), "bp:career:full": daysAgo(1), "bp:health": daysAgo(1) } })
+  test("not within 14 days of the last answer, even if the entry touches it", () => {
+    const j = journey({ soulAnswers: { friendships: [daysAgo(10)] }, blueprintReviewed: { "bp:career:vision": daysAgo(1), "bp:career:full": daysAgo(1), "bp:health": daysAgo(1), "bp:relationships": daysAgo(1) } })
     expect(inviteAfterSave(unlockState(500, j, now), j, { text: "Dinner with old friends." }, now)).toBeNull()
   })
 

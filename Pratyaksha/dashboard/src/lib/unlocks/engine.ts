@@ -48,7 +48,7 @@ export type StepState = LadderStep & {
   open: boolean
   /** Dates this topic was answered (Soul Mapping only). */
   answeredOn: string[]
-  /** Answered before and come round again on its ~90-day season. */
+  /** Answered before and come round again on its ~30-day season. */
   dueAgain: boolean
 }
 

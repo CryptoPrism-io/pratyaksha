@@ -2,8 +2,8 @@ import { test as base, expect, type Page } from "@playwright/test"
 
 /*
  * The unlock journey's quiet lines on the new desktop, shown only with ?gamify=preview.
- * Ten entries on ten days plus onboarding earn 250 karma: Friendships (175) is open, Work and
- * purpose (450) and Krishna (500) are not.
+ * Ten entries on ten days plus onboarding earn 250 karma: Friendships (100) and Work and purpose
+ * (250) are open; Love and romance (470) and Krishna (280) are not.
  */
 
 const UID = "desktop-unlocks-user"
@@ -81,9 +81,9 @@ test.describe("preview on", () => {
     await open("/today?gamify=preview")
     const news = page.getByRole("link", { name: /^New: .*Write about it when it fits\.$/ })
     await expect(news).toBeVisible()
-    await expect(page.getByText(/^Next: Health and energy opens at 350 karma/)).toBeVisible()
+    await expect(page.getByText(/^Next: Body and health opens at 300 karma/)).toBeVisible()
     await page.reload()
-    await expect(page.getByText(/^Next: Health and energy/)).toBeVisible()
+    await expect(page.getByText(/^Next: Body and health/)).toBeVisible()
     await expect(news).toHaveCount(0)
   })
 
@@ -95,7 +95,7 @@ test.describe("preview on", () => {
     await open("/profile")
     const row = page.locator("#soul-mapping").getByRole("link", { name: /^Friendships/ })
     await expect(row).toContainText("answered")
-    await expect(page.getByTestId("soul-summary")).toHaveText("275 karma earned · 4 of 17 topics open")
+    await expect(page.getByTestId("soul-summary")).toHaveText("275 karma earned · 5 of 17 topics open")
     // Coming back to the topic shows what was written last time.
     await row.click()
     await expect(page.getByRole("figure", { name: "Your last answer" })).toContainText("My first best friend was Sam")
@@ -114,15 +114,15 @@ test.describe("preview on", () => {
 
   test("Profile shows when a closed topic opens, and keeps it usable", async ({ page, open }) => {
     await open("/profile?gamify=preview")
-    const row = page.locator("#soul-mapping").getByRole("link", { name: /^Work and purpose/ })
-    await expect(row).toContainText("opens at 450 karma")
+    const row = page.locator("#soul-mapping").getByRole("link", { name: /^Love and romance/ })
+    await expect(row).toContainText("opens at 470 karma")
     await row.click()
-    await expect(page.locator("#write-prompt")).toContainText("What work makes you feel meaningful?")
+    await expect(page.locator("#write-prompt")).toContainText("Your first love — what was it like?")
   })
 
   test("the Chat mode choice says what opens Krishna, and Krishna stays selectable", async ({ page, open }) => {
     await open("/chat?gamify=preview")
-    await expect(page.getByText("Krishna: Opens with 500 karma earned (you have 250) and 4 Surface topics answered (0 so far).")).toBeVisible()
+    await expect(page.getByText("Krishna: Opens with 280 karma earned (you have 250) and 4 Surface topics answered (0 so far).")).toBeVisible()
     await expect(page.getByText(/^Rama: Opens with/)).toHaveCount(0)
     const krishna = page.getByRole("radio", { name: /Krishna/ })
     await krishna.click()

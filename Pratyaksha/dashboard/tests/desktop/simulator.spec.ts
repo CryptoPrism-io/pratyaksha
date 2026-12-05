@@ -23,16 +23,16 @@ test("Start then Next day raises the day and karma", async ({ page }) => {
   await expect(page.getByTestId("sim-karma")).toHaveText("230")
 })
 
-test("day 15 plus answering every open topic opens Krishna", async ({ page }) => {
+test("day 16 plus answering every open topic opens Krishna", async ({ page }) => {
   await open(page, "/today?gamify=preview")
   await page.getByRole("button", { name: "Start a simulated journey" }).click()
   await page.getByRole("button", { name: "Jump to day…" }).click()
-  await page.getByRole("button", { name: "15", exact: true }).click()
+  await page.getByRole("button", { name: "16", exact: true }).click()
   const krishna = page.getByRole("list", { name: "Chat voices" }).getByRole("listitem").filter({ hasText: "krishna" })
   await expect(krishna).toHaveAttribute("data-open", "false")
   await page.getByRole("button", { name: "Answer every open topic" }).click()
   await expect(krishna).toHaveAttribute("data-open", "true")
-  await expect(page.getByTestId("sim-karma")).toHaveText("525")
+  await expect(page.getByTestId("sim-karma")).toHaveText("620")
 })
 
 test("Stop clears the simulation and a reload shows real data", async ({ page }) => {
