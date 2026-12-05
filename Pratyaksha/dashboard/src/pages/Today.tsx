@@ -14,10 +14,17 @@ import { useJournal } from "../components/patterns/journal"
 import { PeriodButton } from "../components/shared/PeriodControl"
 import { WeekStrip } from "../components/today/WeekStrip"
 import { JourneyNews } from "../components/unlocks/JourneyNews"
+import { Bloom } from "../components/soul/Bloom"
+import { describeBloom, petalsFor, petalUnit, toneMix } from "../components/soul/bloomModel"
+import { Wash } from "../components/soul/Wash"
+import { streakLine } from "../components/soul/words"
+import { bloomCaption } from "../components/today/bloomCaption"
+import { useStreak } from "../hooks/useStreak"
 import {
   describePeriod,
   entriesIn,
   periodCaption,
+  periodName,
   periodWindow,
   suggestPrompts,
   thingToNotice,
@@ -39,6 +46,10 @@ export function Today() {
   )
   const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
   const caption = periodCaption(entries, period.rangeRef, now)
+  const { streak, loggedToday } = useStreak(entries)
+  const unit = petalUnit(period.rangeRef.kind)
+  const petals = useMemo(() => petalsFor(inPeriod, unit), [inPeriod, unit])
+  const mix = useMemo(() => toneMix(inPeriod), [inPeriod])
 
   let body
   if (isLoading) {
@@ -70,10 +81,26 @@ export function Today() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6 overflow-x-hidden px-4 pb-[calc(56px+2rem+env(safe-area-inset-bottom))] pt-4">
-      <h1 className="font-serif text-3xl font-medium">
-        {greeting(now)}
-        {name ? `, ${name}` : ""}
-      </h1>
+      <header className="relative -mx-4 -mt-4 px-4 pt-6">
+        <Wash mix={mix} soft className="[mask-image:linear-gradient(to_bottom,black_55%,transparent)]" />
+        <div className="relative z-10">
+          <h1 className="font-serif text-3xl font-medium italic">
+            {greeting(now)}
+            {name ? `, ${name}` : ""}
+          </h1>
+          {!isLoading && !isError && (
+            <>
+              <p className="mt-1 text-base">{streakLine(streak, loggedToday)}</p>
+              <figure className="mt-2">
+                <Bloom petals={petals} size={220} label={describeBloom(petals, unit)} animate className="mx-auto block" />
+                <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                  {bloomCaption(periodName(period.rangeRef, now).title, inPeriod.length, unit)}
+                </figcaption>
+              </figure>
+            </>
+          )}
+        </div>
+      </header>
       <JourneyNews />
       <WeekStrip entries={entries} now={now} />
       <section aria-labelledby="period-title" className="space-y-4">

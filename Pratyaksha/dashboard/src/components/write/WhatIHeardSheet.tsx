@@ -6,6 +6,9 @@ import type { EntryAnalysis } from "../../lib/entryResult"
 import type { SaveOutcome } from "./saveOutcome"
 import type { Invitation } from "../../lib/unlocks/engine"
 import { InviteLine } from "../unlocks/InviteLine"
+import { Bloom } from "../soul/Bloom"
+import { describeBloom } from "../soul/bloomModel"
+import type { SavedBloom } from "./savedBloom"
 
 interface WhatIHeardSheetProps {
   /** Null while nothing has been saved; the sheet stays mounted so Back can close it. */
@@ -13,6 +16,8 @@ interface WhatIHeardSheetProps {
   rewardLine: string
   /** At most one invitation to go deeper (preview only). */
   invite?: Invitation | null
+  /** This week's flower with a petal for the entry just saved. */
+  bloom?: SavedBloom | null
   onWriteAnother: () => void
   onDone: () => void
 }
@@ -81,7 +86,7 @@ function wordingFor(outcome: SaveOutcome | null): Wording {
 }
 
 /** Shown after every successful save: what the AI understood, or where the entry is while it waits. */
-export function WhatIHeardSheet({ outcome, rewardLine, invite, onWriteAnother, onDone }: WhatIHeardSheetProps) {
+export function WhatIHeardSheet({ outcome, rewardLine, invite, bloom, onWriteAnother, onDone }: WhatIHeardSheetProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Smartphone : Check
   return (
@@ -115,9 +120,24 @@ export function WhatIHeardSheet({ outcome, rewardLine, invite, onWriteAnother, o
       ) : (
         <p className="text-base leading-relaxed">{body}</p>
       )}
-      <p className="mt-4 text-xs text-muted-foreground">
-        <MonoNumbers text={rewardLine} />
-      </p>
+      {/* Beside the words, not above them: a taller sheet would push the invitation under the buttons. */}
+      <div className="mt-3 flex items-center gap-3">
+        {bloom && (
+          <Bloom
+            petals={bloom.petals}
+            freshKey={bloom.freshKey}
+            size={84}
+            label={`This week's flower with a new petal. ${describeBloom(bloom.petals, "entry")}`}
+            className="shrink-0"
+          />
+        )}
+        <div className="space-y-1 text-xs text-muted-foreground">
+          {bloom && <p>A new petal opened in this week's flower.</p>}
+          <p>
+            <MonoNumbers text={rewardLine} />
+          </p>
+        </div>
+      </div>
       {invite && <InviteLine invite={invite} onFollow={onWriteAnother} />}
     </BottomSheet>
   )

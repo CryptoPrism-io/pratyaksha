@@ -2,7 +2,8 @@ import { useRef, useState, type TouchEvent } from "react"
 import { Pencil, Star } from "lucide-react"
 import type { Entry } from "../../lib/airtable"
 import { cn } from "../../lib/utils"
-import { TONE_DOT, TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "./model"
+import { PetalGlyph } from "../soul/glyphs"
+import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "./model"
 
 const ACTION_WIDTH = 76
 const OPEN_AT = ACTION_WIDTH / 2
@@ -102,11 +103,9 @@ export function JournalCard({ entry, onOpen, onToggleStar, onEdit }: JournalCard
             <span className="text-muted-foreground">{statusLabel(entry)}</span>
           ) : (
             <>
-              <span
-                role="img"
-                aria-label={TONE_LABEL[toneOf(entry)]}
-                className={cn("h-2 w-2 shrink-0 rounded-full", TONE_DOT[toneOf(entry)])}
-              />
+              <span role="img" aria-label={TONE_LABEL[toneOf(entry)]} className="-ml-0.5 shrink-0">
+                <PetalGlyph tone={toneOf(entry)} />
+              </span>
               <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
               <span className="text-muted-foreground">· {entry.type || "Entry"}</span>
             </>

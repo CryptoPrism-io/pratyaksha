@@ -25,7 +25,7 @@ export function WriteWelcome({ name, streak, loggedToday, hasEntries, prompts, o
     <section aria-label="Ideas to start" className="flex min-h-0 flex-1 flex-col justify-end gap-4 overflow-hidden pb-3">
       {/* A short phone has room for the questions or the hello, not both. */}
       <div className="[@media(max-height:620px)]:hidden">
-        <h1 className="font-serif text-3xl font-medium">
+        <h1 className="font-serif text-3xl font-medium italic">
           {greeting(new Date())}
           {name ? `, ${name}` : ""}
         </h1>

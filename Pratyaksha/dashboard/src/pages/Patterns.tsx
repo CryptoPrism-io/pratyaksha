@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ChartList } from "../components/patterns/ChartList"
 import { CHARTS } from "../components/patterns/charts"
@@ -11,6 +11,8 @@ import { useJournal } from "../components/patterns/journal"
 import { SummariesView } from "../components/patterns/SummariesView"
 import { PeriodButton } from "../components/shared/PeriodControl"
 import { describePeriod, entriesIn, periodCaption, periodWindow } from "../components/today/periodSentences"
+import { Garden } from "../components/soul/Garden"
+import { gardenWeeks } from "../components/soul/bloomModel"
 import { DOCK_ABOVE_TAB_BAR } from "../lib/thumbLayout"
 import { cn } from "../lib/utils"
 
@@ -24,6 +26,39 @@ const VIEWS: { value: View; label: string }[] = [
 
 function parseView(value: string | null): View {
   return value === "summaries" || value === "compare" ? value : "overview"
+}
+
+/** A phone row holds six small flowers before they stop reading as flowers. */
+const GARDEN_WEEKS = 6
+
+/** The last weeks as flowers. Tapping one shows that week everywhere, through the one period. */
+function WeekGarden() {
+  const { entries, now } = useJournal()
+  const period = usePeriod()
+  const weeks = useMemo(() => gardenWeeks(entries, now, GARDEN_WEEKS), [entries, now])
+  const { range, chooseRange, moveTo } = period
+  // moveTo steps within the unit in use, so from another unit the switch to weeks has to land first.
+  const wanted = useRef<number | null>(null)
+  useEffect(() => {
+    if (wanted.current === null || range !== "week") return
+    moveTo(wanted.current)
+    wanted.current = null
+  }, [range, moveTo])
+
+  const showWeek = (offset: number) => {
+    if (range === "week") return moveTo(offset)
+    wanted.current = offset
+    chooseRange("week")
+  }
+  return (
+    <section aria-labelledby="garden-title" className="border-t border-border pt-3">
+      <h2 id="garden-title" className="mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground">
+        Your last {GARDEN_WEEKS} weeks
+      </h2>
+      <Garden weeks={weeks} onPick={showWeek} size={50} />
+      <p className="mt-1 text-xs text-muted-foreground">One flower a week, a petal for each entry. A bud is a week with none. Tap a week to see it.</p>
+    </section>
+  )
 }
 
 function OverviewView() {
@@ -43,6 +78,7 @@ function OverviewView() {
   const caption = periodCaption(entries, period.rangeRef, now)
   return (
     <>
+      {entries.length > 0 && <WeekGarden />}
       {empty ? (
         <EmptyPeriod
           message={describePeriod(entries, period.rangeRef, now)}

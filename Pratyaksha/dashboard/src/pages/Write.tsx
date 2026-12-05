@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import confetti from "canvas-confetti"
@@ -12,7 +12,11 @@ import { WhatIHeardSheet } from "../components/write/WhatIHeardSheet"
 import { WriteHeader } from "../components/write/WriteHeader"
 import { WriteNotice } from "../components/write/WriteNotice"
 import { WriteWelcome } from "../components/write/WriteWelcome"
-import { suggestPrompts } from "../components/today/periodSentences"
+import { entriesIn, periodWindow, suggestPrompts } from "../components/today/periodSentences"
+import { useJournal } from "../components/patterns/journal"
+import { toneMix } from "../components/soul/bloomModel"
+import { Wash } from "../components/soul/Wash"
+import { bloomAfterSave, type SavedBloom } from "../components/write/savedBloom"
 import { describeSaveError, streakNote, toOutcome, type SaveOutcome } from "../components/write/saveOutcome"
 import { useAuth } from "../contexts/AuthContext"
 import { useDemoPersona } from "../contexts/DemoPersonaContext"
@@ -32,7 +36,7 @@ import { useWriteJourney } from "../components/unlocks/useWriteJourney"
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom }
   | { status: "failed"; message: string }
 
 /** The date / draft row (44px) plus room for the close badge sonner hangs off each toast's corner. */
@@ -65,6 +69,12 @@ export function Write() {
   const { data: entries = [] } = useEntries()
   const { streak, loggedToday } = useStreak(entries)
   const recordings = useHeldRecordings(user?.uid)
+  // The art follows this week whatever period the other screens are on.
+  const journal = useJournal()
+  const weekMix = useMemo(
+    () => toneMix(entriesIn(journal.entries, periodWindow({ kind: "week", offset: 0 }, journal.now))),
+    [journal.entries, journal.now],
+  )
 
   const speech = useSpeechToText({
     processIntent: true,
@@ -117,7 +127,7 @@ export function Write() {
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
       const invite = journey.afterSave(words, outcome)
-      setSave({ status: "saved", outcome, rewardLine, invite })
+      setSave({ status: "saved", outcome, rewardLine, invite, bloom: bloomAfterSave(journal.entries, outcome, new Date()) })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -161,79 +171,86 @@ export function Write() {
       <style>{`[data-sonner-toaster][data-y-position="top"]{top:calc(${HEADER_HEIGHT_PX}px + env(safe-area-inset-top)) !important}`}</style>
       <WriteHeader draftStatus={draft.status} offline={!isOnline} />
 
-      <main className="flex min-h-0 flex-1 flex-col px-4">
-        {journey.previous && <PreviousAnswer answer={journey.previous} />}
-        {prompt && (
-          <PromptLine
-            prompt={prompt}
-            onDismiss={() => {
-              journey.forget()
-              setPrompt(null)
+      <main className="relative flex min-h-0 flex-1 flex-col px-4">
+        {!text && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_45%,transparent)]">
+            <Wash mix={weekMix} soft />
+          </div>
+        )}
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          {journey.previous && <PreviousAnswer answer={journey.previous} />}
+          {prompt && (
+            <PromptLine
+              prompt={prompt}
+              onDismiss={() => {
+                journey.forget()
+                setPrompt(null)
+              }}
+            />
+          )}
+          <label htmlFor="write-text" className="sr-only">
+            Your entry
+          </label>
+          <textarea
+            id="write-text"
+            ref={textarea}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault()
+                void handleSave()
+              }
             }}
-          />
-        )}
-        <label htmlFor="write-text" className="sr-only">
-          Your entry
-        </label>
-        <textarea
-          id="write-text"
-          ref={textarea}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-              e.preventDefault()
-              void handleSave()
+            readOnly={save.status === "saving"}
+            aria-describedby={prompt ? "write-prompt" : undefined}
+            placeholder={
+              speech.isRecording
+                ? "Listening… speak now."
+                : prompt
+                  ? "Write your answer, or hold the mic to talk."
+                  : "Start writing, or hold the mic to talk."
             }
-          }}
-          readOnly={save.status === "saving"}
-          aria-describedby={prompt ? "write-prompt" : undefined}
-          placeholder={
-            speech.isRecording
-              ? "Listening… speak now."
-              : prompt
-                ? "Write your answer, or hold the mic to talk."
-                : "Start writing, or hold the mic to talk."
-          }
-          className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded bg-transparent px-2 py-2 font-serif text-xl leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
-        />
-
-        {showWelcome && (
-          <WriteWelcome
-            name={user ? user.displayName?.split(" ")[0] : personaConfig.name}
-            streak={streak}
-            loggedToday={loggedToday}
-            hasEntries={entries.length > 0}
-            prompts={suggestPrompts(entries)}
-            onPick={pickPrompt}
+            className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded bg-transparent px-2 py-2 font-serif text-xl leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
           />
-        )}
 
-        <div className="space-y-2 pb-2" aria-live="polite">
-          {save.status === "failed" && (
-            <WriteNotice
-              tone="error"
-              message={`${save.message} Your words stay here as a draft.`}
-              action={
-                user
-                  ? { label: "Retry", onClick: () => void handleSave() }
-                  : { label: "Sign in", onClick: () => navigate("/login") }
-              }
+          {showWelcome && (
+            <WriteWelcome
+              name={user ? user.displayName?.split(" ")[0] : personaConfig.name}
+              streak={streak}
+              loggedToday={loggedToday}
+              hasEntries={entries.length > 0}
+              prompts={suggestPrompts(entries)}
+              onPick={pickPrompt}
             />
           )}
-          {heldCount > 0 && (
-            <WriteNotice
-              tone="warning"
-              message={
-                heldCount === 1
-                  ? "A recording couldn't be turned into text. It's kept on this device."
-                  : `${heldCount} recordings couldn't be turned into text. They're kept on this device.`
-              }
-              action={{ label: "Try again", onClick: () => void retryHeld(), busy: busy }}
-              secondary={{ label: "Delete", onClick: () => void recordings.remove(recordings.held[0].id) }}
-            />
-          )}
-          {voiceError && heldCount === 0 && <WriteNotice tone="warning" message={voiceError} />}
+
+          <div className="space-y-2 pb-2" aria-live="polite">
+            {save.status === "failed" && (
+              <WriteNotice
+                tone="error"
+                message={`${save.message} Your words stay here as a draft.`}
+                action={
+                  user
+                    ? { label: "Retry", onClick: () => void handleSave() }
+                    : { label: "Sign in", onClick: () => navigate("/login") }
+                }
+              />
+            )}
+            {heldCount > 0 && (
+              <WriteNotice
+                tone="warning"
+                message={
+                  heldCount === 1
+                    ? "A recording couldn't be turned into text. It's kept on this device."
+                    : `${heldCount} recordings couldn't be turned into text. They're kept on this device.`
+                }
+                action={{ label: "Try again", onClick: () => void retryHeld(), busy: busy }}
+                secondary={{ label: "Delete", onClick: () => void recordings.remove(recordings.held[0].id) }}
+              />
+            )}
+            {voiceError && heldCount === 0 && <WriteNotice tone="warning" message={voiceError} />}
+          </div>
         </div>
       </main>
 
@@ -282,6 +299,7 @@ export function Write() {
         outcome={save.status === "saved" ? save.outcome : null}
         rewardLine={save.status === "saved" ? save.rewardLine : ""}
         invite={save.status === "saved" ? save.invite : null}
+        bloom={save.status === "saved" ? save.bloom : null}
         onWriteAnother={writeAnother}
         onDone={() => navigate("/journal", { replace: true })}
       />
