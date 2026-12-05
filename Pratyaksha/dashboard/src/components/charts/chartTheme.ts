@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react"
 
 /**
- * The chart palette, read from the theme tokens so light and dark follow `index.css`. Four colours:
- * ink for single-series marks and neutral, green for positive, clay for negative, on paper.
+ * The chart palette, read from the theme tokens so light and dark follow `index.css`: ink for
+ * single-series marks and neutral, green for positive, clay for negative, and for a chart of several
+ * kinds of thing, CATEGORY: green, clay, ochre (then ink).
  * No gradients: the heaviest fill is a 10% tint.
  */
 const token = (name: string, alpha?: number) => (alpha === undefined ? `hsl(var(${name}))` : `hsl(var(${name}) / ${alpha})`)
@@ -11,8 +12,10 @@ export const SERIES = token("--chart-1")
 export const GAIN = token("--chart-2")
 export const LOSS = token("--chart-3")
 export const NEUTRAL = token("--chart-4")
-/** A lighter ink, for a second kind of thing that is neither good nor bad. */
+/** Ochre, the third category colour. Only charts use it: categories in a chart are green, clay, ochre. */
 export const WARM = token("--chart-5")
+/** Colours for a chart's categories, in order, when the categories are not good or bad news. */
+export const CATEGORY = [GAIN, LOSS, WARM, token("--foreground")] as const
 export const GRID = token("--border")
 export const AXIS = token("--muted-foreground")
 export const INK = token("--foreground")

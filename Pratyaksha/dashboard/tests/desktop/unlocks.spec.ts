@@ -130,8 +130,14 @@ test.describe("preview on", () => {
   })
 })
 
-test("preview off: none of the journey lines appear", async ({ page, open }) => {
+test("on by default: a device with no switch sees the journey lines", async ({ page, open }) => {
   await open("/today")
+  await expect(page.getByText(/^Next: /)).toBeVisible()
+  await expect(page.getByRole("button", { name: /Journey preview/ })).toHaveCount(0)
+})
+
+test("?gamify=off: none of the journey lines appear, and the choice is remembered", async ({ page, open }) => {
+  await open("/today?gamify=off")
   await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible()
   await expect(page.getByText(/^New: |^Next: /)).toHaveCount(0)
   await open("/profile")

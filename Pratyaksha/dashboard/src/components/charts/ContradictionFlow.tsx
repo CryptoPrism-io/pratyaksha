@@ -9,7 +9,7 @@ import { EmptyState } from "../ui/empty-state"
 import { useFilterAwareEmptyState } from "../../hooks/useFilterAwareEmptyState"
 import { GitBranch } from "lucide-react"
 import { ChartExplainer } from "./ChartExplainer"
-import { AXIS, NEUTRAL, SERIES, WARM } from "./chartTheme"
+import { AXIS, CATEGORY } from "./chartTheme"
 
 // Node data with layer info
 interface NodeData {
@@ -20,11 +20,11 @@ interface NodeData {
 // Extended types for d3-sankey
 type SNode = SankeyNode<NodeData, object>
 
-/** Layers are categories, not good or bad news, so they take the series, warm and neutral colours. */
+/** One colour per layer, so a flow can be followed from type through tension to mood. */
 const LAYER_COLORS: Record<string, string> = {
-  type: SERIES,
-  contradiction: WARM,
-  mode: NEUTRAL,
+  type: CATEGORY[0],
+  contradiction: CATEGORY[1],
+  mode: CATEGORY[2],
 }
 
 const DEFAULT_COLOR = AXIS

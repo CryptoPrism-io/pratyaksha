@@ -4,7 +4,7 @@ import { useJournal } from "../components/patterns/journal"
 import { ONBOARDING_COMPLETED_KEY } from "../lib/onboardingStorage"
 import type { SoulMappingTopicId } from "../lib/gamificationStorage"
 import { earnedKarma, inviteAfterSave, unlockState, type JourneyRecord, type SavedEntry, type UnlockState, type Invitation } from "../lib/unlocks/engine"
-import { isJourneyPreview } from "../lib/unlocks/preview"
+import { isJourneyOn, isSimulatorOn } from "../lib/unlocks/preview"
 import { currentJourney, currentSimulation, saveJourney, saveSimulation, useSimulation, useStoredJourney } from "../lib/unlocks/store"
 import { loadLifeBlueprint } from "../lib/lifeBlueprintStorage"
 import { LADDER } from "../lib/unlocks/ladder"
@@ -46,9 +46,9 @@ function blueprintProgress(): Record<string, string> {
 }
 
 export interface Journey {
-  /** Off unless this device opted in with ?gamify=preview. */
+  /** The journey's lines show: on for everyone unless this device turned them off with ?gamify=off. */
   preview: boolean
-  /** A simulated journey is driving the numbers (preview only). */
+  /** A simulated journey is driving the numbers (only with ?gamify=preview). */
   simulated: boolean
   now: Date
   state: UnlockState
@@ -67,11 +67,11 @@ export interface Journey {
 export function useJourney(): Journey {
   const { user } = useAuth()
   const owner = user?.uid ?? "demo"
-  const preview = isJourneyPreview()
+  const preview = isJourneyOn()
   const stored = useStoredJourney(owner)
   const sim = useSimulation()
   const { entries, now: realNow } = useJournal()
-  const simulated = preview && sim !== null
+  const simulated = isSimulatorOn() && sim !== null
 
   const record = useMemo<JourneyRecord>(
     () => (simulated ? sim.record : { ...stored, blueprintReviewed: { ...blueprintProgress(), ...stored.blueprintReviewed } }),

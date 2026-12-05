@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useJourney } from "../../hooks/useJourney"
-import { isJourneyPreview } from "../../lib/unlocks/preview"
+import { isSimulatorOn } from "../../lib/unlocks/preview"
 import { saveSimulation, useSimulation } from "../../lib/unlocks/store"
 import { advance, answerOpen, jumpTo, JUMP_PRESETS, startSimulation } from "./simulatorModel"
 
@@ -9,7 +9,7 @@ const dateOf = (iso: string) => iso.slice(0, 10)
 
 /** Walk the unlock journey day by day. Preview only; mounted once per layout. */
 export function SimulatorPanel({ placement }: { placement: "desktop" | "phone" }) {
-  if (!isJourneyPreview()) return null
+  if (!isSimulatorOn()) return null
   return <Panel placement={placement} />
 }
 

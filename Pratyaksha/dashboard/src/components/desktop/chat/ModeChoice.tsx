@@ -1,7 +1,7 @@
 import { cn } from "../../../lib/utils"
 import { CHAT_MODES, type ChatModeId } from "../../../config/chatModes"
 import { KARMA_COSTS } from "../../../lib/gamificationStorage"
-import { isJourneyPreview } from "../../../lib/unlocks/preview"
+import { isJourneyOn } from "../../../lib/unlocks/preview"
 import { ModeNeedsLines } from "../../unlocks/ModeNeeds"
 
 interface ModeChoiceProps {
@@ -12,7 +12,7 @@ interface ModeChoiceProps {
 
 /** The three styles of answer, side by side, each with what it costs. */
 export function ModeChoice({ value, onChange, disabled }: ModeChoiceProps) {
-  const preview = isJourneyPreview()
+  const preview = isJourneyOn()
   return (
     <div className="space-y-1">
       <div role="radiogroup" aria-label="Chat mode" className="flex flex-wrap items-center gap-2">

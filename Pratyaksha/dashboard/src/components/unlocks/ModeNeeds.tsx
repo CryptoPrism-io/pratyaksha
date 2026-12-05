@@ -4,7 +4,7 @@ import { MonoNumbers } from "../write/MonoNumbers"
 import type { ChatModeId } from "../../lib/unlocks/ladder"
 
 /*
- * Render these only when isJourneyPreview(): the journey reads the journal, and Chat outside preview
+ * Render these only when isJourneyOn(): the journey reads the journal, and Chat outside preview
  * should not start loading it. Every mode stays usable either way.
  */
 

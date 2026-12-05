@@ -103,9 +103,15 @@ test.describe("preview on", () => {
   })
 })
 
-test.describe("preview off", () => {
+test("on by default: a device with no switch sees the journey lines", async ({ page, open }) => {
+  await open("/today")
+  await expect(page.getByText(/^Next: /)).toBeVisible()
+  await expect(page.getByRole("button", { name: /Journey preview/ })).toHaveCount(0)
+})
+
+test.describe("?gamify=off", () => {
   test("none of the journey lines appear", async ({ page, open }) => {
-    await open("/today")
+    await open("/today?gamify=off")
     await settle(page)
     await expect(page.getByText(/^New: |^Next: /)).toHaveCount(0)
     await open("/profile")
