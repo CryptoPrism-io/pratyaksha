@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react"
-import { Mic, MicOff, Send, Loader2, Brain, Sparkles, Sun, Moon, Heart, CloudRain, Target, Pencil, WifiOff, X, User, Baby, Users, Smile, Flame, ChevronDown, Lock } from "lucide-react"
+import { Mic, MicOff, Send, Loader2, Brain, Sparkles, Sun, Moon, Heart, CloudRain, Target, Pencil, WifiOff, X, ChevronDown } from "lucide-react"
 import { Button } from "../ui/button"
 import { useSpeechToText } from "../../hooks/useSpeechToText"
 import { useStreak, STREAK_MILESTONES } from "../../hooks/useStreak"
@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import { cn } from "../../lib/utils"
 import { ERROR_MESSAGES } from "../../lib/errorMessages"
 import { UNLOCK_THRESHOLDS } from "../../lib/gamificationStorage"
+import { TOPICS } from "../gamification/SoulMappingProgress"
 import confetti from "canvas-confetti"
 
 // Entry modes with their prompts/nudges
@@ -23,6 +24,9 @@ interface EntryMode {
   nudges: string[]
   description: string
 }
+
+/** A quick mode, or a Soul Mapping topic (which has no icon). */
+type ActiveMode = Pick<EntryMode, "id" | "name" | "nudges"> & Partial<Pick<EntryMode, "icon" | "color">>
 
 // Quick daily logging modes
 const ENTRY_MODES: EntryMode[] = [
@@ -121,10 +125,6 @@ const ENTRY_MODES: EntryMode[] = [
 interface ProfileCategory {
   id: string
   name: string
-  icon: React.ReactNode
-  color: string
-  bgColor: string
-  borderColor: string
   description: string
   tier: "surface" | "deep" | "core" // Progressive unlock levels
   nudges: string[]
@@ -136,10 +136,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "childhood",
     name: "Childhood Memories",
-    icon: <Baby className="h-6 w-6" />,
-    color: "text-sky-400",
-    bgColor: "bg-sky-500/10",
-    borderColor: "border-sky-500/30 hover:border-sky-500/60",
     description: "Early life experiences",
     tier: "surface",
     nudges: [
@@ -153,10 +149,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "joys",
     name: "Peak Joys",
-    icon: <Sparkles className="h-6 w-6" />,
-    color: "text-yellow-400",
-    bgColor: "bg-yellow-500/10",
-    borderColor: "border-yellow-500/30 hover:border-yellow-500/60",
     description: "Your happiest moments",
     tier: "surface",
     nudges: [
@@ -170,10 +162,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "friendships",
     name: "Friendships",
-    icon: <Smile className="h-6 w-6" />,
-    color: "text-pink-400",
-    bgColor: "bg-pink-500/10",
-    borderColor: "border-pink-500/30 hover:border-pink-500/60",
     description: "Friends through the years",
     tier: "surface",
     nudges: [
@@ -187,10 +175,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "interests",
     name: "Passions & Hobbies",
-    icon: <Heart className="h-6 w-6" />,
-    color: "text-rose-400",
-    bgColor: "bg-rose-500/10",
-    borderColor: "border-rose-500/30 hover:border-rose-500/60",
     description: "What lights you up",
     tier: "surface",
     nudges: [
@@ -206,10 +190,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "parents",
     name: "Parental Bond",
-    icon: <Users className="h-6 w-6" />,
-    color: "text-orange-400",
-    bgColor: "bg-orange-500/10",
-    borderColor: "border-orange-500/30 hover:border-orange-500/60",
     description: "Your relationship with parents",
     tier: "deep",
     nudges: [
@@ -224,10 +204,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "siblings",
     name: "Siblings & Family",
-    icon: <Users className="h-6 w-6" />,
-    color: "text-teal-400",
-    bgColor: "bg-teal-500/10",
-    borderColor: "border-teal-500/30 hover:border-teal-500/60",
     description: "Brothers, sisters, extended family",
     tier: "deep",
     nudges: [
@@ -241,10 +217,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "love",
     name: "Love & Romance",
-    icon: <Heart className="h-6 w-6" />,
-    color: "text-red-400",
-    bgColor: "bg-red-500/10",
-    borderColor: "border-red-500/30 hover:border-red-500/60",
     description: "Romantic relationships",
     tier: "deep",
     nudges: [
@@ -259,10 +231,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "career",
     name: "Work & Purpose",
-    icon: <Target className="h-6 w-6" />,
-    color: "text-emerald-400",
-    bgColor: "bg-emerald-500/10",
-    borderColor: "border-emerald-500/30 hover:border-emerald-500/60",
     description: "Career and calling",
     tier: "deep",
     nudges: [
@@ -277,10 +245,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "turning-points",
     name: "Turning Points",
-    icon: <Flame className="h-6 w-6" />,
-    color: "text-amber-400",
-    bgColor: "bg-amber-500/10",
-    borderColor: "border-amber-500/30 hover:border-amber-500/60",
     description: "Moments that changed everything",
     tier: "deep",
     nudges: [
@@ -294,10 +258,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "body",
     name: "Body & Health",
-    icon: <User className="h-6 w-6" />,
-    color: "text-lime-400",
-    bgColor: "bg-lime-500/10",
-    borderColor: "border-lime-500/30 hover:border-lime-500/60",
     description: "Physical self relationship",
     tier: "deep",
     nudges: [
@@ -313,10 +273,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "wounds",
     name: "Emotional Wounds",
-    icon: <Flame className="h-6 w-6" />,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    borderColor: "border-red-500/30 hover:border-red-500/60",
     description: "Traumas and healing",
     tier: "core",
     nudges: [
@@ -331,10 +287,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "fears",
     name: "Deepest Fears",
-    icon: <CloudRain className="h-6 w-6" />,
-    color: "text-slate-600 dark:text-slate-400",
-    bgColor: "bg-slate-500/10",
-    borderColor: "border-slate-500/30 hover:border-slate-500/60",
     description: "What haunts you",
     tier: "core",
     nudges: [
@@ -349,10 +301,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "regrets",
     name: "Regrets & What-Ifs",
-    icon: <Moon className="h-6 w-6" />,
-    color: "text-indigo-400",
-    bgColor: "bg-indigo-500/10",
-    borderColor: "border-indigo-500/30 hover:border-indigo-500/60",
     description: "Roads not taken",
     tier: "core",
     nudges: [
@@ -366,10 +314,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "shadow",
     name: "Shadow Self",
-    icon: <Moon className="h-6 w-6" />,
-    color: "text-zinc-400",
-    bgColor: "bg-zinc-500/10",
-    borderColor: "border-zinc-500/30 hover:border-zinc-500/60",
     description: "The parts you hide",
     tier: "core",
     nudges: [
@@ -384,10 +328,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "identity",
     name: "Core Identity",
-    icon: <User className="h-6 w-6" />,
-    color: "text-violet-400",
-    bgColor: "bg-violet-500/10",
-    borderColor: "border-violet-500/30 hover:border-violet-500/60",
     description: "Who you really are",
     tier: "core",
     nudges: [
@@ -402,10 +342,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "beliefs",
     name: "Beliefs & Spirituality",
-    icon: <Sparkles className="h-6 w-6" />,
-    color: "text-purple-400",
-    bgColor: "bg-purple-500/10",
-    borderColor: "border-purple-500/30 hover:border-purple-500/60",
     description: "What you believe in",
     tier: "core",
     nudges: [
@@ -420,10 +356,6 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   {
     id: "mortality",
     name: "Death & Legacy",
-    icon: <Moon className="h-6 w-6" />,
-    color: "text-gray-400",
-    bgColor: "bg-gray-500/10",
-    borderColor: "border-gray-500/30 hover:border-gray-500/60",
     description: "Facing the end",
     tier: "core",
     nudges: [
@@ -437,12 +369,12 @@ const PROFILE_CATEGORIES: ProfileCategory[] = [
   },
 ]
 
-// Get counts by tier
-const TIER_INFO = {
-  surface: { label: "Surface", description: "Easy starting points", color: "text-sky-400", bgColor: "bg-sky-500/10" },
-  deep: { label: "Deep", description: "Requires reflection", color: "text-amber-400", bgColor: "bg-amber-500/10" },
-  core: { label: "Core", description: "Deepest vulnerability", color: "text-violet-400", bgColor: "bg-violet-500/10" },
-}
+// The three levels, in the order they open
+const TIERS = [
+  { tier: "surface", label: "Surface", description: "easy starting points", threshold: UNLOCK_THRESHOLDS.SURFACE },
+  { tier: "deep", label: "Deep", description: "requires reflection", threshold: UNLOCK_THRESHOLDS.DEEP },
+  { tier: "core", label: "Core", description: "deepest vulnerability", threshold: UNLOCK_THRESHOLDS.CORE },
+] as const
 
 function triggerConfetti() {
   confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
@@ -465,7 +397,7 @@ interface GuidedEntryFormProps {
 }
 
 export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTopicId }: GuidedEntryFormProps) {
-  const [activeMode, setActiveMode] = useState<EntryMode | null>(null)
+  const [activeMode, setActiveMode] = useState<ActiveMode | null>(null)
   const [text, setText] = useState("")
   const [isProcessing, setIsProcessing] = useState(false)
   const [processingStep, setProcessingStep] = useState(0)
@@ -488,7 +420,7 @@ export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTo
       prevInitialPrompt.current = initialPrompt
       const topic = PROFILE_CATEGORIES.find(c => c.id === initialSoulMappingTopicId)
       if (topic) {
-        setActiveMode({ id: topic.id, name: topic.name, icon: topic.icon, color: topic.color, bgColor: topic.bgColor, borderColor: topic.borderColor, nudges: topic.nudges, description: topic.description })
+        setActiveMode({ id: topic.id, name: topic.name, nudges: topic.nudges })
         setCurrentNudgeIndex(0)
         setText(initialPrompt ?? topic.nudges[0])
         setActiveSoulMappingTopicId(initialSoulMappingTopicId)
@@ -507,7 +439,7 @@ export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTo
   const { isOnline, submitEntry } = useOffline()
   const { data: entries = [] } = useEntries()
   const { streak } = useStreak(entries)
-  const { earnKarma, recordSoulMappingCompletion, isTierUnlocked, isTopicCompleted } = useKarma()
+  const { earnKarma, recordSoulMappingCompletion, isTierUnlocked, isTopicCompleted, soulMappingProgress } = useKarma()
   const entryCountBeforeSubmit = useRef(entries.length)
 
   const {
@@ -536,7 +468,7 @@ export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTo
   const isVoiceSupported = typeof MediaRecorder !== "undefined"
 
   // Select a soul mapping topic — fills textarea with first nudge
-  const handleSelectMode = (mode: EntryMode, isSoulMapping = false) => {
+  const handleSelectMode = (mode: ActiveMode, isSoulMapping = false) => {
     setActiveMode(mode)
     setCurrentNudgeIndex(0)
     setText(mode.nudges[0])
@@ -667,10 +599,16 @@ export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTo
           <div className="flex items-center gap-2">
             {activeMode ? (
               <>
-                <span className={cn("flex [&_svg]:h-5 [&_svg]:w-5", activeMode.color)}>
-                  {activeMode.icon}
-                </span>
-                <span className="font-medium text-sm">{activeMode.name}</span>
+                {activeSoulMappingTopicId ? (
+                  <span className="text-xs text-muted-foreground">Soul Mapping · {TOPICS[activeMode.id]?.name ?? activeMode.name}</span>
+                ) : (
+                  <>
+                    <span className={cn("flex [&_svg]:h-5 [&_svg]:w-5", activeMode.color)}>
+                      {activeMode.icon}
+                    </span>
+                    <span className="font-medium text-sm">{activeMode.name}</span>
+                  </>
+                )}
                 <button
                   onClick={() => { setActiveMode(null); setActiveSoulMappingTopicId(null) }}
                   className="rounded p-0.5 hover:bg-muted transition-colors"
@@ -821,175 +759,72 @@ export function GuidedEntryForm({ onSuccess, initialPrompt, initialSoulMappingTo
         </div>
       </div>
 
-      {/* Soul Mapping Section */}
-      <div className="rounded-xl glass-card overflow-hidden">
-        <button
-          onClick={() => setShowProfileSection(!showProfileSection)}
-          className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-violet-500/20">
-              <User className="h-5 w-5 text-violet-400" />
-            </div>
-            <div className="text-left">
-              <h2 className="text-lg font-semibold">Soul Mapping</h2>
-              <p className="text-sm text-muted-foreground">
-                {PROFILE_CATEGORIES.length} deep self-discovery topics across 3 levels
-              </p>
-            </div>
-          </div>
-          <ChevronDown className={cn(
-            "h-5 w-5 text-muted-foreground transition-transform",
-            showProfileSection && "rotate-180"
-          )} />
-        </button>
+      {/* Soul Mapping: the topics as ruled rows, by level */}
+      <section aria-labelledby="soul-mapping-title" className="border-t border-border pt-4">
+        <h2 id="soul-mapping-title" className="font-serif text-lg font-medium">
+          <button
+            type="button"
+            onClick={() => setShowProfileSection(!showProfileSection)}
+            aria-expanded={showProfileSection}
+            className="flex min-h-11 w-full items-center justify-between gap-4 text-left transition-colors hover:text-primary"
+          >
+            Soul Mapping
+            <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground", showProfileSection && "rotate-180")} aria-hidden />
+          </button>
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-mono tabular-nums">{soulMappingProgress.completed}</span> of{" "}
+          <span className="font-mono tabular-nums">{PROFILE_CATEGORIES.length}</span> topics answered, in three levels
+        </p>
 
         {showProfileSection && (
-          <div className="p-6 pt-2 border-t border-border/50 space-y-6">
-            {/* Surface Level */}
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <div className={cn("px-2 py-0.5 rounded-full text-xs font-medium", TIER_INFO.surface.bgColor, TIER_INFO.surface.color)}>
-                  Level 1
+          <div className="mt-4 space-y-6">
+            {TIERS.map(({ tier, label, description, threshold }) => {
+              const open = isTierUnlocked(tier)
+              const progress = soulMappingProgress.byTier[tier]
+              return (
+                <div key={tier}>
+                  <div className="flex items-baseline justify-between gap-4 pb-1 text-xs text-muted-foreground">
+                    <h3 className="font-sans text-xs font-normal">
+                      {label} ·{" "}
+                      {open ? description : <>open after <span className="font-mono tabular-nums">{threshold}</span> entries</>}
+                    </h3>
+                    <span className="font-mono tabular-nums">
+                      {progress.completed} of {progress.total} done
+                    </span>
+                  </div>
+                  <ul className="border-b border-border">
+                    {PROFILE_CATEGORIES.filter((c) => c.tier === tier).map((mode) => {
+                      const completed = isTopicCompleted(mode.id)
+                      return (
+                        <li key={mode.id} className="border-t border-border">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectMode(mode, true)}
+                            disabled={!open}
+                            className="flex min-h-11 w-full items-center justify-between gap-4 py-2 text-left text-sm transition-colors enabled:hover:text-primary disabled:text-muted-foreground"
+                          >
+                            <span>
+                              {TOPICS[mode.id].name}
+                              <span className="ml-2 text-xs text-muted-foreground">{mode.description}</span>
+                            </span>
+                            <span className={cn("shrink-0 text-xs", completed ? "text-primary" : "text-muted-foreground")}>
+                              {completed ? "Done" : open ? "Write" : "Not open yet"}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </div>
-                <span className="font-medium text-sm">{TIER_INFO.surface.label}</span>
-                <span className="text-xs text-muted-foreground">— {TIER_INFO.surface.description}</span>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {PROFILE_CATEGORIES.filter(c => c.tier === "surface").map((mode) => {
-                  const completed = isTopicCompleted(mode.id)
-                  return (
-                    <button
-                      key={mode.id}
-                      onClick={() => handleSelectMode(mode, true)}
-                      className={cn(
-                        "group relative p-3 rounded-xl border-2 transition-colors text-left",
-                        completed ? "border-emerald-500/50 bg-emerald-500/10" : mode.borderColor,
-                        !completed && mode.bgColor,
-                      )}
-                    >
-                      {completed && (
-                        <div className="absolute top-2 right-2 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                          <span className="text-white text-[10px]">✓</span>
-                        </div>
-                      )}
-                      <div className={cn("mb-1.5", completed ? "text-emerald-500" : mode.color)}>{mode.icon}</div>
-                      <h3 className="font-medium text-sm">{mode.name}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{mode.description}</p>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Deep Level */}
-            <div className="relative">
-              <div className="flex items-center gap-2 mb-3">
-                <div className={cn("px-2 py-0.5 rounded-full text-xs font-medium", TIER_INFO.deep.bgColor, TIER_INFO.deep.color)}>
-                  Level 2
-                </div>
-                <span className="font-medium text-sm">{TIER_INFO.deep.label}</span>
-                <span className="text-xs text-muted-foreground">— {TIER_INFO.deep.description}</span>
-                {!isTierUnlocked("deep") && (
-                  <span className="flex items-center gap-1 text-xs text-amber-500">
-                    <Lock className="h-3 w-3" />
-                    {UNLOCK_THRESHOLDS.DEEP} entries
-                  </span>
-                )}
-              </div>
-              <div className={cn(
-                "grid grid-cols-2 md:grid-cols-3 gap-3",
-                !isTierUnlocked("deep") && "opacity-50 pointer-events-none"
-              )}>
-                {PROFILE_CATEGORIES.filter(c => c.tier === "deep").map((mode) => {
-                  const completed = isTopicCompleted(mode.id)
-                  return (
-                    <button
-                      key={mode.id}
-                      onClick={() => handleSelectMode(mode, true)}
-                      disabled={!isTierUnlocked("deep")}
-                      className={cn(
-                        "group relative p-3 rounded-xl border-2 transition-colors text-left",
-                        completed ? "border-emerald-500/50 bg-emerald-500/10" : mode.borderColor,
-                        !completed && mode.bgColor,
-                      )}
-                    >
-                      {completed && (
-                        <div className="absolute top-2 right-2 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                          <span className="text-white text-[10px]">✓</span>
-                        </div>
-                      )}
-                      {!isTierUnlocked("deep") && (
-                        <div className="absolute top-2 right-2">
-                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className={cn("mb-1.5", completed ? "text-emerald-500" : mode.color)}>{mode.icon}</div>
-                      <h3 className="font-medium text-sm">{mode.name}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{mode.description}</p>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Core Level */}
-            <div className="relative">
-              <div className="flex items-center gap-2 mb-3">
-                <div className={cn("px-2 py-0.5 rounded-full text-xs font-medium", TIER_INFO.core.bgColor, TIER_INFO.core.color)}>
-                  Level 3
-                </div>
-                <span className="font-medium text-sm">{TIER_INFO.core.label}</span>
-                <span className="text-xs text-muted-foreground">— {TIER_INFO.core.description}</span>
-                {!isTierUnlocked("core") && (
-                  <span className="flex items-center gap-1 text-xs text-violet-500">
-                    <Lock className="h-3 w-3" />
-                    {UNLOCK_THRESHOLDS.CORE} entries
-                  </span>
-                )}
-              </div>
-              <div className={cn(
-                "grid grid-cols-2 md:grid-cols-3 gap-3",
-                !isTierUnlocked("core") && "opacity-50 pointer-events-none"
-              )}>
-                {PROFILE_CATEGORIES.filter(c => c.tier === "core").map((mode) => {
-                  const completed = isTopicCompleted(mode.id)
-                  return (
-                    <button
-                      key={mode.id}
-                      onClick={() => handleSelectMode(mode, true)}
-                      disabled={!isTierUnlocked("core")}
-                      className={cn(
-                        "group relative p-3 rounded-xl border-2 transition-colors text-left",
-                        completed ? "border-emerald-500/50 bg-emerald-500/10" : mode.borderColor,
-                        !completed && mode.bgColor,
-                      )}
-                    >
-                      {completed && (
-                        <div className="absolute top-2 right-2 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                          <span className="text-white text-[10px]">✓</span>
-                        </div>
-                      )}
-                      {!isTierUnlocked("core") && (
-                        <div className="absolute top-2 right-2">
-                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className={cn("mb-1.5", completed ? "text-emerald-500" : mode.color)}>{mode.icon}</div>
-                      <h3 className="font-medium text-sm">{mode.name}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{mode.description}</p>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            <p className="text-xs text-muted-foreground text-center pt-2 border-t border-border/50">
+              )
+            })}
+            <p className="text-xs text-muted-foreground">
               Start with Surface level and progress deeper as you feel comfortable. Each entry builds your personal profile.
             </p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }

@@ -101,6 +101,12 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
     }
     toast.success(title, { description, duration });
   }, []);
+  // Gifts and visit bonuses nobody earned by writing: the phone header's karma count already changes,
+  // so a toast there would only cover the page.
+  const announceBonus = useCallback((title: string, description: string, duration: number) => {
+    if (currentLayout() === "phone") return;
+    announce(title, description, duration);
+  }, [announce]);
   const clearBonus = useCallback(() => setLastBonus(null), []);
 
   // Owner/unlimited accounts bypass all karma costs.
@@ -140,7 +146,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
           totalGiftsReceived: prev.totalGiftsReceived + 1,
         }));
 
-        announce(`+${amount} Karma Gift!`, reason, 5000);
+        announceBonus(`+${amount} Karma Gift!`, reason, 5000);
 
         console.log(`[Karma] Auto-gifted ${amount} Karma. Reason: ${reason}`);
       }, 1000);
@@ -304,7 +310,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       lastDailyDashboardBonus: new Date().toISOString(),
     }));
 
-    announce(`+${KARMA_REWARDS.DAILY_DASHBOARD_VIEW} Karma`, "Daily dashboard visit bonus!", 2000);
+    announceBonus(`+${KARMA_REWARDS.DAILY_DASHBOARD_VIEW} Karma`, "Daily dashboard visit bonus!", 2000);
 
     return KARMA_REWARDS.DAILY_DASHBOARD_VIEW;
   }, [state.lastDailyDashboardBonus]);
@@ -355,7 +361,7 @@ export function KarmaProvider({ children }: KarmaProviderProps) {
       totalGiftsReceived: prev.totalGiftsReceived + 1,
     }));
 
-    announce(`+${amount} Karma Gift!`, reason, 5000);
+    announceBonus(`+${amount} Karma Gift!`, reason, 5000);
 
     console.log(`[Karma] Auto-gifted ${amount} Karma. Reason: ${reason}`);
     return amount;

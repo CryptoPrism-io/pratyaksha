@@ -58,15 +58,13 @@ export function SoulMappingProgress({ className }: SoulMappingProgressProps) {
         const progress = soulMappingProgress.byTier[tier]
         return (
           <div key={tier}>
-            <div className="flex items-baseline justify-between gap-4 pb-1">
-              <h3 className="font-serif text-base font-medium">
-                {label}
-                <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">
-                  {isOpen ? description : <>Opens at <span className="font-mono tabular-nums">{threshold}</span> entries</>}
-                </span>
+            <div className="flex items-baseline justify-between gap-4 pb-1 text-xs text-muted-foreground">
+              <h3 className="font-sans text-xs font-normal">
+                {label} ·{" "}
+                {isOpen ? description.toLowerCase() : <>open after <span className="font-mono tabular-nums">{threshold}</span> entries</>}
               </h3>
-              <span className="font-mono text-sm tabular-nums text-muted-foreground" aria-label={`${progress.completed} of ${progress.total} done`}>
-                {progress.completed}/{progress.total}
+              <span className="font-mono tabular-nums">
+                {progress.completed} of {progress.total} done
               </span>
             </div>
             <ul className="border-b border-border">
