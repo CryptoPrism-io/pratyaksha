@@ -57,7 +57,7 @@ export function EntryList({ groups, selectedId, onSelect }: EntryListProps) {
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
           <h2 className={cn(LABEL, "sticky top-0 z-10 border-b bg-background px-3 pb-1.5 pt-3")}>
-            <DayLabel date={group.date} />
+            <DayLabel date={group.date} count={group.entries.length} />
           </h2>
           <div className="divide-y">
             {group.entries.map((entry) => (
