@@ -2464,6 +2464,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 .public-stages > ol {
   margin-top: 0;
+}
 
 /* ---------- Share cards (package B: src/components/share/ShareCardDialog.tsx) ----------
    The card's preview keeps the picture's own shape and never grows taller than the sheet can show. */
