@@ -14,6 +14,7 @@ import { greeting } from "../../components/today/greeting"
 import { describePeriod, thingToNotice } from "../../components/today/periodSentences"
 import { WeekStrip } from "../../components/today/WeekStrip"
 import { JourneyNews } from "../../components/unlocks/JourneyNews"
+import { BadgeNews } from "../../components/share/BadgeNews"
 import { useAuth } from "../../contexts/AuthContext"
 import { useDemoPersona } from "../../contexts/DemoPersonaContext"
 import { useStreak } from "../../hooks/useStreak"
@@ -81,6 +82,7 @@ export function DesktopToday() {
           </section>
           <div className="min-w-0 space-y-6">
             <JourneyNews />
+            <BadgeNews />
             <WeekStrip entries={entries} now={now} />
             {loaded && <PromptList entries={inPeriod.length > 0 ? inPeriod : entries} />}
           </div>

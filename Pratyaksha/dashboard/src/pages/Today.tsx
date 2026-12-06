@@ -14,6 +14,7 @@ import { useJournal } from "../components/patterns/journal"
 import { PeriodButton } from "../components/shared/PeriodControl"
 import { WeekStrip } from "../components/today/WeekStrip"
 import { JourneyNews } from "../components/unlocks/JourneyNews"
+import { BadgeNews } from "../components/share/BadgeNews"
 import { Bloom } from "../components/soul/Bloom"
 import { describeBloom, petalsFor, petalUnit, toneMix } from "../components/soul/bloomModel"
 import { Wash } from "../components/soul/Wash"
@@ -102,6 +103,7 @@ export function Today() {
         </div>
       </header>
       <JourneyNews />
+      <BadgeNews />
       <WeekStrip entries={entries} now={now} />
       <section aria-labelledby="period-title" className="space-y-4">
         <div className="flex items-center justify-between gap-2 border-t-2 border-foreground pt-3">
