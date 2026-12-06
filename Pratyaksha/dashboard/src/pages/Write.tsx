@@ -9,7 +9,9 @@ import { PromptChips } from "../components/write/PromptChips"
 import { PromptLine } from "../components/write/PromptLine"
 import { hasOwnWords } from "../components/write/prompt"
 import { WhatIHeardSheet } from "../components/write/WhatIHeardSheet"
+import { welcomeContent } from "../components/write/welcomeContent"
 import { WriteHeader } from "../components/write/WriteHeader"
+import { WriteInvitation } from "../components/write/WriteInvitation"
 import { WriteNotice } from "../components/write/WriteNotice"
 import { WriteWelcome } from "../components/write/WriteWelcome"
 import { entriesIn, periodWindow, suggestPrompts } from "../components/today/periodSentences"
@@ -71,10 +73,11 @@ export function Write() {
   const recordings = useHeldRecordings(user?.uid)
   // The art follows this week whatever period the other screens are on.
   const journal = useJournal()
-  const weekMix = useMemo(
-    () => toneMix(entriesIn(journal.entries, periodWindow({ kind: "week", offset: 0 }, journal.now))),
+  const week = useMemo(
+    () => entriesIn(journal.entries, periodWindow({ kind: "week", offset: 0 }, journal.now)),
     [journal.entries, journal.now],
   )
+  const weekMix = useMemo(() => toneMix(week), [week])
 
   const speech = useSpeechToText({
     processIntent: true,
@@ -151,7 +154,22 @@ export function Write() {
 
   const heldCount = recordings.held.length
   const keyboardOpen = keyboardInset > 0
-  const showWelcome = !text && !prompt && !keyboardOpen && save.status === "idle" && !speech.isRecording && !speech.isProcessing
+  const pageEmpty = !text && save.status === "idle" && !speech.isRecording && !speech.isProcessing
+  const showWelcome = pageEmpty && !prompt && !keyboardOpen
+  const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
+  const welcome = welcomeContent({
+    now: journal.now,
+    signedIn: !!user,
+    name,
+    loading: journal.isLoading,
+    hasEntries: entries.length > 0,
+    streak,
+    loggedToday,
+    week,
+    prompt,
+  })
+  // With the keyboard up only the question has room; with a chosen prompt there is no question of ours to keep.
+  const invitationShown = pageEmpty && !(keyboardOpen && prompt)
   const pickPrompt = (next: string | null) => {
     journey.forget()
     setPrompt(next)
@@ -173,11 +191,17 @@ export function Write() {
 
       <main className="relative flex min-h-0 flex-1 flex-col px-4">
         {!text && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_45%,transparent)]">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_45%,transparent)]">
             <Wash mix={weekMix} soft />
           </div>
         )}
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        <div
+          className="relative z-10 flex min-h-0 flex-1 flex-col"
+          onClick={(e) => {
+            // The welcome lets presses through to here; they mean "start writing".
+            if (e.target === e.currentTarget) textarea.current?.focus()
+          }}
+        >
           {journey.previous && <PreviousAnswer answer={journey.previous} />}
           {prompt && (
             <PromptLine
@@ -188,6 +212,7 @@ export function Write() {
               }}
             />
           )}
+          <WriteInvitation layout="phone" shown={invitationShown} compact={keyboardOpen} {...welcome} />
           <label htmlFor="write-text" className="sr-only">
             Your entry
           </label>
@@ -203,7 +228,7 @@ export function Write() {
               }
             }}
             readOnly={save.status === "saving"}
-            aria-describedby={prompt ? "write-prompt" : undefined}
+            aria-describedby={prompt ? "write-prompt" : invitationShown ? "write-invitation" : undefined}
             placeholder={
               speech.isRecording
                 ? "Listening… speak now."
@@ -211,18 +236,11 @@ export function Write() {
                   ? "Write your answer, or hold the mic to talk."
                   : "Start writing, or hold the mic to talk."
             }
-            className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none" : "flex-1"} rounded bg-transparent px-2 py-2 font-serif text-xl leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
+            className={`-mx-2 mt-1 min-h-0 resize-none ${showWelcome ? "h-24 flex-none [@media(max-height:779px)]:h-16" : "flex-1"} rounded bg-transparent px-2 py-2 font-serif text-xl leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/25 focus-visible:ring-offset-0`}
           />
 
           {showWelcome && (
-            <WriteWelcome
-              name={user ? user.displayName?.split(" ")[0] : personaConfig.name}
-              streak={streak}
-              loggedToday={loggedToday}
-              hasEntries={entries.length > 0}
-              prompts={suggestPrompts(entries)}
-              onPick={pickPrompt}
-            />
+            <WriteWelcome prompts={suggestPrompts(entries)} onPick={pickPrompt} />
           )}
 
           <div className="space-y-2 pb-2" aria-live="polite">
