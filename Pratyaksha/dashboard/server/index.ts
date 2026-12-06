@@ -28,6 +28,9 @@ import testUsersRouter from "./routes/testUsers"
 import debugRouter from "./routes/debug"
 import embeddingsRouter from "./routes/embeddings"
 import entriesRouter from "./routes/entries"
+import { mountPublicProfile } from "./routes/publicProfile"
+import { pgPublicProfileStore } from "./lib/publicProfileStore"
+import { readFile } from "fs/promises"
 import {
   claimedFromAny,
   claimedFromBody,
@@ -128,6 +131,31 @@ app.post("/api/cache/clean", admin, async (_req, res) => {
   } catch (error) {
     res.status(500).json({ success: false, error: String(error) })
   }
+})
+
+// Public pages: /api/public*, /api/public-profile and the /u/:handle link preview. Mounted before
+// the static files so /u/:handle gets its preview tags instead of the bare index.html.
+//
+// Which index.html: where the site's files are served from somewhere else (S3 behind CloudFront), the
+// copy built into this image names script files that may not exist there, so PUBLIC_INDEX_URL points
+// at the live one (fetched at most once a minute). Without it, the copy next to this server is used.
+let liveIndex: { html: string; at: number } | null = null
+async function publicIndexHtml(): Promise<string> {
+  const url = process.env.PUBLIC_INDEX_URL
+  if (!url) return readFile(path.join(path.resolve(__dirname, ".."), "index.html"), "utf8")
+  if (liveIndex && Date.now() - liveIndex.at < 60_000) return liveIndex.html
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000) })
+  if (!res.ok) throw new Error(`index.html answered ${res.status}`)
+  liveIndex = { html: await res.text(), at: Date.now() }
+  return liveIndex.html
+}
+
+mountPublicProfile(app, {
+  store: pgPublicProfileStore,
+  signedIn: requireUser(),
+  admin,
+  indexHtml: publicIndexHtml,
+  siteOrigin: () => process.env.PUBLIC_SITE_URL,
 })
 
 // Serve static files in production
