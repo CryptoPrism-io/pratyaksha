@@ -32,13 +32,15 @@ import { useStreak } from "../hooks/useStreak"
 import { useWriteDraft } from "../hooks/useWriteDraft"
 import { TAB_BAR_HEIGHT_PX } from "../lib/thumbLayout"
 import type { Invitation } from "../lib/unlocks/engine"
+import { winAfterSave } from "../lib/share/cardWins"
+import type { ShareCard } from "../lib/share/types"
 import { PreviousAnswer } from "../components/unlocks/PreviousAnswer"
 import { useWriteJourney } from "../components/unlocks/useWriteJourney"
 
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom; win: ShareCard | null }
   | { status: "failed"; message: string }
 
 /** The date / draft row (44px) plus room for the close badge sonner hangs off each toast's corner. */
@@ -130,7 +132,9 @@ export function Write() {
       draft.clear()
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
       const invite = journey.afterSave(words, outcome)
-      setSave({ status: "saved", outcome, rewardLine, invite, bloom: bloomAfterSave(journal.entries, outcome, new Date()) })
+      // Only from a journal that has loaded: an unloaded one looks empty, and every save would be a "first page".
+      const win = outcome.kind !== "on-device" && !journal.isLoading && !journal.isError ? winAfterSave(journal.entries, new Date()) : null
+      setSave({ status: "saved", outcome, rewardLine, invite, bloom: bloomAfterSave(journal.entries, outcome, new Date()), win })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -318,6 +322,7 @@ export function Write() {
         rewardLine={save.status === "saved" ? save.rewardLine : ""}
         invite={save.status === "saved" ? save.invite : null}
         bloom={save.status === "saved" ? save.bloom : null}
+        win={save.status === "saved" ? save.win : null}
         onWriteAnother={writeAnother}
         onDone={() => navigate("/journal", { replace: true })}
       />

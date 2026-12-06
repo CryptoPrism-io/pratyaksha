@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Check, Smartphone } from "lucide-react"
 import { Button } from "../ui/button"
 import { BottomSheet } from "./BottomSheet"
@@ -9,6 +10,9 @@ import { InviteLine } from "../unlocks/InviteLine"
 import { Bloom } from "../soul/Bloom"
 import { describeBloom } from "../soul/bloomModel"
 import type { SavedBloom } from "./savedBloom"
+import type { ShareCard } from "../../lib/share/types"
+import { ShareWinTrigger } from "../share/cardShareButton"
+import { ShareCardDialog } from "../share/ShareCardDialog"
 
 interface WhatIHeardSheetProps {
   /** Null while nothing has been saved; the sheet stays mounted so Back can close it. */
@@ -18,6 +22,8 @@ interface WhatIHeardSheetProps {
   invite?: Invitation | null
   /** This week's flower with a petal for the entry just saved. */
   bloom?: SavedBloom | null
+  /** A win this save completed, offered as a card to share. */
+  win?: ShareCard | null
   onWriteAnother: () => void
   onDone: () => void
 }
@@ -86,12 +92,15 @@ function wordingFor(outcome: SaveOutcome | null): Wording {
 }
 
 /** Shown after every successful save: what the AI understood, or where the entry is while it waits. */
-export function WhatIHeardSheet({ outcome, rewardLine, invite, bloom, onWriteAnother, onDone }: WhatIHeardSheetProps) {
+export function WhatIHeardSheet({ outcome, rewardLine, invite, bloom, win, onWriteAnother, onDone }: WhatIHeardSheetProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Smartphone : Check
+  // This sheet steps aside while the card is open: two layers would both answer Escape, Back and Tab.
+  const [sharing, setSharing] = useState(false)
   return (
+    <>
     <BottomSheet
-      open={outcome !== null}
+      open={outcome !== null && !sharing}
       title={title}
       onDismiss={onWriteAnother}
       footer={
@@ -138,7 +147,11 @@ export function WhatIHeardSheet({ outcome, rewardLine, invite, bloom, onWriteAno
           </p>
         </div>
       </div>
+      {win && <ShareWinTrigger label="Share this win" onClick={() => setSharing(true)} />}
       {invite && <InviteLine invite={invite} onFollow={onWriteAnother} />}
     </BottomSheet>
+    {/* Back on the next tick: the Escape that closes the card is still travelling and would dismiss this sheet too. */}
+    <ShareCardDialog card={sharing ? (win ?? null) : null} onClose={() => setTimeout(() => setSharing(false), 0)} />
+    </>
   )
 }

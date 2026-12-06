@@ -3,6 +3,7 @@ import type { Entry } from "../../../lib/airtable"
 import type { usePeriod } from "../../patterns/period"
 import { gardenWeeks } from "../../soul/bloomModel"
 import { WeekRow } from "../../patterns/WeekRow"
+import { ShareWeekButton } from "../../share/cardShareButton"
 
 /** A wide page has room for two months of weeks; more would shrink the flowers into dots. */
 const WEEKS = 8
@@ -37,6 +38,7 @@ export function WeekGarden({ entries, now, period }: WeekGardenProps) {
   }
 
   return (
+    <div>
     <section aria-labelledby="garden-title" data-testid="week-garden">
       <h2 id="garden-title" className="font-sans text-xs font-normal text-muted-foreground">
         Your last {weeks.length} weeks
@@ -48,5 +50,7 @@ export function WeekGarden({ entries, now, period }: WeekGardenProps) {
         One flower for each week, one petal for each entry. A week with nothing written is a bud. Pick a flower to see that week.
       </p>
     </section>
+      <ShareWeekButton entries={entries} now={now} offset={rangeRef.kind === "week" ? rangeRef.offset : 0} />
+    </div>
   )
 }

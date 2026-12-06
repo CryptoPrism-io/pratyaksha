@@ -29,13 +29,15 @@ import { useSpeechToText } from "../../hooks/useSpeechToText"
 import { useStreak } from "../../hooks/useStreak"
 import { useWriteDraft, type DraftStatus } from "../../hooks/useWriteDraft"
 import type { Invitation } from "../../lib/unlocks/engine"
+import { winAfterSave } from "../../lib/share/cardWins"
+import type { ShareCard } from "../../lib/share/types"
 import { PreviousAnswer } from "../../components/unlocks/PreviousAnswer"
 import { useWriteJourney } from "../../components/unlocks/useWriteJourney"
 
 type SaveState =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom }
+  | { status: "saved"; outcome: SaveOutcome; rewardLine: string; invite: Invitation | null; bloom: SavedBloom; win: ShareCard | null }
   | { status: "failed"; message: string }
 
 const SIGN_IN_TO_SAVE = "Saving needs an account. Sign in to save entries to your journal."
@@ -132,7 +134,9 @@ export function DesktopWrite() {
       const rewardLine = [note?.line, `+${karma} karma.`].filter(Boolean).join(" ")
       const invite = journey.afterSave(words, outcome)
       const bloom = bloomAfterSave(entries, outcome.kind === "analysed" ? outcome.analysis : null, new Date())
-      setSave({ status: "saved", outcome, rewardLine, invite, bloom })
+      // Only from a journal that has loaded: an unloaded one looks empty, and every save would be a "first page".
+      const win = outcome.kind !== "on-device" && loadedEntries ? winAfterSave(loadedEntries.filter((e) => !e.isDeleted), new Date()) : null
+      setSave({ status: "saved", outcome, rewardLine, invite, bloom, win })
     } catch (error) {
       setSave({ status: "failed", message: describeSaveError(error) })
     } finally {
@@ -285,7 +289,7 @@ export function DesktopWrite() {
 
           <div className="space-y-3" aria-live="polite">
             {save.status === "saved" && (
-              <SaveResult bloom={save.bloom} outcome={save.outcome} rewardLine={save.rewardLine} invite={save.invite} onWriteAnother={writeAnother} />
+              <SaveResult bloom={save.bloom} win={save.win}outcome={save.outcome} rewardLine={save.rewardLine} invite={save.invite} onWriteAnother={writeAnother} />
             )}
             {save.status === "failed" && (
               <WriteNotice
