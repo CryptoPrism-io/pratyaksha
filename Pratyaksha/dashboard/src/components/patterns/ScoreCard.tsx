@@ -1,8 +1,12 @@
 import { cn } from "../../lib/utils"
+import type { ScoreFindings } from "./reading"
 import { SCORE_PARTS, type Scores } from "./scores"
 
-/** The period's score out of 100 and the three parts it averages, as ruled rows with their own numbers. */
-export function ScoreCard({ scores, wide = false }: { scores: Scores; wide?: boolean }) {
+/**
+ * The period's score out of 100 and the three parts it averages, as ruled rows with their own numbers.
+ * With `findings`, each part also says in a sentence what its number means for this period.
+ */
+export function ScoreCard({ scores, wide = false, findings }: { scores: Scores; wide?: boolean; findings?: ScoreFindings }) {
   if (scores.overall === null) return null
   const measured = SCORE_PARTS.filter((part) => scores[part.key] !== null).length
   return (
@@ -37,6 +41,11 @@ export function ScoreCard({ scores, wide = false }: { scores: Scores; wide?: boo
                 </dt>
                 <dd className="shrink-0 font-mono text-sm tabular-nums">{value === null ? "—" : value}</dd>
               </div>
+              {findings?.[part.key] && (
+                <p className="mt-1 font-serif text-base" data-testid={`score-finding-${part.key}`}>
+                  {findings[part.key]}
+                </p>
+              )}
               <div aria-hidden className="mt-1.5 h-0.5 bg-border">
                 {value !== null && <div className="h-full bg-primary" style={{ width: `${value}%` }} />}
               </div>

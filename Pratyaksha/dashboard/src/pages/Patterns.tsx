@@ -6,12 +6,17 @@ import { CompareView } from "../components/patterns/CompareView"
 import { ScoreCard } from "../components/patterns/ScoreCard"
 import { northStar, periodScores } from "../components/patterns/scores"
 import { usePeriod } from "../components/patterns/period"
-import { EmptyPeriod, LoadFailed, LoadingLines } from "../components/patterns/states"
+import { LoadFailed, LoadingLines } from "../components/patterns/states"
+import { DayPicture } from "../components/patterns/DayPicture"
+import { PeriodHero } from "../components/patterns/PeriodHero"
+import { dayPicture, scoreFindings } from "../components/patterns/reading"
+import { WeekRow } from "../components/patterns/WeekRow"
+import { useVisionFacts } from "../components/desktop/patterns/headlines"
+import { chartReading } from "../components/desktop/patterns/readings"
 import { useJournal } from "../components/patterns/journal"
 import { SummariesView } from "../components/patterns/SummariesView"
 import { PeriodButton } from "../components/shared/PeriodControl"
-import { describePeriod, entriesIn, periodCaption, periodWindow } from "../components/today/periodSentences"
-import { Garden } from "../components/soul/Garden"
+import { entriesIn, periodCaption, periodName, periodWindow } from "../components/today/periodSentences"
 import { gardenWeeks } from "../components/soul/bloomModel"
 import { DOCK_ABOVE_TAB_BAR } from "../lib/thumbLayout"
 import { cn } from "../lib/utils"
@@ -36,7 +41,7 @@ function WeekGarden() {
   const { entries, now } = useJournal()
   const period = usePeriod()
   const weeks = useMemo(() => gardenWeeks(entries, now, GARDEN_WEEKS), [entries, now])
-  const { range, chooseRange, moveTo } = period
+  const { range, rangeRef, chooseRange, moveTo } = period
   // moveTo steps within the unit in use, so from another unit the switch to weeks has to land first.
   const wanted = useRef<number | null>(null)
   useEffect(() => {
@@ -55,8 +60,8 @@ function WeekGarden() {
       <h2 id="garden-title" className="mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground">
         Your last {GARDEN_WEEKS} weeks
       </h2>
-      <Garden weeks={weeks} onPick={showWeek} size={50} />
-      <p className="mt-1 text-xs text-muted-foreground">One flower a week, a petal for each entry. A bud is a week with none. Tap a week to see it.</p>
+      <WeekRow weeks={weeks} selected={rangeRef.kind === "week" ? rangeRef.offset : null} onPick={showWeek} size={50} compactFrom={now} className="gap-1" />
+      <p className="mt-1 text-xs text-muted-foreground">One flower a week, named by its Monday. A petal for each entry; a bud is a week with none. Tap a week to see it.</p>
     </section>
   )
 }
@@ -71,6 +76,13 @@ function OverviewView() {
     () => Object.fromEntries(CHARTS.map((c) => [c.id, northStar(c.id, inPeriod, entries, window, now)])),
     [inPeriod, entries, window, now],
   )
+  const findings = useMemo(() => scoreFindings(inPeriod, period.rangeRef, now), [inPeriod, period.rangeRef, now])
+  const picture = useMemo(() => dayPicture(inPeriod, period.rangeRef, now), [inPeriod, period.rangeRef, now])
+  const vision = useVisionFacts(entries)
+  const chartFindings = useMemo(
+    () => Object.fromEntries(CHARTS.map((c) => [c.id, chartReading(c.id, { inPeriod, all: entries, vision, now })])),
+    [inPeriod, entries, vision, now],
+  )
 
   if (isLoading) return <LoadingLines />
   if (isError) return <LoadFailed onRetry={() => refetch()} />
@@ -78,24 +90,25 @@ function OverviewView() {
   const caption = periodCaption(entries, period.rangeRef, now)
   return (
     <>
-      {entries.length > 0 && <WeekGarden />}
-      {empty ? (
-        <EmptyPeriod
-          message={describePeriod(entries, period.rangeRef, now)}
-          alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+      <PeriodHero
+        entries={entries}
+        inPeriod={inPeriod}
+        period={period.rangeRef}
+        now={now}
+        caption={`Showing ${caption.charAt(0).toLowerCase() + caption.slice(1)}`}
+        alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+      />
+      {picture && (
+        <DayPicture
+          picture={picture}
+          title={`${periodName(period.rangeRef, now).title}, ${picture.unit} by ${picture.unit}`}
+          linkDays={period.rangeRef.kind === "week"}
+          className="border-t border-border pt-3"
         />
-      ) : (
-        <>
-          <div role="group" aria-label="This period" className="border-t-2 border-foreground pt-4">
-            <p className="font-serif text-xl leading-snug" data-testid="period-sentence">
-              {describePeriod(entries, period.rangeRef, now)}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">Showing {caption.charAt(0).toLowerCase() + caption.slice(1)}</p>
-          </div>
-          <ScoreCard scores={scores} />
-        </>
       )}
-      <ChartList charts={CHARTS} caption={caption} stars={stars} listHidden={empty} />
+      {entries.length > 0 && <WeekGarden />}
+      {!empty && <ScoreCard scores={scores} findings={findings} />}
+      <ChartList charts={CHARTS} caption={caption} stars={stars} findings={chartFindings} listHidden={empty} />
     </>
   )
 }

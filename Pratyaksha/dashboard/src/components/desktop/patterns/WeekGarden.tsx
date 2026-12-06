@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { Entry } from "../../../lib/airtable"
 import type { usePeriod } from "../../patterns/period"
 import { gardenWeeks } from "../../soul/bloomModel"
-import { Garden } from "../../soul/Garden"
+import { WeekRow } from "../../patterns/WeekRow"
 
 /** A wide page has room for two months of weeks; more would shrink the flowers into dots. */
 const WEEKS = 8
@@ -12,7 +12,7 @@ const FEWEST = 4
 interface WeekGardenProps {
   entries: readonly Entry[]
   now: Date
-  period: Pick<ReturnType<typeof usePeriod>, "range" | "chooseRange" | "moveTo">
+  period: Pick<ReturnType<typeof usePeriod>, "range" | "rangeRef" | "chooseRange" | "moveTo">
 }
 
 /** The last weeks, eight at most, as flowers. Picking one shows that week everywhere the period is used. */
@@ -24,7 +24,7 @@ export function WeekGarden({ entries, now, period }: WeekGardenProps) {
   }, [entries, now])
   // The period steps within its current unit, so from Day, Month or All time the unit changes first.
   const [wanted, setWanted] = useState<number | null>(null)
-  const { range, chooseRange, moveTo } = period
+  const { range, rangeRef, chooseRange, moveTo } = period
   useEffect(() => {
     if (wanted === null || range !== "week") return
     moveTo(wanted)
@@ -41,9 +41,8 @@ export function WeekGarden({ entries, now, period }: WeekGardenProps) {
       <h2 id="garden-title" className="font-sans text-xs font-normal text-muted-foreground">
         Your last {weeks.length} weeks
       </h2>
-      {/* The week labels take the page's caption size, so Overview stays within six type sizes. */}
-      <div className="[&_span]:text-xs" style={{ maxWidth: weeks.length * 144 }}>
-        <Garden weeks={weeks} onPick={pick} size={64} className="mt-2 grid gap-2 text-center" />
+      <div style={{ maxWidth: weeks.length * 120 }}>
+        <WeekRow weeks={weeks} selected={rangeRef.kind === "week" ? rangeRef.offset : null} onPick={pick} size={52} className="mt-1 gap-2" />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         One flower for each week, one petal for each entry. A week with nothing written is a bud. Pick a flower to see that week.

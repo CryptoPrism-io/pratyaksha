@@ -7,7 +7,7 @@ import { parseView, ViewSwitch } from "../../components/desktop/patterns/ViewSwi
 import { PeriodButton } from "../../components/shared/PeriodControl"
 
 const SUBTITLE = {
-  overview: "Your period in one sentence, its score, and every chart.",
+  overview: "A reading of your period, its score, and every chart.",
   summaries: "Written summaries of the day, week and month.",
   compare: "This period against the one before it.",
 } as const
