@@ -1,21 +1,17 @@
 import { ArrowRight, Flame } from "lucide-react"
 import { Link } from "react-router-dom"
 import { greeting } from "../../today/greeting"
+import { streakStatus } from "../../write/welcomeWords"
 
 interface WriteSideProps {
+  /** False while the empty page itself says hello, so the hello is on screen once. */
+  showHello: boolean
   name: string | undefined
   streak: number
   loggedToday: boolean
   hasEntries: boolean
   prompts: string[]
   onPick: (prompt: string) => void
-}
-
-/** The phone welcome's streak wording. */
-function streakLine(streak: number, loggedToday: boolean, hasEntries: boolean): string {
-  if (!hasEntries) return "Your first entry starts here."
-  if (loggedToday) return streak > 1 ? `Day ${streak} of your streak. You've written today.` : "You've written today."
-  return streak > 0 ? `${streak} day streak. Write today to make it ${streak + 1}.` : "Write today to start a streak."
 }
 
 /** Soul Mapping and Life Blueprint live on the profile page; this column only points to them. */
@@ -27,21 +23,23 @@ const DEEPER = [
 const HEADING = "mb-1 font-sans text-xs font-normal tracking-normal text-muted-foreground"
 
 /** The quiet column beside the writing: a hello, the streak, two questions and where to go deeper. */
-export function WriteSide({ name, streak, loggedToday, hasEntries, prompts, onPick }: WriteSideProps) {
+export function WriteSide({ showHello, name, streak, loggedToday, hasEntries, prompts, onPick }: WriteSideProps) {
   return (
     <aside aria-label="Ideas to start" className="space-y-8">
-      <div>
-        <p className="font-serif text-2xl italic">
-          {greeting(new Date())}
-          {name ? `, ${name}` : ""}
-        </p>
-        <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-          <Flame className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {streakLine(streak, loggedToday, hasEntries)}
-        </p>
-      </div>
+      {showHello && (
+        <div>
+          <p className="font-serif text-2xl italic">
+            {greeting(new Date())}
+            {name ? `, ${name}` : ""}
+          </p>
+          <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
+            <Flame className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {streakStatus(streak, loggedToday, hasEntries)}
+          </p>
+        </div>
+      )}
 
-      <section aria-labelledby="write-ideas" className="border-t border-border pt-3">
+      <section aria-labelledby="write-ideas" className={showHello ? "border-t border-border pt-3" : undefined}>
         <h2 id="write-ideas" className={HEADING}>
           Something to write about
         </h2>

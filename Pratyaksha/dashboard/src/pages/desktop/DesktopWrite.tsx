@@ -15,6 +15,8 @@ import { MicButton } from "../../components/write/MicButton"
 import { PromptLine } from "../../components/write/PromptLine"
 import { hasOwnWords } from "../../components/write/prompt"
 import { describeSaveError, streakNote, toOutcome, type SaveOutcome } from "../../components/write/saveOutcome"
+import { welcomeContent } from "../../components/write/welcomeContent"
+import { WriteInvitation } from "../../components/write/WriteInvitation"
 import { WriteNotice } from "../../components/write/WriteNotice"
 import { cn } from "../../lib/utils"
 import { useAuth } from "../../contexts/AuthContext"
@@ -72,10 +74,13 @@ export function DesktopWrite() {
 
   const { isOnline, submitEntry } = useOffline()
   const { earnKarma } = useKarma()
-  const { data: entries = [] } = useEntries()
+  const { data: loadedEntries } = useEntries()
+  const entries = useMemo(() => loadedEntries ?? [], [loadedEntries])
   const { streak, loggedToday } = useStreak(entries)
   const recordings = useHeldRecordings(user?.uid)
-  const weekMix = useMemo(() => toneMix(entriesThisWeek(entries, new Date())), [entries])
+  const [now] = useState(() => new Date())
+  const week = useMemo(() => entriesThisWeek(entries, now), [entries, now])
+  const weekMix = useMemo(() => toneMix(week), [week])
 
   const speech = useSpeechToText({
     processIntent: true,
@@ -158,6 +163,19 @@ export function DesktopWrite() {
 
   const heldCount = recordings.held.length
   const pageEmpty = text.trim() === "" && save.status !== "saved"
+  const welcomeShown = text === "" && save.status !== "saved" && !speech.isRecording && !speech.isProcessing
+  const name = user ? user.displayName?.split(" ")[0] : personaConfig.name
+  const welcome = welcomeContent({
+    now,
+    signedIn: !!user,
+    name,
+    loading: loadedEntries === undefined,
+    hasEntries: entries.length > 0,
+    streak,
+    loggedToday,
+    week,
+    prompt,
+  })
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
 
   return (
@@ -175,7 +193,13 @@ export function DesktopWrite() {
         >
           <BacklogBanner />
 
-          <div className="relative overflow-hidden rounded border border-border bg-card transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground">
+          <div
+            className="relative cursor-text overflow-hidden rounded border border-border bg-card transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground"
+            onClick={(e) => {
+              // The welcome lets clicks through to the page; they mean "start writing".
+              if (!(e.target as HTMLElement).closest("button, a, textarea")) textarea.current?.focus()
+            }}
+          >
             <Wash mix={weekMix} soft className={cn(WASH_FADE, "transition-opacity duration-700", pageEmpty ? "opacity-60" : "!opacity-0")} />
             <div className="relative z-10 px-5 pb-2 pt-3">
             {journey.previous && <PreviousAnswer answer={journey.previous} />}
@@ -188,6 +212,7 @@ export function DesktopWrite() {
                 }}
               />
             )}
+            <WriteInvitation layout="desktop" shown={welcomeShown} {...welcome} />
             <label htmlFor="write-text" className="sr-only">
               Your entry
             </label>
@@ -197,7 +222,7 @@ export function DesktopWrite() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               readOnly={save.status === "saving"}
-              aria-describedby={prompt ? "write-prompt" : undefined}
+              aria-describedby={prompt ? "write-prompt" : welcomeShown ? "write-invitation" : undefined}
               placeholder={
                 speech.isRecording
                   ? "Listening… speak now."
@@ -205,7 +230,11 @@ export function DesktopWrite() {
                     ? "Write your answer, or hold the mic to talk."
                     : "Start writing, or hold the mic to talk."
               }
-              className="mt-2 block min-h-[320px] w-full resize-y bg-transparent font-serif text-lg leading-relaxed placeholder:text-muted-foreground focus:outline-none focus-visible:!outline-none"
+              className={cn(
+                "mt-2 block w-full resize-y bg-transparent font-serif text-lg leading-relaxed transition-[min-height] duration-300 placeholder:text-muted-foreground focus:outline-none focus-visible:!outline-none motion-reduce:transition-none",
+                // The welcome and the text area share the page's height, so Save stays where it is.
+                welcomeShown ? "min-h-[120px]" : "min-h-[320px]",
+              )}
             />
             </div>
           </div>
@@ -286,7 +315,8 @@ export function DesktopWrite() {
         </div>
 
         <WriteSide
-          name={user ? user.displayName?.split(" ")[0] : personaConfig.name}
+          showHello={!(welcomeShown && welcome.hello)}
+          name={name}
           streak={streak}
           loggedToday={loggedToday}
           hasEntries={entries.length > 0}

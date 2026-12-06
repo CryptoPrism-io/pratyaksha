@@ -28,7 +28,7 @@ test.describe("signed out: tab bar and routing", () => {
     await expect(page.getByLabel("Your entry")).toBeVisible()
     await expect(tabBar(page)).toBeVisible()
     const ideas = page.getByRole("region", { name: "Ideas to start" })
-    await expect(ideas.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/)
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/)
     await ideas.getByRole("button").first().click()
     await expect(page.locator("#write-prompt")).toBeVisible()
     await expect(ideas).toHaveCount(0)
