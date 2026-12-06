@@ -51,7 +51,7 @@ function energyScore(entries: readonly ScoreEntry[]): number | null {
 }
 
 /** Days in the window up to today. All time runs from the first entry. */
-function daysCovered(entries: readonly ScoreEntry[], window: DateWindow | null, now: Date): number {
+export function daysCovered(entries: readonly ScoreEntry[], window: DateWindow | null, now: Date): number {
   const today = startOfDay(now)
   const start = window ? startOfDay(window.start) : entries.reduce((min, e) => (entryDay(e.date) < min ? entryDay(e.date) : min), today)
   const end = window && startOfDay(window.end) < today ? startOfDay(window.end) : today

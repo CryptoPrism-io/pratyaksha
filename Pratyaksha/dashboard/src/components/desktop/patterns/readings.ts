@@ -48,8 +48,8 @@ function sentimentOf(e: ReadingEntry): "positive" | "negative" | "neutral" {
 function moodReading(entries: readonly ReadingEntry[]): string {
   const positive = entries.filter((e) => sentimentOf(e) === "positive").length
   const negative = entries.filter((e) => sentimentOf(e) === "negative").length
-  if (entries.length === 1) return `Your one entry felt ${sentimentOf(entries[0])}.`
-  return `${positive} of ${entries.length} entries felt positive and ${negative} felt negative.`
+  if (entries.length === 1) return `Your one entry felt ${sentimentOf(entries[0]) === "negative" ? "hard" : sentimentOf(entries[0])}.`
+  return `${positive} of ${entries.length} entries felt positive and ${negative} felt hard.`
 }
 
 function conflictsReading(entries: readonly ReadingEntry[]): string {

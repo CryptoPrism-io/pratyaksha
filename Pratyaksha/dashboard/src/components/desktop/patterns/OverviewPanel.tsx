@@ -4,8 +4,11 @@ import { useJournal } from "../../patterns/journal"
 import { usePeriod } from "../../patterns/period"
 import { ScoreCard } from "../../patterns/ScoreCard"
 import { northStar, periodScores } from "../../patterns/scores"
-import { EmptyPeriod, LoadFailed } from "../../patterns/states"
-import { describePeriod, entriesIn, periodCaption, periodWindow } from "../../today/periodSentences"
+import { DayPicture } from "../../patterns/DayPicture"
+import { PeriodHero } from "../../patterns/PeriodHero"
+import { dayPicture, scoreFindings } from "../../patterns/reading"
+import { LoadFailed } from "../../patterns/states"
+import { entriesIn, periodCaption, periodName, periodWindow } from "../../today/periodSentences"
 import { ChartCard, type ChartSummary } from "./ChartCard"
 import { ChartDialog } from "./ChartDialog"
 import { headlineFor, useVisionFacts } from "./headlines"
@@ -30,13 +33,15 @@ const LAYOUT: { id: string; span: string }[] = [
   { id: "streak", span: "col-span-3" },
 ]
 
-/** The period in one sentence and its score, then every chart with its number and reading. */
+/** The period's flower and a reading of it, the period day by day beside its score, then every chart. */
 export function OverviewPanel() {
   const { entries, isLoading, isError, refetch, now } = useJournal()
   const period = usePeriod()
   const periodSpan = useMemo(() => periodWindow(period.rangeRef, now), [period.rangeRef, now])
   const inPeriod = useMemo(() => entriesIn(entries, periodSpan), [entries, periodSpan])
   const scores = useMemo(() => periodScores(inPeriod, periodSpan, now), [inPeriod, periodSpan, now])
+  const findings = useMemo(() => scoreFindings(inPeriod, period.rangeRef, now), [inPeriod, period.rangeRef, now])
+  const picture = useMemo(() => dayPicture(inPeriod, period.rangeRef, now), [inPeriod, period.rangeRef, now])
   const vision = useVisionFacts(entries)
   const summaries = useMemo<ChartSummary[]>(
     () =>
@@ -58,30 +63,44 @@ export function OverviewPanel() {
     <ChartDialog summary={summaries.find((s) => s.chart.id === openId) ?? null} caption={caption} onClose={() => setOpenId(null)} />
   )
 
+  const hero = (
+    <PeriodHero
+      entries={entries}
+      inPeriod={inPeriod}
+      period={period.rangeRef}
+      now={now}
+      caption={caption}
+      wide
+      alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
+    />
+  )
+
   if (inPeriod.length === 0) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-10">
+        {hero}
         {garden}
-        <EmptyPeriod
-          message={describePeriod(entries, period.rangeRef, now)}
-          alternative={entries.length > 0 && period.range !== "all" ? { label: "Show all time", onClick: () => period.chooseRange("all") } : undefined}
-        />
         {dialog}
       </div>
     )
   }
 
   return (
-    <div className="space-y-12">
-      {garden}
-      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 border-t-2 border-foreground pt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-label="This period">
-          <p className="font-serif text-2xl leading-snug" data-testid="period-sentence">
-            {describePeriod(entries, period.rangeRef, now)}
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">{caption}</p>
-        </section>
-        <ScoreCard scores={scores} />
+    <div className="space-y-10">
+      {hero}
+      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-10">
+          {picture && (
+            <DayPicture
+              picture={picture}
+              title={`${periodName(period.rangeRef, now).title}, ${picture.unit} by ${picture.unit}`}
+              linkDays={period.rangeRef.kind === "week"}
+              className="border-t border-border pt-3"
+            />
+          )}
+          {garden}
+        </div>
+        <ScoreCard scores={scores} findings={findings} />
       </div>
       <section aria-labelledby="charts-title">
         <h2 id="charts-title" className="mb-4 font-sans text-xs font-normal text-muted-foreground">

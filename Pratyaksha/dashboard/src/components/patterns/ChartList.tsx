@@ -63,12 +63,15 @@ export function ChartList({
   charts,
   caption,
   stars = {},
+  findings = {},
   showAll = false,
   listHidden = false,
 }: {
   charts: ChartDef[]
   caption: string
   stars?: Stars
+  /** A sentence per chart id saying what it shows for this period; it takes the place of the chart's description. */
+  findings?: Record<string, string>
   showAll?: boolean
   listHidden?: boolean
 }) {
@@ -86,7 +89,13 @@ export function ChartList({
             <button type="button" onClick={() => setOpen(chart)} className={row}>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{chart.name}</span>
-                <span className="block truncate text-sm text-muted-foreground">{chart.description}</span>
+                {findings[chart.id] ? (
+                  <span className="block font-serif text-base leading-snug" data-testid="chart-finding">
+                    {findings[chart.id]}
+                  </span>
+                ) : (
+                  <span className="block truncate text-sm text-muted-foreground">{chart.description}</span>
+                )}
               </span>
               {stars[chart.id] && (
                 <span className="shrink-0 text-right">
