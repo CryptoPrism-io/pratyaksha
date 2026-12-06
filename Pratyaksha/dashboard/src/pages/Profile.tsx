@@ -24,6 +24,7 @@ import { Garden } from "../components/soul/Garden"
 import { MothStages, mothStage } from "../components/soul/MothStages"
 import { BadgeShelf } from "../components/share/BadgeShelf"
 import { PublicPageSettings } from "../components/share/PublicPageSettings"
+import { isPublicPagesOn } from "../lib/share/publicPagesSwitch"
 
 /** Four flowers keep their labels on one line in a phone column and in half of the desktop one. */
 const GARDEN_WEEKS = 4
@@ -144,7 +145,7 @@ export function Profile() {
         </Section>
 
         <BadgeShelf />
-        <PublicPageSettings />
+        {isPublicPagesOn() && <PublicPageSettings />}
 
         <Section id="karma" title="Karma">
           <KarmaDisplayExpanded />

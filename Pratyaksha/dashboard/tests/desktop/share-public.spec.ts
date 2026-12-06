@@ -2,6 +2,11 @@ import { test, expect, type Page } from "@playwright/test"
 import { record, daysAgo, UID } from "../thumb/helpers"
 import { demoPage, demoWeeks, fakePublicApi, publicSection, type FakePublicApi } from "../helpers/sharePublic"
 
+// Public pages are parked behind a per-device switch; these tests turn it on.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("becoming.publicPages", "on"))
+})
+
 const MINE = [
   record({ id: "MARKER_ID_1", date: new Date(), text: "MARKER_TEXT private words", mode: "Anxious", sentiment: "Negative" }),
   record({ id: "MARKER_ID_2", date: daysAgo(1), text: "MARKER_TEXT", mode: "Calm" }),

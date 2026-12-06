@@ -1,6 +1,11 @@
 import { test, expect, record, daysAgo, expectLayout, layoutReport, tabBar } from "./helpers"
 import { demoPage, demoWeeks, fakePublicApi, publicSection, stringsIn, type FakePublicApi } from "../helpers/sharePublic"
 
+// Public pages are parked behind a per-device switch; these tests turn it on.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("becoming.publicPages", "on"))
+})
+
 const MARKED = [
   record({ id: "MARKER_ID_1", date: new Date(), text: "MARKER_TEXT private words", mode: "Anxious", sentiment: "Negative", snapshot: "MARKER_TITLE" }),
   record({ id: "MARKER_ID_2", date: daysAgo(1), text: "MARKER_TEXT more words", mode: "Calm", sentiment: "Positive" }),

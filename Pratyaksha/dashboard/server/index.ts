@@ -150,13 +150,16 @@ async function publicIndexHtml(): Promise<string> {
   return liveIndex.html
 }
 
-mountPublicProfile(app, {
-  store: pgPublicProfileStore,
-  signedIn: requireUser(),
-  admin,
-  indexHtml: publicIndexHtml,
-  siteOrigin: () => process.env.PUBLIC_SITE_URL,
-})
+// Parked: the routes exist only when PUBLIC_PAGES=on, so nothing public is reachable until the owner ships it.
+if (process.env.PUBLIC_PAGES === "on") {
+  mountPublicProfile(app, {
+    store: pgPublicProfileStore,
+    signedIn: requireUser(),
+    admin,
+    indexHtml: publicIndexHtml,
+    siteOrigin: () => process.env.PUBLIC_SITE_URL,
+  })
+}
 
 // Serve static files in production
 // __dirname is available in CommonJS modules

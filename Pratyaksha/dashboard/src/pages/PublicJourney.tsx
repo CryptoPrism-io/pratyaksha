@@ -9,6 +9,7 @@ import { PublicGarden } from "../components/share/PublicGarden"
 import { BADGES } from "../lib/share/badges"
 import { fetchPublicPage, reportPublicPage } from "../lib/share/publicApi"
 import { monthWords } from "../lib/share/publicSnapshot"
+import { isPublicPagesOn } from "../lib/share/publicPagesSwitch"
 import { HANDLE_RULE, type PublicSnapshot } from "../lib/share/types"
 
 /** Where the writer is, said about them rather than to them. */
@@ -165,7 +166,8 @@ function Journey({ snapshot }: { snapshot: PublicSnapshot }) {
 export function PublicJourney() {
   const params = useParams()
   const handle = (params.handle ?? "").toLowerCase()
-  const valid = HANDLE_RULE.test(handle)
+  // Parked: with the switch off no page is ever fetched, and every address reads as "no public page here".
+  const valid = isPublicPagesOn() && HANDLE_RULE.test(handle)
   const page = useQuery({
     queryKey: ["public-page", handle],
     queryFn: () => fetchPublicPage(handle),

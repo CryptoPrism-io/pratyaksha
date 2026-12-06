@@ -62,3 +62,10 @@ store in tests; it is applied to the live database only with the owner's approva
 
 ## Left to the builder
 Badge names and drawings, card layout, exact wording, the cosmetic sets, the blocked-word list.
+
+## Status (2026-12-06)
+- Built on this branch: badges, share cards, public page (client and server).
+- **Public pages are parked** at the owner's request. The code stays, switched off: the client shows nothing unless a
+  device sets `?publicpages=on`, and the server mounts the routes only when `PUBLIC_PAGES=on`. The table has not been
+  created. Share cards carry the app's address, not a personal one.
+- Not built: invites and their rewards, the wall. Both depend on public pages, so they wait with them.

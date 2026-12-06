@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { loadMyPublicPage } from "../../lib/share/publicApi"
+import { isPublicPagesOn } from "../../lib/share/publicPagesSwitch"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Download, Link2, Share2, X } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -277,7 +278,7 @@ function SignedIn({ cardKey, uid, handle, onClose }: { cardKey: string; uid: str
   const mine = useQuery({
     queryKey: ["public-profile", uid],
     queryFn: loadMyPublicPage,
-    enabled: handle === undefined,
+    enabled: handle === undefined && isPublicPagesOn(),
     retry: false,
     staleTime: 60_000,
   })
