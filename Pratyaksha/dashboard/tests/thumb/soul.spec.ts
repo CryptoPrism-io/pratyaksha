@@ -165,7 +165,7 @@ test.describe("moons are days", () => {
     await expect(hard.getByRole("img", { name: "Negative tone" }).locator("svg[data-soul=petal]")).toHaveCount(1)
     await expect(hard).toContainText("Anxious")
     // An entry still waiting for analysis has no tone yet, so no petal.
-    await expect(page.locator("svg[data-soul=petal]")).toHaveCount(2)
+    await expect(page.locator("[role=button] svg[data-soul=petal]")).toHaveCount(2)
     await expectLayout(page, "soul-journal")
   })
 

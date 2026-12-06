@@ -3,7 +3,8 @@ import { Pencil, Star } from "lucide-react"
 import type { Entry } from "../../lib/airtable"
 import { cn } from "../../lib/utils"
 import { PetalGlyph } from "../soul/glyphs"
-import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf } from "./model"
+import { TONE_LABEL, isWaitingForAnalysis, statusLabel, toneOf } from "./model"
+import { rowWords } from "./voice"
 
 const ACTION_WIDTH = 76
 const OPEN_AT = ACTION_WIDTH / 2
@@ -17,13 +18,14 @@ interface JournalCardProps {
   onEdit: () => void
 }
 
-/** One entry: mood first, then the AI's one-liner. Swipe left for Star and Edit. */
+/** One entry: the person's own words first, then a quiet line with the mood, the type and the app's title. Swipe left for Star and Edit. */
 export function JournalCard({ entry, onOpen, onToggleStar, onEdit }: JournalCardProps) {
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const start = useRef<{ x: number; y: number; from: number } | null>(null)
   const moved = useRef(false)
   const waiting = isWaitingForAnalysis(entry)
+  const { excerpt, title } = rowWords(entry)
   const maxOffset = ACTION_WIDTH * 2
 
   const onTouchStart = (e: TouchEvent) => {
@@ -98,26 +100,27 @@ export function JournalCard({ entry, onOpen, onToggleStar, onEdit }: JournalCard
         style={{ transform: `translateX(${offset}px)`, touchAction: "pan-y" }}
         className={cn("relative min-h-11 bg-background px-1 py-3.5 active:bg-muted/50", !dragging && "transition-transform duration-200")}
       >
-        <div className="flex items-center gap-2 text-sm">
+        {excerpt && <p className="line-clamp-2 break-words font-serif text-[1.0625rem] leading-snug text-foreground">{excerpt}</p>}
+        <div className={cn("flex items-center gap-1.5 text-sm text-muted-foreground", excerpt && "mt-1.5")}>
           {waiting ? (
-            <span className="text-muted-foreground">{statusLabel(entry)}</span>
+            <span>{statusLabel(entry)}</span>
           ) : (
             <>
               <span role="img" aria-label={TONE_LABEL[toneOf(entry)]} className="-ml-0.5 shrink-0">
-                <PetalGlyph tone={toneOf(entry)} />
+                <PetalGlyph tone={toneOf(entry)} size={16} />
               </span>
-              <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
-              <span className="text-muted-foreground">· {entry.type || "Entry"}</span>
+              <span className="shrink-0 font-medium text-foreground">{entry.inferredMode || "No mood yet"}</span>
+              <span className="shrink-0">· {entry.type || "Entry"}</span>
             </>
           )}
+          {title && <span className={cn("min-w-0 truncate", !excerpt && "text-foreground")}>· {title}</span>}
           {entry.isBookmarked && (
-            <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-xs">
               <Star className="h-3.5 w-3.5 fill-current text-primary" aria-hidden />
               Starred
             </span>
           )}
         </div>
-        <p className="mt-1.5 line-clamp-3 text-base leading-snug">{titleOf(entry)}</p>
       </div>
     </div>
   )

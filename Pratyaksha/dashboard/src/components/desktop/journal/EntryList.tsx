@@ -4,10 +4,13 @@ import { cn } from "../../../lib/utils"
 import { DayLabel } from "../../journal/DayLabel"
 import { PetalGlyph } from "../../soul/glyphs"
 import { LABEL } from "../../journal/folio"
-import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type DayGroup } from "../../journal/model"
+import { TONE_LABEL, isWaitingForAnalysis, statusLabel, toneOf, type DayGroup } from "../../journal/model"
+import { daySummary, rowWords } from "../../journal/voice"
 
 interface EntryListProps {
   groups: DayGroup[]
+  /** Every entry of each day (YYYY-MM-DD), whatever the filters hide, so a day's moon and words stay true. */
+  days?: ReadonlyMap<string, Entry[]>
   selectedId: string | null
   onSelect: (id: string) => void
 }
@@ -15,6 +18,7 @@ interface EntryListProps {
 function Row({ entry, selected, onSelect }: { entry: Entry; selected: boolean; onSelect: () => void }) {
   const waiting = isWaitingForAnalysis(entry)
   const tone = toneOf(entry)
+  const { excerpt, title } = rowWords(entry)
   return (
     <button
       type="button"
@@ -26,38 +30,41 @@ function Row({ entry, selected, onSelect }: { entry: Entry; selected: boolean; o
         selected ? "border-primary bg-muted/60" : "border-transparent",
       )}
     >
-      <span className="flex items-center gap-2 text-sm">
+      {excerpt && <span className="line-clamp-2 break-words font-serif text-base leading-snug text-foreground">{excerpt}</span>}
+      <span className={cn("flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground", excerpt && "mt-1")}>
         {waiting ? (
-          <span className="text-muted-foreground">{statusLabel(entry)}</span>
+          <span>{statusLabel(entry)}</span>
         ) : (
           <>
             <span role="img" aria-label={TONE_LABEL[tone]} className="shrink-0">
-              <PetalGlyph tone={tone} size={16} className="block" />
+              <PetalGlyph tone={tone} size={14} className="block" />
             </span>
-            <span className="font-medium">{entry.inferredMode || "No mood yet"}</span>
-            <span className="truncate text-muted-foreground">· {entry.type || "Entry"}</span>
+            <span className="shrink-0 font-medium text-foreground">{entry.inferredMode || "No mood yet"}</span>
+            <span className="shrink-0">· {entry.type || "Entry"}</span>
           </>
         )}
+        {title && <span className={cn("min-w-0 truncate", !excerpt && "text-foreground")}>· {title}</span>}
         {entry.isBookmarked && (
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-xs">
             <Star className="h-3.5 w-3.5 fill-current text-primary" aria-hidden />
             Starred
           </span>
         )}
       </span>
-      <span className="mt-1 line-clamp-2 block text-sm leading-snug">{titleOf(entry)}</span>
     </button>
   )
 }
 
 /** Entries grouped by day, newest first, as ruled rows. */
-export function EntryList({ groups, selectedId, onSelect }: EntryListProps) {
+export function EntryList({ groups, days, selectedId, onSelect }: EntryListProps) {
   return (
     <div>
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const all = days?.get(group.date.slice(0, 10)) ?? group.entries
+        return (
         <section key={group.label} aria-label={group.label}>
           <h2 className={cn(LABEL, "sticky top-0 z-10 border-b bg-background px-3 pb-1.5 pt-3")}>
-            <DayLabel date={group.date} count={group.entries.length} />
+            <DayLabel date={group.date} count={all.length} note={daySummary(all)} />
           </h2>
           <div className="divide-y">
             {group.entries.map((entry) => (
@@ -65,7 +72,8 @@ export function EntryList({ groups, selectedId, onSelect }: EntryListProps) {
             ))}
           </div>
         </section>
-      ))}
+        )
+      })}
     </div>
   )
 }

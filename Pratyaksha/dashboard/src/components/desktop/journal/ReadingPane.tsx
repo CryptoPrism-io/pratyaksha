@@ -5,12 +5,10 @@ import type { Entry } from "../../../lib/airtable"
 import { cn } from "../../../lib/utils"
 import { useUpdateEntry } from "../../../hooks/useEntries"
 import { Button } from "../../ui/button"
-import { GlossaryTerm } from "../../glossary/GlossaryTerm"
-import { DayLabel } from "../../journal/DayLabel"
-import { PetalGlyph } from "../../soul/glyphs"
+import { AppReading, EntryWords, pageDate } from "../../journal/EntryPage"
 import { Wash } from "../../soul/Wash"
 import { HAIRLINE_BUTTON, LABEL } from "../../journal/folio"
-import { TONE_LABEL, isWaitingForAnalysis, statusLabel, titleOf, toneOf, type Tone } from "../../journal/model"
+import { isWaitingForAnalysis, statusLabel, titleOf, toneOf, type Tone } from "../../journal/model"
 import type { ToneMix } from "../../soul/bloomModel"
 
 interface ReadingPaneProps {
@@ -21,16 +19,6 @@ interface ReadingPaneProps {
   onToggleStar: () => void
   /** Resolves true when the entry is gone. */
   onDelete: () => Promise<boolean>
-}
-
-function Field({ label, children }: { label: string; children: string }) {
-  if (!children.trim()) return null
-  return (
-    <section className="border-t pt-3">
-      <h3 className={LABEL}>{label}</h3>
-      <p className="mt-1.5 whitespace-pre-wrap text-base leading-relaxed">{children}</p>
-    </section>
-  )
 }
 
 function EditForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
@@ -108,44 +96,21 @@ const TONE_MIX: Record<Tone, ToneMix> = {
 /** The wash sits behind the heading only and thins out toward the right and the bottom. */
 const WASH_PLACE = "!-top-5 !bottom-auto h-44 [mask-image:radial-gradient(ellipse_at_30%_30%,black,transparent_72%)]"
 
-/** The selected entry in full, with Star, Edit and Delete as labelled buttons. */
+/** The selected entry as a diary page: the day, the person's words, then the app's reading. Star, Edit and Delete are labelled buttons. */
 export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggleStar, onDelete }: ReadingPaneProps) {
   const [confirming, setConfirming] = useState(false)
   const waiting = isWaitingForAnalysis(entry)
   const tone = toneOf(entry)
   const title = titleOf(entry)
-  const summary = entry.summaryAI || entry.snapshot || ""
-  const tags = entry.themeTagsAI ?? []
 
   return (
-    <article aria-label="Selected entry" className="max-w-[40rem] space-y-5">
+    <article aria-label="Selected entry" className="max-w-[40rem] space-y-7 pb-10">
       <header className="relative">
         {!waiting && <Wash key={entry.id} mix={TONE_MIX[tone]} soft className={WASH_PLACE} />}
         <div className="relative z-10">
-        <h2 className="font-serif text-2xl font-medium leading-snug">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          <DayLabel date={entry.date} />
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm">
-          {waiting ? (
-            <span className="text-muted-foreground">{statusLabel(entry)}</span>
-          ) : (
-            <>
-              <PetalGlyph tone={tone} size={16} />
-              <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
-              <span className="text-muted-foreground">·</span>
-              {entry.inferredMode ? <GlossaryTerm kind="mode" term={entry.inferredMode} /> : <span>No mood yet</span>}
-              <span className="text-muted-foreground">·</span>
-              {entry.type ? <GlossaryTerm kind="type" term={entry.type} /> : <span>Entry</span>}
-              {entry.energyShape && (
-                <>
-                  <span className="text-muted-foreground">·</span>
-                  <GlossaryTerm kind="energyShape" term={entry.energyShape} />
-                </>
-              )}
-            </>
-          )}
-        </div>
+        <p className="font-serif text-2xl font-medium leading-snug">{pageDate(entry.date)}</p>
+        <h2 className="mt-0.5 font-sans text-sm font-normal text-muted-foreground">{title}</h2>
+        {waiting && <p className="mt-2 text-sm text-muted-foreground">{statusLabel(entry)}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" className={cn(HAIRLINE_BUTTON, "min-h-8")} onClick={onToggleStar}>
             <Star className={cn("h-4 w-4", entry.isBookmarked && "fill-current text-primary")} aria-hidden />
@@ -176,40 +141,10 @@ export function ReadingPane({ entry, editing, deleting, onEditingChange, onToggl
       {editing ? (
         <EditForm entry={entry} onDone={() => onEditingChange(false)} />
       ) : (
-        <Field label="Your words">{entry.text ?? ""}</Field>
+        <EntryWords text={entry.text ?? ""} wide />
       )}
 
-      {waiting ? (
-        <p className="border-t pt-3 text-sm text-muted-foreground">
-          {entry.processingStatus === "failed" ? "The analysis did not finish. Your words are saved." : statusLabel(entry)}
-        </p>
-      ) : (
-        <>
-          <Field label="Summary">{summary === title ? "" : summary}</Field>
-          <Field label="Insight">{entry.actionableInsightsAI ?? ""}</Field>
-          <Field label="Next step">{entry.nextAction ?? ""}</Field>
-          {entry.contradiction && (
-            <section className="border-t pt-3">
-              <h3 className={LABEL}>Tension</h3>
-              <p className="mt-1 text-base">
-                <GlossaryTerm kind="contradiction" term={entry.contradiction} />
-              </p>
-            </section>
-          )}
-          {tags.length > 0 && (
-            <section className="border-t pt-3">
-              <h3 className={LABEL}>Tags</h3>
-              <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                {tags.map((tag) => (
-                  <li key={tag} className="rounded border border-border px-2 py-0.5 text-sm">
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+      <AppReading entry={entry} nextLabel="Next step" />
     </article>
   )
 }

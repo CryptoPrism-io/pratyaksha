@@ -17,11 +17,13 @@ interface BottomSheetProps {
   footer?: ReactNode
   /** Decoration behind the top of the sheet (a Wash); the title and body are lifted above it. */
   backdrop?: ReactNode
+  /** A diary page: the description (the day) reads first and large, the title sits under it as a quiet line. */
+  diary?: boolean
   className?: string
 }
 
 /** A sheet that slides up from the bottom edge, with a labelled Close at the top. */
-export function BottomSheet({ open, onOpenChange, title, description, children, footer, backdrop, className }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, title, description, children, footer, backdrop, diary = false, className }: BottomSheetProps) {
   const id = useRef({}).current
   useEffect(() => {
     if (!open) return
@@ -54,9 +56,13 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
             </div>
           )}
           <div className={cn("flex items-start justify-between gap-3 px-4 pt-4", backdrop && "relative z-10")}>
-            <div className="min-w-0">
-              <Dialog.Title className="font-serif text-xl font-medium leading-snug">{title}</Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-sm text-muted-foreground">{description}</Dialog.Description>
+            <div className={cn("flex min-w-0", diary ? "flex-col-reverse" : "flex-col")}>
+              <Dialog.Title className={diary ? "mt-0.5 font-sans text-sm font-normal text-muted-foreground" : "font-serif text-xl font-medium leading-snug"}>
+                {title}
+              </Dialog.Title>
+              <Dialog.Description className={diary ? "font-serif text-xl font-medium leading-snug text-foreground" : "mt-0.5 text-sm text-muted-foreground"}>
+                {description}
+              </Dialog.Description>
             </div>
             <Dialog.Close className="-mr-2 -mt-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
               <X className="h-4 w-4" aria-hidden />

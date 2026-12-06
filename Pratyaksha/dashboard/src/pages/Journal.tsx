@@ -13,7 +13,10 @@ import { EditEntrySheet } from "../components/journal/EditEntrySheet"
 import { TypeSheet } from "../components/journal/TypeSheet"
 import { DayLabel } from "../components/journal/DayLabel"
 import { LABEL } from "../components/journal/folio"
-import { formatDay, groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
+import { JournalMessage } from "../components/journal/JournalMessage"
+import { JournalOpening, useJournalReader } from "../components/journal/JournalOpening"
+import { groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../components/journal/model"
+import { daySummary, emptyMessage, entriesByDay } from "../components/journal/voice"
 
 /** Query keys charts and chat citations use to open the list already filtered. */
 function filtersFromUrl(params: URLSearchParams): JournalFilters {
@@ -29,16 +32,6 @@ function filtersFromUrl(params: URLSearchParams): JournalFilters {
 }
 
 const CLEARED_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "date", "view", "entry"]
-
-function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center px-6 py-16 text-center">
-      <h2 className="font-serif text-xl font-medium">{title}</h2>
-      <p className="mt-1 max-w-xs text-sm text-muted-foreground">{body}</p>
-      <div className="mt-5">{children}</div>
-    </div>
-  )
-}
 
 function Placeholders() {
   return (
@@ -80,12 +73,9 @@ export function Journal() {
   const types = useMemo(() => [...new Set((entries ?? []).map((e) => e.type).filter(Boolean))].sort(), [entries])
   const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
   const groups = useMemo(() => groupByDay(visible), [visible])
-  // The moon shows how much was written that day, whatever the filters hide.
-  const writtenOn = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const e of entries ?? []) counts.set(e.date.slice(0, 10), (counts.get(e.date.slice(0, 10)) ?? 0) + 1)
-    return counts
-  }, [entries])
+  // The moon and the day's few words describe everything written that day, whatever the filters hide.
+  const days = useMemo(() => entriesByDay(entries ?? []), [entries])
+  const reader = useJournalReader()
   // A deleted entry stays on screen until its sheet has closed, so the sheets close one history step at a time.
   const lastOpened = useRef<Entry | null>(null)
   const found = entries?.find((e) => e.id === openId) ?? null
@@ -121,43 +111,40 @@ export function Journal() {
   const body = () => {
     if (error) {
       return (
-        <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
+        <JournalMessage title="Could not load your journal" body="Something went wrong while fetching your entries.">
           <Button className="min-h-11 px-6 shadow-none" onClick={() => refetch()}>
             Retry
           </Button>
-        </Message>
+        </JournalMessage>
       )
     }
     if (isLoading || !entries) return <Placeholders />
-    if (entries.length === 0) {
-      return (
-        <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
-          <Button asChild className="min-h-11 px-6 shadow-none">
-            <Link to="/write">Write your first entry</Link>
-          </Button>
-        </Message>
-      )
-    }
-    if (visible.length === 0 && filters.day) {
-      return (
-        <Message title={`Nothing written ${formatDay(filters.day) === "Today" || formatDay(filters.day) === "Yesterday" ? formatDay(filters.day).toLowerCase() : "on " + formatDay(filters.day)}`} body="You have no entries for this day.">
-          {writeLink}
-        </Message>
-      )
-    }
     if (visible.length === 0) {
+      const message = emptyMessage(entries.length, filters, reader)
       return (
-        <Message title="No entries match" body="Nothing fits the filters you have on right now.">
-          <Button
-            className="min-h-11 px-6 shadow-none"
-            onClick={() => {
-              setFilters(NO_FILTERS)
-              setSearching(false)
-            }}
-          >
-            Clear filters
-          </Button>
-        </Message>
+        <JournalMessage title={message.title} body={message.body} bud={entries.length === 0}>
+          {message.action === "clear" ? (
+            <Button
+              className="min-h-11 px-6 shadow-none"
+              onClick={() => {
+                setFilters(NO_FILTERS)
+                setSearching(false)
+              }}
+            >
+              Clear filters
+            </Button>
+          ) : message.action === "sign-in" ? (
+            <Button asChild className="min-h-11 px-6 shadow-none">
+              <Link to="/login">Sign in</Link>
+            </Button>
+          ) : message.action === "write-first" ? (
+            <Button asChild className="min-h-11 px-6 shadow-none">
+              <Link to="/write">Write your first entry</Link>
+            </Button>
+          ) : (
+            writeLink
+          )}
+        </JournalMessage>
       )
     }
     return (
@@ -166,7 +153,11 @@ export function Journal() {
           <section key={group.label} aria-label={group.label}>
             {/* !text-xs: a global `.min-h-screen section h2` rule would otherwise set this label at 20px. */}
             <h2 className={`${LABEL} pb-1.5 !text-xs`}>
-              <DayLabel date={group.date} count={writtenOn.get(group.date.slice(0, 10)) ?? group.entries.length} />
+              <DayLabel
+                date={group.date}
+                count={(days.get(group.date.slice(0, 10)) ?? group.entries).length}
+                note={daySummary(days.get(group.date.slice(0, 10)) ?? group.entries)}
+              />
             </h2>
             <div className="divide-y border-y">
               {group.entries.map((entry) => (
@@ -203,6 +194,11 @@ export function Journal() {
           )}
         </header>
         <BacklogBanner />
+        {entries && entries.length > 0 && !error && (
+          <div className="mt-3">
+            <JournalOpening entries={entries} reader={reader} />
+          </div>
+        )}
         <div className="mt-3 border-t-2 border-foreground pt-4">{body()}</div>
       </div>
 
