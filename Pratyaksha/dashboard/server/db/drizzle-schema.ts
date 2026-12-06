@@ -524,3 +524,21 @@ export const gamificationRelations = relations(gamification, ({ one }) => ({
     references: [users.id],
   }),
 }))
+
+// =============================================================================
+// PUBLIC PAGES (/u/<handle>)
+// One snapshot per person, built on their device. No relation to users or entries
+// on purpose: public routes read this table and nothing else.
+// Migration: migrations/002_public_profiles.sql
+// =============================================================================
+
+export const publicProfiles = pgTable("public_profiles", {
+  handle: text("handle").primaryKey(),
+  /** The Firebase uid, not users.id. */
+  userId: text("user_id").notNull().unique(),
+  snapshot: jsonb("snapshot").notNull(),
+  onWall: boolean("on_wall").notNull().default(false),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})

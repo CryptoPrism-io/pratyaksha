@@ -2455,3 +2455,13 @@ h1, h2, h3, h4, h5, h6 {
 @media (prefers-reduced-motion: reduce) {
   .write-welcome, .write-welcome.is-gone { transition: none; }
 }
+
+/* ── Share: public page (package C) ─────────────────────────────────────────── */
+/* MothStages speaks to its owner ("You are growing…"). On a public page the section's own lead says
+   it about them instead, so the second-person sentence is not shown. */
+.public-stages > p {
+  display: none;
+}
+.public-stages > ol {
+  margin-top: 0;
+}

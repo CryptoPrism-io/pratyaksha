@@ -14,7 +14,8 @@ interface AppLayoutProps {
 
 // Routes that use their own layout (no main Header)
 // "/" = marketing home with animated scroll, has its own StepNavbar
-const standaloneRoutes = ['/', '/blog', '/research']
+// "/u" = someone's public page, read by people who may never have used the app
+const standaloneRoutes = ['/', '/blog', '/research', '/u']
 
 // App-shaped routes that are not part of the signed-in app, so no tab bar
 const noTabBarRoutes = ['/login', '/signup', '/home-old']
