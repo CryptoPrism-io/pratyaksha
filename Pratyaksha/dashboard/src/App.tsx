@@ -38,6 +38,7 @@ const DesktopWrite = lazy(() => import("./pages/desktop/DesktopWrite").then((m) 
 const DesktopPatterns = lazy(() => import("./pages/desktop/DesktopPatterns").then((m) => ({ default: m.DesktopPatterns })))
 const DesktopChat = lazy(() => import("./pages/desktop/DesktopChat").then((m) => ({ default: m.DesktopChat })))
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })))
+const PublicJourney = lazy(() => import("./pages/PublicJourney").then((m) => ({ default: m.PublicJourney })))
 const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })))
 const BlogPostPage = lazy(() => import("./pages/BlogPostPage").then((m) => ({ default: m.BlogPostPage })))
 const ResearchIndex = lazy(() => import("./pages/research").then((m) => ({ default: m.ResearchIndex })))
@@ -91,6 +92,7 @@ function App() {
                     <Route path="/patterns" element={<SectionRoute phone={<Patterns />} desktop={<DesktopPatterns />} />} />
                     <Route path="/chat" element={<SectionRoute phone={<Chat />} desktop={<DesktopChat />} classic={<Chat />} />} />
                     <Route path="/profile" element={<Profile />} />
+                    <Route path="/u/:handle" element={<PublicJourney />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:slug" element={<BlogPostPage />} />
                     <Route path="/research" element={<ResearchIndex />} />

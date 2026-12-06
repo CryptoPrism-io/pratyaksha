@@ -22,6 +22,8 @@ import { useJourney } from "../hooks/useJourney"
 import { gardenWeeks } from "../components/soul/bloomModel"
 import { Garden } from "../components/soul/Garden"
 import { MothStages, mothStage } from "../components/soul/MothStages"
+import { BadgeShelf } from "../components/share/BadgeShelf"
+import { PublicPageSettings } from "../components/share/PublicPageSettings"
 
 /** Four flowers keep their labels on one line in a phone column and in half of the desktop one. */
 const GARDEN_WEEKS = 4
@@ -140,6 +142,9 @@ export function Profile() {
             </div>
           </div>
         </Section>
+
+        <BadgeShelf />
+        <PublicPageSettings />
 
         <Section id="karma" title="Karma">
           <KarmaDisplayExpanded />
