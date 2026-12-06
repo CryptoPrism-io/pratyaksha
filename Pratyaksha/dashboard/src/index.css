@@ -2455,3 +2455,31 @@ h1, h2, h3, h4, h5, h6 {
 @media (prefers-reduced-motion: reduce) {
   .write-welcome, .write-welcome.is-gone { transition: none; }
 }
+
+/* ---------- Share cards (package B: src/components/share/ShareCardDialog.tsx) ----------
+   The card's preview keeps the picture's own shape and never grows taller than the sheet can show. */
+.share-card-body {
+  display: grid;
+  gap: 1rem;
+}
+.share-card-preview {
+  width: min(100%, calc(36dvh * 0.8));
+  background: hsl(42 35% 93%);
+}
+.share-card-preview.is-story {
+  width: min(100%, calc(36dvh * 0.5625));
+}
+.share-card-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 640px) {
+  .share-card-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .share-card-preview { width: 300px; }
+  .share-card-preview.is-story { width: 240px; }
+}

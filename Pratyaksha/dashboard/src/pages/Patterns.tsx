@@ -18,6 +18,7 @@ import { SummariesView } from "../components/patterns/SummariesView"
 import { PeriodButton } from "../components/shared/PeriodControl"
 import { entriesIn, periodCaption, periodName, periodWindow } from "../components/today/periodSentences"
 import { gardenWeeks } from "../components/soul/bloomModel"
+import { ShareWeekButton } from "../components/share/cardShareButton"
 import { DOCK_ABOVE_TAB_BAR } from "../lib/thumbLayout"
 import { cn } from "../lib/utils"
 
@@ -62,6 +63,7 @@ function WeekGarden() {
       </h2>
       <WeekRow weeks={weeks} selected={rangeRef.kind === "week" ? rangeRef.offset : null} onPick={showWeek} size={50} compactFrom={now} className="gap-1" />
       <p className="mt-1 text-xs text-muted-foreground">One flower a week, named by its Monday. A petal for each entry; a bud is a week with none. Tap a week to see it.</p>
+      <ShareWeekButton entries={entries} now={now} offset={rangeRef.kind === "week" ? rangeRef.offset : 0} />
     </section>
   )
 }

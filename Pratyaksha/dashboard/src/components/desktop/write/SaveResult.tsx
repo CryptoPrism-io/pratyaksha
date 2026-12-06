@@ -9,6 +9,8 @@ import { InviteLine } from "../../unlocks/InviteLine"
 import { Bloom } from "../../soul/Bloom"
 import { describeBloom } from "../../soul/bloomModel"
 import type { SavedBloom } from "../soul/savedBloom"
+import type { ShareCard } from "../../../lib/share/types"
+import { ShareWinButton } from "../../share/cardShareButton"
 
 interface SaveResultProps {
   outcome: SaveOutcome
@@ -17,6 +19,8 @@ interface SaveResultProps {
   rewardLine: string
   /** At most one invitation to go deeper (preview only). */
   invite?: Invitation | null
+  /** A win this save completed, offered as a card to share. */
+  win?: ShareCard | null
   onWriteAnother: () => void
 }
 
@@ -84,7 +88,7 @@ function Analysed({ analysis }: { analysis: EntryAnalysis }) {
 }
 
 /** What the AI understood, or where the entry is while it waits; a ruled section under the editor after Save. */
-export function SaveResult({ outcome, bloom, rewardLine, invite, onWriteAnother }: SaveResultProps) {
+export function SaveResult({ outcome, bloom, rewardLine, invite, win, onWriteAnother }: SaveResultProps) {
   const { title, where, body, onDevice } = wordingFor(outcome)
   const Icon = onDevice ? Laptop : Check
   return (
@@ -128,6 +132,7 @@ export function SaveResult({ outcome, bloom, rewardLine, invite, onWriteAnother 
         <Button asChild variant="ghost" className="h-10 rounded hover:bg-transparent hover:text-primary">
           <Link to="/journal">Open journal</Link>
         </Button>
+        {win && <ShareWinButton card={win} label="Share this win" className="ml-2" />}
       </div>
     </section>
   )
