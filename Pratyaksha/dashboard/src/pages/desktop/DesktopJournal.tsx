@@ -10,7 +10,10 @@ import { PageHeader } from "../../components/desktop/PageHeader"
 import { FilterBar } from "../../components/desktop/journal/FilterBar"
 import { EntryList } from "../../components/desktop/journal/EntryList"
 import { ReadingPane } from "../../components/desktop/journal/ReadingPane"
+import { JournalMessage } from "../../components/journal/JournalMessage"
+import { JournalOpening, useJournalReader } from "../../components/journal/JournalOpening"
 import { groupByDay, hasAnyFilter, matchesFilters, NO_FILTERS, type JournalFilters } from "../../components/journal/model"
+import { emptyMessage, entriesByDay } from "../../components/journal/voice"
 
 const FILTER_PARAMS = ["type", "mode", "energy", "contradiction", "tag", "date"]
 /** Keys classic and chart links carry that are consumed on arrival; `entry` stays so Back and links work. */
@@ -33,16 +36,6 @@ function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
   if (!el) return false
   return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-}
-
-function Message({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center px-6 py-16 text-center">
-      <h2 className="font-serif text-xl font-medium">{title}</h2>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>
-      <div className="mt-5">{children}</div>
-    </div>
-  )
 }
 
 function Placeholders() {
@@ -79,6 +72,8 @@ export function DesktopJournal() {
   const visible = useMemo(() => (entries ?? []).filter((e) => matchesFilters(e, filters)), [entries, filters])
   const groups = useMemo(() => groupByDay(visible), [visible])
   const ordered = useMemo(() => groups.flatMap((g) => g.entries), [groups])
+  const days = useMemo(() => entriesByDay(entries ?? []), [entries])
+  const reader = useJournalReader()
 
   const urlId = searchParams.get("entry")
   const selected: Entry | null =
@@ -175,32 +170,34 @@ export function DesktopJournal() {
   const content = () => {
     if (error) {
       return (
-        <Message title="Could not load your journal" body="Something went wrong while fetching your entries.">
+        <JournalMessage title="Could not load your journal" body="Something went wrong while fetching your entries.">
           <Button className="min-h-8 shadow-none" onClick={() => refetch()}>
             Retry
           </Button>
-        </Message>
+        </JournalMessage>
       )
     }
     if (isLoading || !entries) {
       return <Placeholders />
     }
-    if (entries.length === 0) {
-      return (
-        <Message title="Your journal is empty" body="Write a few lines about your day and they will show up here.">
-          <Button asChild className="min-h-8 shadow-none">
-            <Link to="/write">Write your first entry</Link>
-          </Button>
-        </Message>
-      )
-    }
     if (visible.length === 0) {
+      const message = emptyMessage(entries.length, filters, reader)
       return (
-        <Message title="No entries match" body="Nothing fits the filters you have on right now.">
-          <Button className="min-h-8 shadow-none" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        </Message>
+        <JournalMessage title={message.title} body={message.body} bud={entries.length === 0}>
+          {message.action === "clear" ? (
+            <Button className="min-h-8 shadow-none" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : (
+            <Button asChild className="min-h-8 shadow-none">
+              {message.action === "sign-in" ? (
+                <Link to="/login">Sign in</Link>
+              ) : (
+                <Link to="/write">{message.action === "write-first" ? "Write your first entry" : "Write an entry"}</Link>
+              )}
+            </Button>
+          )}
+        </JournalMessage>
       )
     }
     return null
@@ -213,6 +210,11 @@ export function DesktopJournal() {
       <PageHeader title="Journal" subtitle={subtitle} />
       <BacklogBanner />
       {entries && entries.length > 0 && (
+        <div className="mb-4 mt-4">
+          <JournalOpening entries={entries} reader={reader} wide />
+        </div>
+      )}
+      {entries && entries.length > 0 && (
         <div className="mb-3 mt-3">
           <FilterBar filters={filters} types={types} onChange={setFilters} />
         </div>
@@ -220,9 +222,9 @@ export function DesktopJournal() {
       {!showPanes ? (
         <div className="border-t-2 border-foreground">{state}</div>
       ) : (
-        <div className="grid h-[calc(100dvh-15rem)] min-h-[420px] grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-8 border-t-2 border-foreground">
+        <div className="grid h-[calc(100dvh-21rem)] min-h-[420px] grid-cols-[minmax(300px,380px)_minmax(0,1fr)] gap-8 border-t-2 border-foreground">
           <nav aria-label="Entries" ref={listRef} className="overflow-y-auto border-r">
-            <EntryList groups={groups} selectedId={selected?.id ?? null} onSelect={(id) => select(id)} />
+            <EntryList groups={groups} days={days} selectedId={selected?.id ?? null} onSelect={(id) => select(id)} />
           </nav>
           <div className="overflow-y-auto pr-1 pt-5">
             {selected && (

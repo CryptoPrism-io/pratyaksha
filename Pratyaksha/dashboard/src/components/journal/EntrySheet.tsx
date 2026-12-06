@@ -2,14 +2,12 @@ import { useState } from "react"
 import { MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react"
 import type { Entry } from "../../lib/airtable"
 import { Button } from "../ui/button"
-import { GlossaryTerm } from "../glossary/GlossaryTerm"
 import { BottomSheet } from "./BottomSheet"
-import { DayLabel } from "./DayLabel"
-import { HAIRLINE_BUTTON, LABEL } from "./folio"
-import { PetalGlyph } from "../soul/glyphs"
+import { AppReading, EntryWords, pageDate } from "./EntryPage"
+import { HAIRLINE_BUTTON } from "./folio"
 import { Wash } from "../soul/Wash"
 import type { ToneMix } from "../soul/bloomModel"
-import { TONE_LABEL, statusLabel, isWaitingForAnalysis, titleOf, toneOf, type Tone } from "./model"
+import { statusLabel, isWaitingForAnalysis, titleOf, toneOf, type Tone } from "./model"
 import { cn } from "../../lib/utils"
 
 interface EntrySheetProps {
@@ -20,16 +18,6 @@ interface EntrySheetProps {
   /** Resolves true when the entry is gone. */
   onDelete: (entry: Entry) => Promise<boolean>
   deleting: boolean
-}
-
-function Field({ label, children }: { label: string; children: string }) {
-  if (!children.trim()) return null
-  return (
-    <section className="border-t pt-3">
-      <h3 className={LABEL}>{label}</h3>
-      <p className="mt-1.5 text-base leading-relaxed">{children}</p>
-    </section>
-  )
 }
 
 /** Delete lives here, off the main row: first a menu, then a confirmation with the safe choice in the thumb's usual slot. */
@@ -96,12 +84,11 @@ const TONE_WASH: Record<Tone, ToneMix> = {
   negative: { positive: 0, neutral: 0, negative: 1 },
 }
 
-/** The full entry. Star and Edit stay in view; Delete is behind More. */
+/** The full entry as a diary page: the day, the person's words, then the app's reading. Star and Edit stay in view; Delete is behind More. */
 export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, deleting }: EntrySheetProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   if (!entry) return null
   const waiting = isWaitingForAnalysis(entry)
-  const tags = entry.themeTagsAI ?? []
   const tone = toneOf(entry)
   const title = titleOf(entry)
   return (
@@ -110,7 +97,8 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
         open
         onOpenChange={(open) => !open && onClose()}
         title={title}
-        description={<DayLabel date={entry.date} />}
+        description={pageDate(entry.date)}
+        diary
         backdrop={waiting ? undefined : <Wash mix={TONE_WASH[tone]} />}
         footer={
           <div className="grid grid-cols-3 gap-2">
@@ -129,63 +117,10 @@ export function EntrySheet({ entry, onClose, onToggleStar, onEdit, onDelete, del
           </div>
         }
       >
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-x-2 text-sm">
-            {!waiting && (
-              <>
-                <PetalGlyph tone={tone} className="-ml-0.5 shrink-0" />
-                <span className="text-muted-foreground">{TONE_LABEL[tone]}</span>
-                <span className="text-muted-foreground">·</span>
-              </>
-            )}
-            {waiting ? (
-              <span className="text-muted-foreground">{statusLabel(entry)}</span>
-            ) : (
-              <>
-                {entry.inferredMode ? <GlossaryTerm kind="mode" term={entry.inferredMode} /> : <span>No mood yet</span>}
-                <span className="text-muted-foreground">·</span>
-                {entry.type ? <GlossaryTerm kind="type" term={entry.type} /> : <span>Entry</span>}
-              </>
-            )}
-            {!waiting && entry.energyShape && (
-              <>
-                <span className="text-muted-foreground">·</span>
-                <GlossaryTerm kind="energyShape" term={entry.energyShape} />
-              </>
-            )}
-          </div>
-          <Field label="Your words">{entry.text ?? ""}</Field>
-          {waiting ? (
-            <p className="border-t pt-3 text-sm text-muted-foreground">
-              {entry.processingStatus === "failed" ? "The analysis did not finish. Your words are saved." : statusLabel(entry)}
-            </p>
-          ) : (
-            <>
-              <Field label="Summary">{(entry.summaryAI || entry.snapshot || "") === title ? "" : entry.summaryAI || entry.snapshot || ""}</Field>
-              <Field label="Insight">{entry.actionableInsightsAI ?? ""}</Field>
-              <Field label="Next action">{entry.nextAction ?? ""}</Field>
-              {entry.contradiction && (
-                <section className="border-t pt-3">
-                  <h3 className={LABEL}>Tension</h3>
-                  <p className="mt-1 text-base">
-                    <GlossaryTerm kind="contradiction" term={entry.contradiction} />
-                  </p>
-                </section>
-              )}
-              {tags.length > 0 && (
-                <section className="border-t pt-3">
-                  <h3 className={LABEL}>Tags</h3>
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                    {tags.map((tag) => (
-                      <li key={tag} className="rounded border border-border px-2 py-0.5 text-sm">
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
+        <div className="space-y-6 pb-2">
+          {waiting && <p className="text-sm text-muted-foreground">{statusLabel(entry)}</p>}
+          <EntryWords text={entry.text ?? ""} />
+          <AppReading entry={entry} nextLabel="Next action" />
         </div>
       </BottomSheet>
       <MoreSheet entry={entry} open={moreOpen} onOpenChange={setMoreOpen} onDelete={onDelete} deleting={deleting} onGone={onClose} />

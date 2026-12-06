@@ -169,7 +169,7 @@ test("classic query keys filter the list", async ({ page }) => {
 test("an empty journal links to Write", async ({ page }) => {
   await setup(page, { list: [] })
   await open(page)
-  await expect(page.getByText("Your journal is empty")).toBeVisible()
+  await expect(page.getByText("Your journal begins with one entry")).toBeVisible()
   await expect(page.getByRole("link", { name: "Write your first entry" })).toHaveAttribute("href", "/write")
 })
 
