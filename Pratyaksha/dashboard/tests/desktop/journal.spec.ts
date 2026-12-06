@@ -121,6 +121,8 @@ test("S stars through PATCH /api/entry/:id/bookmark; typing in the search box do
 test("E opens the edit form and Save calls PATCH /api/entry/:id", async ({ page }) => {
   const calls = await setup(page)
   await open(page, "/journal?desktop=new&entry=a1")
+  // The shortcut only works once the entry is open in the reading pane.
+  await expect(reading(page).getByRole("button", { name: "Delete" })).toBeVisible()
   await page.keyboard.press("e")
   const box = page.getByRole("textbox", { name: "Your words" })
   await box.fill("Edited words")

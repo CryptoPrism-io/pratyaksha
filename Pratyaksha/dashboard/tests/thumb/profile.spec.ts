@@ -69,8 +69,9 @@ test.describe("Profile, phone, signed out", () => {
   test("downloads the demo journal with the count shown", async ({ page, open }) => {
     await open("/profile")
     await ready(page)
+    // The row shows a placeholder until the journal has loaded, so wait for a real count.
+    await expect(rowValue(page, "Entries")).toHaveText(/^[1-9]\d*$/)
     const shown = Number(await rowValue(page, "Entries").innerText())
-    expect(shown).toBeGreaterThan(0)
     const file = await downloadJson(page)
     expect(file.demo).toBe(true)
     expect(file.count).toBe(shown)
