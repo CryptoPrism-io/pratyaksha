@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { loadMyPublicPage } from "../../lib/share/publicApi"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Download, Link2, Share2, X } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -271,7 +273,16 @@ function SignedOut({ onClose }: { onClose: () => void }) {
 function SignedIn({ cardKey, uid, handle, onClose }: { cardKey: string; uid: string; handle?: string | null; onClose: () => void }) {
   // A caller may build the card afresh on each render; the picture is remade only when the card itself changes.
   const card = useMemo(() => JSON.parse(cardKey) as ShareCard, [cardKey])
-  return <Frame parts={useCardParts(card, uid, handle)} description={DESCRIPTION} onClose={onClose} />
+  // With a public page, the card carries its address; without one (or if that cannot be read), the app's.
+  const mine = useQuery({
+    queryKey: ["public-profile", uid],
+    queryFn: loadMyPublicPage,
+    enabled: handle === undefined,
+    retry: false,
+    staleTime: 60_000,
+  })
+  const shown = handle !== undefined ? handle : mine.data && !mine.data.hidden ? (mine.data.snapshot?.handle ?? null) : null
+  return <Frame parts={useCardParts(card, uid, shown)} description={DESCRIPTION} onClose={onClose} />
 }
 
 /**

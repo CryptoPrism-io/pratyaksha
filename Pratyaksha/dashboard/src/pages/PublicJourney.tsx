@@ -98,7 +98,7 @@ function Journey({ snapshot }: { snapshot: PublicSnapshot }) {
   return (
     <>
       <header>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">A journey on Becoming</p>
+        <p className="text-sm text-muted-foreground">A journey on Becoming</p>
         <h1 className="mt-1 break-words font-serif text-4xl font-medium tracking-tight md:text-5xl">{handle}</h1>
         {since && <p className="mt-2 font-serif text-lg text-muted-foreground">Writing since {monthWords(since)}</p>}
       </header>
