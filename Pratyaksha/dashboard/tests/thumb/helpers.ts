@@ -1,5 +1,9 @@
-import { test as base, expect, type Page, type Route } from "@playwright/test"
+import type { Page, Route } from "@playwright/test"
 import path from "node:path"
+import { test as base, expect } from "../support/quiet"
+import { still } from "../support/ready"
+
+export { settle, still, addressesOf } from "../support/ready"
 
 export const SHOTS = path.join(process.cwd(), "tests/thumb/shots")
 export const UID = "thumb-e2e-user"
@@ -231,6 +235,8 @@ export async function layoutReport(page: Page): Promise<LayoutReport> {
 
 /** Soft-asserts the layout rules, saving a screenshot first when any fail. */
 export async function expectLayout(page: Page, name: string) {
+  // A sheet still sliding in, or a chart still drawing, measures as off the screen.
+  await still(page)
   await page.addStyleTag({ content: "[data-sonner-toaster]{display:none !important}" })
   const r = await layoutReport(page)
   const bad = !!r.horizontalScroll || r.small.length > 0 || r.covered.length > 0 || r.dockOverlaps.length > 0
@@ -241,8 +247,15 @@ export async function expectLayout(page: Page, name: string) {
   expect.soft(r.dockOverlaps, `${name}: docked controls overlapping`).toEqual([])
 }
 
-export const tabBar = (page: Page) => page.getByRole("navigation", { name: "Main" })
-export async function settle(page: Page) {
-  await page.waitForLoadState("load")
-  await page.waitForTimeout(800)
+/**
+ * A new account is given karma a second after the app loads. Resolves once that has happened, so a
+ * test can then say what the gift did or did not show.
+ */
+export async function giftLanded(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pratyaksha-gamification") ?? "{}").lastAutoGift ?? null))
+    .not.toBeNull()
+  await still(page)
 }
+
+export const tabBar = (page: Page) => page.getByRole("navigation", { name: "Main" })

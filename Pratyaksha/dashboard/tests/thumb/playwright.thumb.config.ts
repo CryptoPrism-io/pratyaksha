@@ -1,27 +1,26 @@
 import { defineConfig, devices } from "@playwright/test"
+import { CHROME, EVIDENCE, WORKERS, preview, reporters } from "../support/suite"
 
 /**
- * Runs against `vite preview --port 4191` of a `VITE_API_BASE_URL="" npm run build`.
- * Locally, start the preview yourself and use the installed Chrome. On CI the Playwright
- * Docker image brings its own Chromium, and the preview is started here.
+ * The phone suite, against the production build in `dist/` (`VITE_API_BASE_URL="" npm run build`).
+ * It serves that build on port 4191 for the run, or uses a preview already listening there.
+ * Every test has its own browser context, so files and tests run side by side.
  */
 export default defineConfig({
   testDir: ".",
   testMatch: /.*\.spec\.ts/,
   fullyParallel: true,
-  workers: 3,
+  workers: WORKERS,
   retries: 0,
   timeout: 45_000,
-  reporter: [["list"], ["json", { outputFile: "results.json" }]],
+  reporter: reporters("../support/ordered-reporter.ts", "results.json"),
   outputDir: "./results",
   use: {
     baseURL: "http://localhost:4191",
-    channel: process.env.CI ? undefined : "chrome",
     ...devices["iPhone 14"],
     defaultBrowserType: "chromium",
-    screenshot: "off",
+    ...CHROME,
+    ...EVIDENCE,
   },
-  webServer: process.env.CI
-    ? { command: "npx vite preview --port 4191 --strictPort", cwd: "../..", url: "http://localhost:4191", timeout: 60_000 }
-    : undefined,
+  webServer: preview(4191, "../.."),
 })

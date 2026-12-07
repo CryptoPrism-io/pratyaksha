@@ -1,108 +1,88 @@
-import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+import { defineConfig, devices, firefox, webkit } from '@playwright/test';
+import { CHROME, EVIDENCE, WORKERS, preview, reporters } from './tests/support/suite';
+
+/**
+ * The classic suite: the unit and server tests, and the classic pages on a matrix of devices.
+ * The phone and new desktop suites have their own configs (tests/thumb, tests/desktop).
+ *
+ * It runs against the production build in `dist/` (`VITE_API_BASE_URL="" npm run build`), served
+ * on port 4190 for the run, with every /api call answered by the test itself.
+ */
+const BASE_URL = 'http://localhost:4190';
+const LOCAL = !process.env.CI;
+
+/** The page tests; `unit` is the only project that runs tests/unit and tests/server. */
+const PAGES = 'ui/**/*.spec.ts';
+
+/**
+ * A phone or tablet. Its descriptor names WebKit, which the Playwright image on CI has. A laptop
+ * has only Chrome, so there the same screen size, touch and user agent are emulated in Chrome.
+ */
+const handheld = (name: string) => ({ ...devices[name], ...(LOCAL ? { defaultBrowserType: 'chromium' as const, ...CHROME } : {}) });
+
+/** True when a browser engine this machine was asked for is not installed; its tests skip and say so. */
+const missing = (engine: { executablePath(): string }) => !fs.existsSync(engine.executablePath());
 
 export default defineConfig({
   testDir: './tests',
-  // The phone and new desktop suites have their own configs (tests/thumb, tests/desktop)
   testIgnore: ['thumb/**', 'desktop/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  retries: 0,
+  workers: WORKERS,
   reporter: [
-    ['html', { outputFolder: 'test-results/html-report' }],
-    ['json', { outputFile: 'test-results/results.json' }],
-    ['list']
+    ...reporters('./tests/support/ordered-reporter.ts', 'test-results/results.json'),
+    ['html', { outputFolder: 'test-results/html-report', open: 'never' }],
   ],
   outputDir: 'test-results/screenshots',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: BASE_URL,
     // These tests cover the classic pages, which computers now reach only with ?desktop=classic
     storageState: {
       cookies: [],
-      origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'becoming.desktop', value: 'classic' }] }],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: 'becoming.desktop', value: 'classic' }] }],
     },
-    trace: 'on-first-retry',
-    screenshot: 'on',
-    video: 'retain-on-failure',
+    ...EVIDENCE,
   },
   projects: [
-    // Desktop - Chrome
+    // Pure logic and the server's routes: no browser, so one run is every run.
+    {
+      name: 'unit',
+      testMatch: ['unit/**/*.spec.ts', 'server/**/*.spec.ts'],
+      // A server spec starts one server and its tests change what it holds, so each file runs in order.
+      fullyParallel: false,
+    },
+    // Desktop Chrome also writes the phone report, which opens its own five phone sizes.
     {
       name: 'desktop-chrome',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1920, height: 1080 },
-      },
+      testMatch: [PAGES, 'mobile-report.spec.ts'],
+      use: { ...devices['Desktop Chrome'], ...CHROME, viewport: { width: 1920, height: 1080 } },
     },
-    // Desktop - Firefox
     {
       name: 'desktop-firefox',
-      use: {
-        ...devices['Desktop Firefox'],
-        viewport: { width: 1920, height: 1080 },
-      },
+      testMatch: PAGES,
+      metadata: { missingEngine: missing(firefox) && 'Firefox' },
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1920, height: 1080 } },
     },
-    // Desktop - Safari
     {
       name: 'desktop-safari',
-      use: {
-        ...devices['Desktop Safari'],
-        viewport: { width: 1920, height: 1080 },
-      },
+      testMatch: PAGES,
+      metadata: { missingEngine: missing(webkit) && 'WebKit' },
+      use: { ...devices['Desktop Safari'], viewport: { width: 1920, height: 1080 } },
     },
-    // iPad Pro (landscape)
-    {
-      name: 'ipad-pro-landscape',
-      use: {
-        ...devices['iPad Pro 11 landscape'],
-      },
-    },
-    // iPad Pro (portrait)
-    {
-      name: 'ipad-pro-portrait',
-      use: {
-        ...devices['iPad Pro 11'],
-      },
-    },
-    // iPad Mini
-    {
-      name: 'ipad-mini',
-      use: {
-        ...devices['iPad Mini'],
-      },
-    },
-    // iPhone 14 Pro Max
-    {
-      name: 'mobile-iphone-14-pro-max',
-      use: {
-        ...devices['iPhone 14 Pro Max'],
-      },
-    },
-    // iPhone 14
-    {
-      name: 'mobile-iphone-14',
-      use: {
-        ...devices['iPhone 14'],
-      },
-    },
-    // iPhone SE
-    {
-      name: 'mobile-iphone-se',
-      use: {
-        ...devices['iPhone SE'],
-      },
-    },
-    // Pixel 7
-    {
-      name: 'mobile-pixel-7',
-      use: {
-        ...devices['Pixel 7'],
-      },
-    },
-    // Galaxy S23
+    { name: 'ipad-pro-landscape', testMatch: PAGES, use: handheld('iPad Pro 11 landscape') },
+    { name: 'ipad-pro-portrait', testMatch: PAGES, use: handheld('iPad Pro 11') },
+    { name: 'ipad-mini', testMatch: PAGES, use: handheld('iPad Mini') },
+    { name: 'mobile-iphone-14-pro-max', testMatch: PAGES, use: handheld('iPhone 14 Pro Max') },
+    { name: 'mobile-iphone-14', testMatch: PAGES, use: handheld('iPhone 14') },
+    { name: 'mobile-iphone-se', testMatch: PAGES, use: handheld('iPhone SE') },
+    { name: 'mobile-pixel-7', testMatch: PAGES, use: { ...devices['Pixel 7'], ...CHROME } },
     {
       name: 'mobile-galaxy-s23',
+      testMatch: PAGES,
       use: {
+        ...CHROME,
         viewport: { width: 360, height: 780 },
         deviceScaleFactor: 3,
         isMobile: true,
@@ -110,10 +90,5 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  webServer: preview(4190, '.'),
 });

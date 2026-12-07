@@ -1,10 +1,15 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../support/quiet';
 import { getViewportCategory, ViewportInfo } from '../helpers/viewport-utils';
 
 // Extended test fixture with viewport info
 export const test = base.extend<{
   viewportInfo: ViewportInfo;
 }>({
+  // The build is served without a backend; the signed-out pages show the demo journal.
+  page: async ({ page }, use) => {
+    await page.route('**/api/**', (route) => route.fulfill({ json: { success: true } }));
+    await use(page);
+  },
   viewportInfo: async ({ page }, use) => {
     const viewport = page.viewportSize();
     const projectName = test.info().project.name;
