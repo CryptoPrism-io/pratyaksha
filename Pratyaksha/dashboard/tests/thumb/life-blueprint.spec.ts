@@ -2,8 +2,6 @@ import type { Locator, Page } from "@playwright/test"
 import { test, expect, layoutReport } from "./helpers"
 
 const CAREER = "Work that lets me build useful things."
-const HEALTH = "Strong enough to carry my own shopping at 80."
-const SIX_MONTHS = "Finish the first draft of the book."
 
 const blueprint = (page: Page) => page.locator("#life-blueprint")
 
@@ -65,7 +63,9 @@ function controlReport(scope: Locator) {
 }
 
 test.describe("Life Blueprint, phone, signed out", () => {
-  test("answer a vision question, move to the next area, set a 6-month goal; it all survives a reload", async ({ page, open }) => {
+  // The whole walk (three parts, Back, a reload of each) is in tests/desktop/life-blueprint.spec.ts;
+  // the Blueprint is one component at every width. Here: what only a phone has, and one answer kept.
+  test("the actions sit within a thumb's reach, and an answer survives a reload", async ({ page, open }) => {
     await openFromProfile(page, open)
     await expect(blueprint(page).getByText(/0 of 13 parts done/)).toBeVisible()
 
@@ -82,36 +82,15 @@ test.describe("Life Blueprint, phone, signed out", () => {
     await next.click()
     await expect(blueprint(page).getByText(/Question 2 of 7/)).toBeVisible()
 
-    await blueprint(page).getByRole("button", { name: "All parts" }).first().click()
-    await expect(part(page, /Career and purpose/)).toContainText("1 of 7")
-    await part(page, /Health and energy/).click()
-    await blueprint(page).getByRole("textbox").fill(HEALTH)
-    await blueprint(page).getByRole("button", { name: "Continue" }).click()
-
-    await blueprint(page).getByRole("button", { name: "All parts" }).first().click()
-    await part(page, /^6 months/).click()
-    await expect(blueprint(page).getByRole("heading", { name: "6 months" })).toBeVisible()
-    await blueprint(page).getByRole("textbox").fill(SIX_MONTHS)
-    await blueprint(page).getByRole("button", { name: "Continue" }).click()
-    await expect(blueprint(page).getByText(/Question 2 of 3/)).toBeVisible()
-
     await page.reload()
     await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible()
     const start = blueprint(page).getByRole("button", { name: "Open your blueprint" })
     await start.scrollIntoViewIfNeeded()
-    await expect(blueprint(page).getByText(/3\s*answers/)).toBeVisible()
+    await expect(blueprint(page).getByText(/1\s*answer/)).toBeVisible()
     await start.click()
     await expect(part(page, /Career and purpose/)).toContainText("1 of 7")
-    await expect(part(page, /Health and energy/)).toContainText("1 of 6")
-    await expect(part(page, /^6 months/)).toContainText("1 of 3")
-    await part(page, /^6 months/).click()
-    await expect(blueprint(page).getByRole("textbox")).toHaveValue(SIX_MONTHS)
-
-    // The unlock journey reads these by question id and date.
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("pratyaksha-life-blueprint") || "{}"))
-    const ids = (stored.responses as { questionId: string; answeredAt: string }[]).map((r) => r.questionId)
-    expect(ids).toEqual(expect.arrayContaining(["career-v1", "health-v1", "6m-1"]))
-    for (const r of stored.responses) expect(Date.parse(r.answeredAt)).not.toBeNaN()
+    await part(page, /Career and purpose/).click()
+    await expect(blueprint(page).getByRole("textbox")).toHaveValue(CAREER)
   })
 
   for (const theme of ["light", "dark"] as const) {

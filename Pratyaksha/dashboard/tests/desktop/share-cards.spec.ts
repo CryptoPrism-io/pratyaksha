@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
+import { still } from "../support/ready"
 import fs from "node:fs"
 import { record, weekEntries, UID } from "../thumb/helpers"
 
@@ -134,9 +136,11 @@ test("the selected week is the one shared, every control is labelled and large e
 
 test("the first entry ever offers its card under the saved result", async ({ page }) => {
   await signedIn(page, [])
+  // The win is only worked out from a loaded journal.
+  const journal = page.waitForResponse((r) => r.url().includes("/api/entries"))
   await page.goto("/write?desktop=new")
-  await page.waitForResponse((r) => r.url().includes("/api/entries"))
-  await page.waitForTimeout(500)
+  await journal
+  await still(page)
   await page.getByLabel("Your entry").fill("I slept well and feel ready for the day.")
   await page.getByRole("button", { name: "Save", exact: true }).click()
   await page.getByRole("button", { name: "Share this win" }).click()

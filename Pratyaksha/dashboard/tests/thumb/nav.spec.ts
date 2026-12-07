@@ -1,4 +1,4 @@
-import { test, expect, tabBar, settle, expectLayout } from "./helpers"
+import { test, expect, tabBar, settle, expectLayout, giftLanded } from "./helpers"
 
 test.describe("signed out: tab bar and routing", () => {
   test("tab bar moves between all five places and marks the current one", async ({ page, open }) => {
@@ -42,7 +42,7 @@ test.describe("signed out: tab bar and routing", () => {
   test("no welcome karma toast lands on the Write header", async ({ page, open }) => {
     await open("/write")
     await settle(page)
-    await page.waitForTimeout(1500)
+    await giftLanded(page)
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })).toHaveCount(0)
   })
 
@@ -78,26 +78,17 @@ test.describe("signed out: tab bar and routing", () => {
       await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
     })
   }
-
-  test("tab bar is present on every thumb screen", async ({ page, open }) => {
-    for (const p of ["/today", "/journal", "/write", "/patterns", "/patterns?view=compare", "/chat"]) {
-      await open(p)
-      await settle(page)
-      await expect(tabBar(page), p).toBeVisible()
-    }
-  })
 })
 
 test.describe("classic mode", () => {
-  test("?desktop=classic at 1280px renders classic pages and new routes bounce back", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })
+  test("?desktop=classic at 1280px renders classic pages and new routes bounce back", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })
     await context.addInitScript(() => localStorage.setItem("pratyaksha-first-time-onboarding-completed", "true"))
     const page = await context.newPage()
     await page.route("**/api/**", (r) => r.fulfill({ json: { success: true, entries: [] } }))
-    const base = "http://localhost:4191"
     for (const p of ["/dashboard", "/logs", "/insights", "/compare"]) {
       // Computers default to the new desktop; ?desktop=classic opts a device back into the classic pages
-      await page.goto(`${base}${p}?desktop=classic`)
+      await page.goto(`${p}?desktop=classic`)
       await settle(page)
       await expect(page).toHaveURL(new RegExp(`${p}`))
       await expect(tabBar(page)).toHaveCount(0)
@@ -111,7 +102,7 @@ test.describe("classic mode", () => {
       ["/patterns", /\/dashboard$/],
     ]
     for (const [from, to] of bounces) {
-      await page.goto(`${base}${from}`)
+      await page.goto(from)
       await expect(page, from).toHaveURL(to)
     }
     await context.close()

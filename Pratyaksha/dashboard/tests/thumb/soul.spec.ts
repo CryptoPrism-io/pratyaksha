@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test"
-import { test, expect, settle, expectLayout, weekEntries, record, daysAgo, mondayOfThisWeek } from "./helpers"
+import { test, expect, settle, expectLayout, addressesOf, weekEntries, record, daysAgo, mondayOfThisWeek } from "./helpers"
 
 test.use({ signedIn: true })
 
@@ -135,7 +135,8 @@ test.describe("Today: the period's flower", () => {
 
 test.describe("moons are days", () => {
   test("the week strip draws seven moons and keeps each day's name and tap", async ({ page, open, api }) => {
-    api.entries = weekEntries()
+    // One entry today whatever the weekday: weekEntries() puts three on a Monday.
+    api.entries = [record({ id: "t1", date: new Date() }), record({ id: "old", date: daysAgo(20) })]
     await open("/today")
     await settle(page)
     const strip = page.getByRole("region", { name: "This week at a glance" })
@@ -147,8 +148,9 @@ test.describe("moons are days", () => {
     const empty = strip.getByRole("button", { name: /: no entry$/ })
     if ((await empty.count()) > 0) await expect(empty.first().locator("svg[data-soul=moon] path")).toHaveCount(0)
     await expect(strip.getByText("No entry")).toBeVisible()
+    const visited = addressesOf(page)
     await today.click()
-    await expect(page).toHaveURL(/\/journal\?.*date=/)
+    await expect.poll(() => visited).toContainEqual(expect.stringMatching(/\/journal\?.*date=/))
   })
 
   test("each Journal day carries its moon and each entry its petal beside the mood word", async ({ page, open, api }) => {
@@ -229,7 +231,6 @@ test.describe("Write", () => {
     await expect(bloom(sheet)).toHaveAttribute("aria-label", /^This week's flower with a new petal\. A flower with 4 petals/)
     await expect(bloom(sheet).locator("path.soul-petal")).toHaveCount(1)
     await expect(sheet.getByText("A new petal opened in this week's flower.")).toBeVisible()
-    await page.waitForTimeout(800)
     await expectLayout(page, "soul-write-saved")
   })
 })

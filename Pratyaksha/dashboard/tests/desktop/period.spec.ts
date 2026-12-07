@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, UID } from "../thumb/helpers"
 
 /** Signed out, every page reads the app's demo journal: 45 entries, the newest today. */
@@ -164,6 +165,7 @@ test("the Journal shows every entry whatever the period", async ({ page }) => {
   await go(page, "/today")
   await expect(named(page, "This week")).toBeVisible()
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Journal" }).click()
+  await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(page.locator("[data-entry-id]")).toHaveCount(2)
   await expect(page.getByText("Written weeks ago").first()).toBeVisible()
 })

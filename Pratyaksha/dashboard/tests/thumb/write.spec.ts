@@ -19,7 +19,7 @@ async function writeAndSave(page: import("@playwright/test").Page, text = "I sle
 }
 
 test.describe("signed in: Write", () => {
-  test("full analysis shows What I heard with type, mood, summary and next step", async ({ page, open, api }) => {
+  test("full analysis shows What I heard with type, mood, summary and next step", { tag: "@quick" }, async ({ page, open, api }) => {
     api.handler = async (c, route) => {
       if (c.path === "/api/process-entry") {
         await route.fulfill({ json: processed() })
@@ -37,7 +37,6 @@ test.describe("signed in: Write", () => {
     await expect(sheet).toContainText("Plan one small thing for tomorrow")
     const post = api.calls.find((c) => c.path === "/api/process-entry")
     expect(post?.body).toMatchObject({ text: "I slept well and feel ready.", userId: "thumb-e2e-user" })
-    await page.waitForTimeout(800)
     await expectLayout(page, "write-sheet-analysed")
   })
 
@@ -54,7 +53,6 @@ test.describe("signed in: Write", () => {
     const sheet = page.getByRole("dialog")
     await expect(sheet).toContainText("Analysis will follow")
     await expect(sheet).not.toContainText(/Mood:|Type:/)
-    await page.waitForTimeout(800)
     await expectLayout(page, "write-sheet-pending")
   })
 
@@ -78,7 +76,7 @@ test.describe("signed in: Write", () => {
     await expect(page.getByRole("region", { name: "Entries waiting for analysis" })).toContainText(/1 entry saved on this device/)
   })
 
-  test("a 4xx error keeps the text and offers Retry", async ({ page, open, api }) => {
+  test("a 4xx error keeps the text and offers Retry", { tag: "@quick" }, async ({ page, open, api }) => {
     api.handler = async (c, route) => {
       if (c.path === "/api/process-entry") {
         await route.fulfill({ status: 400, json: { success: false, error: "bad" } })
@@ -93,7 +91,7 @@ test.describe("signed in: Write", () => {
     await expectLayout(page, "write-error")
   })
 
-  test("a network abort saves to the device; the Journal backlog counts it", async ({ page, open, api }) => {
+  test("a network abort saves to the device; the Journal backlog counts it", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = [record({ id: "a", date: daysAgo(1) })]
     let abort = true
     api.handler = async (c, route) => {
@@ -144,6 +142,8 @@ test.describe("signed in: Write", () => {
     await open("/write?prompt=" + encodeURIComponent("What drained you today?"))
     await settle(page)
     await expect(page.locator("#write-prompt")).toHaveText("What drained you today?")
+    // An everyday prompt is a quiet sans line; the serif is kept for Soul Mapping questions.
+    expect(await page.locator("#write-prompt").evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/Newsreader/)
     await expect(page.getByLabel("Your entry")).toHaveValue("")
     await expect(page).not.toHaveURL(/prompt=/)
     await page.getByRole("button", { name: "Remove prompt" }).click()

@@ -1,4 +1,5 @@
-import { test as base, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test as base, expect } from "../support/quiet"
 
 const UID = "desktop-e2e-user"
 
@@ -129,9 +130,12 @@ test("Ctrl+Enter saves, and an analysed reply shows What I heard in place", asyn
 })
 
 test("pressing Save several times while saving sends one entry", async ({ page, open, calls }) => {
+  // The server holds its answer until every press has been made.
+  let answer = () => {}
+  const pressed = new Promise<void>((resolve) => (answer = resolve))
   await page.route("**/api/process-entry", async (route) => {
     calls.push({ method: "POST", path: "/api/process-entry", body: route.request().postDataJSON() })
-    await new Promise((r) => setTimeout(r, 800))
+    await pressed
     await route.fulfill(analysed)
   })
   await open("/write")
@@ -139,6 +143,7 @@ test("pressing Save several times while saving sends one entry", async ({ page, 
   await box(page).press("Control+Enter")
   await box(page).press("Control+Enter")
   await page.getByRole("button", { name: /^Sav/ }).click({ force: true, timeout: 1000 })
+  answer()
   await expect(page.getByRole("region", { name: "What I heard" })).toBeVisible()
   expect(calls.filter((c) => c.path === "/api/process-entry")).toHaveLength(1)
 })

@@ -2,6 +2,18 @@ import { test, expect, settle, expectLayout, weekEntries, tabBar } from "./helpe
 
 const SCREENS = ["/today", "/journal", "/patterns", "/patterns?view=summaries", "/patterns?view=compare", "/write", "/chat"]
 
+test("every screen loads at phone width with no page error", { tag: "@quick" }, async ({ page, open }) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`))
+  for (const url of [...SCREENS, "/profile", "/login"]) {
+    await open(url)
+    await settle(page)
+    await expect(page.getByRole("heading", { level: 1 }).first(), url).toBeVisible()
+    await expect(page.locator("body"), url).not.toContainText(/NaN|undefined/)
+  }
+  expect(errors).toEqual([])
+})
+
 for (const signedIn of [false, true]) {
   test.describe(`layout, ${signedIn ? "signed in" : "signed out"}`, () => {
     test.use({ signedIn })
@@ -10,7 +22,6 @@ for (const signedIn of [false, true]) {
         if (signedIn) api.entries = weekEntries()
         await open(url)
         await settle(page)
-        await page.waitForTimeout(500)
         await expectLayout(page, `${signedIn ? "in" : "out"}-${url.replace(/[^a-z]+/gi, "_")}`)
         await expect(tabBar(page)).toBeVisible()
       })
@@ -22,11 +33,10 @@ for (const theme of ["light", "dark"] as const) {
   test.describe(`theme ${theme}`, () => {
     test.use({ signedIn: true, theme })
     for (const url of ["/today", "/journal", "/patterns", "/patterns?view=compare", "/write"]) {
-      test(`${url}`, async ({ page, open, api }) => {
+      test(`${url}`, { tag: url === "/today" ? "@quick" : [] }, async ({ page, open, api }) => {
         api.entries = weekEntries()
         await open(url)
         await settle(page)
-        await page.waitForTimeout(500)
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"))
         expect(isDark).toBe(theme === "dark")
         // Any text element whose colour is within a hair of the nearest opaque background is invisible.

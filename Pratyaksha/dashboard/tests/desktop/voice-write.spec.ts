@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, weekEntries, UID } from "../thumb/helpers"
 
 /** The empty desktop Write page as a welcome inside the writing box. */

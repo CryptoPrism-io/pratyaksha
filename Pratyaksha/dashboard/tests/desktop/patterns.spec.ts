@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
+import { still } from "../support/ready"
 
 /** Signed out, Patterns reads the app's demo journal: 45 entries, the newest today. */
 async function open(page: Page, view?: string) {
@@ -130,7 +132,7 @@ for (const width of [1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 })
     for (const view of ["overview", "summaries", "compare"]) {
       await open(page, view)
-      await page.waitForTimeout(500)
+      await still(page)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow, view).toBeLessThanOrEqual(0)
     }

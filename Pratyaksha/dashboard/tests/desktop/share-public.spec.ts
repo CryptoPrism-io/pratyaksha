@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, UID } from "../thumb/helpers"
 import { demoPage, demoWeeks, fakePublicApi, publicSection, type FakePublicApi } from "../helpers/sharePublic"
 

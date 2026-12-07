@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, UID } from "../thumb/helpers"
 
 interface Call {
@@ -118,7 +119,7 @@ test("S stars through PATCH /api/entry/:id/bookmark; typing in the search box do
   await expect.poll(() => calls.filter((c) => c.path.endsWith("/bookmark")).length).toBe(2)
 })
 
-test("E opens the edit form and Save calls PATCH /api/entry/:id", async ({ page }) => {
+test("E opens the edit form and Save calls PATCH /api/entry/:id", { tag: "@quick" }, async ({ page }) => {
   const calls = await setup(page)
   await open(page, "/journal?desktop=new&entry=a1")
   // The shortcut only works once the entry is open in the reading pane.
@@ -158,7 +159,8 @@ test("filters narrow the list and Clear filters brings it back", async ({ page }
   await page.getByRole("button", { name: "Clear filters" }).click()
   await expect(rows).toHaveCount(5)
   await page.getByRole("button", { name: "This week" }).click()
-  await expect(rows).toHaveCount(4)
+  // Today's two entries, and yesterday's two unless today is Monday and yesterday was last week.
+  await expect(rows).toHaveCount(new Date().getDay() === 1 ? 2 : 4)
 })
 
 test("classic query keys filter the list", async ({ page }) => {

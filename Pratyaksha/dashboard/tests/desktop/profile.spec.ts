@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, UID } from "../thumb/helpers"
 
 const MINE = [
@@ -111,8 +112,9 @@ test.describe("Profile, new desktop", () => {
   test("signed out: the download is the demo journal, with the count shown", async ({ page }) => {
     await signedOut(page)
     await open(page)
+    // The row shows a placeholder until the journal has loaded, so wait for a real count.
+    await expect(rowValue(page, "Entries")).toHaveText(/^[1-9]\d*$/)
     const shown = Number(await rowValue(page, "Entries").innerText())
-    expect(shown).toBeGreaterThan(0)
     const file = await downloadJson(page)
     expect(file.demo).toBe(true)
     expect(file.count).toBe(shown)

@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
+import { addressesOf } from "../support/ready"
 import { record, daysAgo, weekEntries, UID } from "../thumb/helpers"
 
 /** Patterns Overview on a computer: the flower beside a reading, the period day by day, a meaning beside each number. */
@@ -88,8 +90,10 @@ test("the week day by day: seven columns, the entries counted, and a day opens i
   const link = picture(page).getByRole("link").last()
   const box = (await link.boundingBox())!
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(32)
+  // The Journal takes the day from its address and then tidies the address, so look at where the click led.
+  const visited = addressesOf(page)
   await link.click()
-  await expect(page).toHaveURL(/\/journal\?.*date=\d{4}-\d{2}-\d{2}/)
+  await expect.poll(() => visited).toContainEqual(expect.stringMatching(/\/journal\?.*date=\d{4}-\d{2}-\d{2}/))
 })
 
 test("each score part says what its number means, and the numbers stay", async ({ page }) => {

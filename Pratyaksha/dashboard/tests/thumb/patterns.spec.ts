@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect, settle, expectLayout, weekEntries, iso } from "./helpers"
+import { test, expect, settle, expectLayout, addressesOf, weekEntries, iso } from "./helpers"
 
 const UNIT_LANDS_ON = { Day: "Today", Week: "This week", Month: "This month", "All time": "All time" } as const
 
@@ -38,8 +38,10 @@ test.describe("signed in: Today and Patterns with data", () => {
     api.entries = weekEntries()
     await open("/today")
     await settle(page)
+    // The Journal takes the day from its address and then tidies the address, so look at where the tap led.
+    const visited = addressesOf(page)
     await page.getByRole("button", { name: /^Today, .*: [1-9]\d* entr/ }).click()
-    await expect(page).toHaveURL(new RegExp(`/journal\\?.*date=${iso(new Date())}`))
+    await expect.poll(() => visited).toContainEqual(expect.stringMatching(new RegExp(`/journal\\?.*date=${iso(new Date())}`)))
     await expect(page.getByRole("button", { name: /^Clear filter Day:/ })).toBeVisible()
     await expect(page.getByText("Summary w1")).toBeVisible()
     await expect(page.getByText("Summary l1")).toHaveCount(0)
@@ -134,7 +136,7 @@ test.describe("period control", () => {
     await expect(page.getByText(/^Last week you wrote 2 entries/)).toBeVisible()
   })
 
-  test("Previous and Next step through time; Next is disabled at the present", async ({ page, open, api }) => {
+  test("Previous and Next step through time; Next is disabled at the present", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = weekEntries()
     await open("/patterns?view=compare")
     await settle(page)

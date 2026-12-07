@@ -7,11 +7,18 @@ import {
   takeResponsiveScreenshots,
   fullPageScreenshot,
 } from '../helpers/viewport-utils';
+import { settle } from '../support/ready';
+
+// A project whose browser engine is not installed on this machine skips, and says which engine.
+test.beforeEach(({}, testInfo) => {
+  const engine = testInfo.project.metadata.missingEngine;
+  test.skip(!!engine, `${engine} is not installed here (npx playwright install)`);
+});
 
 test.describe('Responsive UI Tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
   });
 
   test('Landing page renders correctly', async ({ page, viewportInfo }) => {
@@ -72,7 +79,7 @@ test.describe('Responsive UI Tests', () => {
 test.describe('Dashboard Page Tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/dashboard');
-    await page.waitForLoadState('networkidle');
+    await settle(page);
   });
 
   test('Dashboard renders correctly', async ({ page, viewportInfo }) => {
@@ -96,9 +103,6 @@ test.describe('Dashboard Page Tests', () => {
   });
 
   test('Chart components render correctly', async ({ page, viewportInfo }) => {
-    // Wait for charts to load
-    await page.waitForTimeout(1000);
-
     // Take screenshot of chart area
     await page.screenshot({
       path: `test-results/screenshots/dashboard-charts-${viewportInfo.name}.png`,
@@ -129,8 +133,7 @@ test.describe('Navigation Tests', () => {
 test.describe('Visual record', () => {
   test('Full page visual snapshot', async ({ page, viewportInfo }, testInfo) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500); // Let animations settle
+    await settle(page);
 
     await testInfo.attach(`landing-${viewportInfo.name}`, {
       body: await fullPageScreenshot(page),
@@ -140,8 +143,7 @@ test.describe('Visual record', () => {
 
   test('Dashboard visual snapshot', async ({ page, viewportInfo }, testInfo) => {
     await page.goto('/dashboard');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(1000); // Let charts render
+    await settle(page);
 
     await testInfo.attach(`dashboard-${viewportInfo.name}`, {
       body: await fullPageScreenshot(page),

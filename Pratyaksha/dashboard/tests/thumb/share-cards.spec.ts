@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect, expectLayout, record, weekEntries, UID } from "./helpers"
+import { test, expect, expectLayout, still, record, weekEntries, UID } from "./helpers"
 
 /** Share cards on a phone: a win becomes a picture and goes to the system share sheet. */
 
@@ -39,10 +39,18 @@ async function openWeekCard(page: Page, open: (url: string) => Promise<void>) {
   return sheet
 }
 
+/** Opens Write and waits for the journal: the win is only worked out from a loaded journal. */
+async function openWriteWithJournal(page: Page, open: (url: string) => Promise<void>) {
+  const journal = page.waitForResponse((r) => r.url().includes("/api/entries"))
+  await open("/write")
+  await journal
+  await still(page)
+}
+
 test.describe("signed in", () => {
   test.use({ signedIn: true })
 
-  test("this week's flower goes to the share sheet as a picture, and the first share earns the badge once", async ({ page, open, api }) => {
+  test("this week's flower goes to the share sheet as a picture, and the first share earns the badge once", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = weekEntries()
     await stubShare(page, "send")
     const sheet = await openWeekCard(page, open)
@@ -50,7 +58,6 @@ test.describe("signed in", () => {
     await expect(preview.getByRole("img")).toHaveAccessibleName(/Three entries so far this week/)
     await expect(preview).toContainText("Becoming")
     await expect(preview).toContainText("ai-becoming.web.app")
-    await page.waitForTimeout(600)
     await expectLayout(page, "share-sheet")
 
     await sheet.getByRole("button", { name: "Share", exact: true }).click()
@@ -133,10 +140,7 @@ test.describe("signed in", () => {
       return true
     }
     await stubShare(page, "send")
-    await open("/write")
-    // The win is only worked out from a loaded journal.
-    await page.waitForResponse((r) => r.url().includes("/api/entries"))
-    await page.waitForTimeout(500)
+    await openWriteWithJournal(page, open)
     await page.getByLabel("Your entry").fill("I slept well and feel ready.")
     await page.getByRole("button", { name: "Save", exact: true }).click()
     const heard = page.getByRole("dialog", { name: "What I heard" })
@@ -157,9 +161,7 @@ test.describe("signed in", () => {
       await route.fulfill({ json: { success: true, entry: { id: "new1", fields: { Type: "Reflection" } } } })
       return true
     }
-    await open("/write")
-    await page.waitForResponse((r) => r.url().includes("/api/entries"))
-    await page.waitForTimeout(500)
+    await openWriteWithJournal(page, open)
     await page.getByLabel("Your entry").fill("I slept well and feel ready.")
     await page.getByRole("button", { name: "Save", exact: true }).click()
     await expect(page.getByRole("dialog")).toBeVisible()
@@ -167,7 +169,7 @@ test.describe("signed in", () => {
   })
 })
 
-test("signed out, the demo journal's week is not made into a card: the sheet asks you to sign in", async ({ page, open }) => {
+test("signed out, the demo journal's week is not made into a card: the sheet asks you to sign in", { tag: "@quick" }, async ({ page, open }) => {
   await stubShare(page, "send")
   await open("/patterns")
   await expect(page.locator("[data-soul=garden]")).toBeVisible()
@@ -177,7 +179,6 @@ test("signed out, the demo journal's week is not made into a card: the sheet ask
   await expect(sheet.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
   await expect(sheet.getByTestId("share-card-preview")).toHaveCount(0)
   await expect(sheet.getByRole("button", { name: /Share|Save picture/ })).toHaveCount(0)
-  await page.waitForTimeout(600)
   await expectLayout(page, "share-sheet-signed-out")
   expect(await shared(page)).toHaveLength(0)
 })

@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
+import { settle } from "../support/ready"
 
 /** Computed colours that are clearly blue, violet, teal or cyan (the Google G is an svg fill and is skipped). */
 async function coolColours(page: Page): Promise<string[]> {
@@ -34,7 +36,7 @@ for (const path of ["/login", "/signup?dev=1"]) {
       test(`no teal, blue or violet (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme })
         await page.goto(path)
-        await page.waitForTimeout(300)
+        await settle(page)
         expect(await coolColours(page)).toEqual([])
       })
     }
@@ -50,14 +52,14 @@ for (const path of ["/login", "/signup?dev=1"]) {
   })
 }
 
-test("login shows the Google button and the demo link", async ({ page }) => {
+test("login shows the Google button and the demo link", { tag: "@quick" }, async ({ page }) => {
   await page.goto("/login")
   await expect(page.getByRole("heading", { level: 1, name: "Sign in to your journal" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Continue as demo user" })).toBeVisible()
 })
 
-test("signup sends a visitor to sign in", async ({ page }) => {
+test("signup sends a visitor to sign in", { tag: "@quick" }, async ({ page }) => {
   await page.goto("/signup")
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByRole("link", { name: /^Logs$/ })).toHaveCount(0)

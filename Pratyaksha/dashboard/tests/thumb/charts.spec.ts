@@ -1,6 +1,6 @@
 import path from "node:path"
 import type { Page } from "@playwright/test"
-import { test, expect, settle, record, daysAgo, SHOTS } from "./helpers"
+import { test, expect, settle, still, record, daysAgo, SHOTS } from "./helpers"
 
 test.use({ signedIn: true })
 
@@ -51,15 +51,6 @@ function richEntries() {
 }
 
 test.describe("Patterns shows every chart on a phone", () => {
-  test("the list names all ten charts", async ({ page, open, api }) => {
-    api.entries = richEntries()
-    await open("/patterns")
-    await settle(page)
-    for (const name of CHART_NAMES) {
-      await expect(chartRow(page, name)).toBeVisible()
-    }
-  })
-
   for (const name of CHART_NAMES) {
     test(`${name} opens full-screen and fits the width`, async ({ page, open, api }) => {
       api.entries = richEntries()
@@ -68,7 +59,8 @@ test.describe("Patterns shows every chart on a phone", () => {
       await chartRow(page, name).click()
       const sheet = page.getByRole("dialog")
       await expect(sheet.getByRole("heading", { name })).toBeVisible()
-      await page.waitForTimeout(1500)
+      // The sheet slides up and the chart draws itself in; measure once both have stopped.
+      await still(page)
       await expect(sheet).not.toContainText(/NaN|undefined/)
       const overflow = await page.evaluate(() => {
         const vw = window.innerWidth

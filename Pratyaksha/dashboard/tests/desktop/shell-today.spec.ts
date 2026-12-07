@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 
 const SECTIONS = ["Today", "Journal", "Write", "Patterns", "Chat"]
 
@@ -50,6 +51,8 @@ test("the top bar has karma, sign in, theme, and a demo line when signed out", a
 })
 
 test("Today shows the sentence, score, week and prompts above the fold at 1440x900", async ({ page }) => {
+  // All time, so there is always enough written for "One thing to notice"; a week that has only just begun has none.
+  await page.addInitScript(() => localStorage.setItem("becoming.period-unit", "all"))
   await open(page)
   const parts = [
     page.getByText("One thing to notice"),

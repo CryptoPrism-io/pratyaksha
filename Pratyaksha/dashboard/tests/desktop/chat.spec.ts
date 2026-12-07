@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 
 const UID = "desk-chat-user"
 const THREADS_KEY = `becoming_chat_threads_v1::${UID}`
@@ -88,7 +89,7 @@ test("an empty conversation offers three full-sentence suggestions", async ({ pa
   await expect(convo.getByRole("list").first().getByRole("button")).toHaveCount(3)
 })
 
-test("sending shows the message and the streamed reply", async ({ page }) => {
+test("sending shows the message and the streamed reply", { tag: "@quick" }, async ({ page }) => {
   await setup(page, { chat: reply("You wrote about rest on three days.") })
   await page.getByLabel("Message").fill("How is my rest?")
   await page.getByRole("button", { name: "Send" }).click()
@@ -119,12 +120,12 @@ test("Enter sends and Shift+Enter makes a new line", async ({ page }) => {
 })
 
 test("a failed request shows a plain message and a way to try again", async ({ page }) => {
-  await setup(page, { chat: (route) => route.fulfill({ status: 500, json: { error: "boom stack trace" } }) })
+  await setup(page, { chat: (route) => route.fulfill({ status: 500, json: { error: "boom: TypeError: x is undefined at handler.ts:42" } }) })
   await page.getByLabel("Message").fill("Hello")
   await page.getByRole("button", { name: "Send" }).click()
   const alert = page.getByRole("alert")
   await expect(alert).toContainText("could not be fetched")
-  await expect(alert).not.toContainText("boom")
+  await expect(alert).not.toContainText(/boom|TypeError|handler\.ts|500/)
   await expect(alert.getByRole("button", { name: "Try again" })).toBeVisible()
 })
 
@@ -176,12 +177,4 @@ test("nothing on the page is purple or violet, signed in or out", async ({ page 
   await page.getByRole("button", { name: /Why am I sleeping badly/ }).click()
   await page.getByRole("radio", { name: /Krishna/ }).click()
   expect(await purple()).toEqual([])
-})
-
-test("nothing is purple when signed out", async ({ page }) => {
-  await setup(page, { signedIn: false })
-  const bad = await page.evaluate(() =>
-    [...document.querySelectorAll("*")].filter((el) => /violet|purple/.test(el.className?.toString() ?? "")).length
-  )
-  expect(bad).toBe(0)
 })

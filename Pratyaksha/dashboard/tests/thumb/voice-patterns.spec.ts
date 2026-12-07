@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect, settle, expectLayout, weekEntries, record, daysAgo, iso } from "./helpers"
+import { test, expect, settle, expectLayout, addressesOf, weekEntries, record, daysAgo, iso } from "./helpers"
 
 /** Patterns Overview speaks to the person: a flower, a reading, the period day by day, a meaning beside each number. */
 
@@ -97,8 +97,9 @@ test.describe("the period day by day", () => {
 
     const today = picture(page).locator(`li[data-day="${iso(new Date())}"]`).getByRole("link")
     await expect(today).toHaveAttribute("aria-label", /: [1-3] entr(y|ies)\. Open in Journal$/)
+    const visited = addressesOf(page)
     await today.click()
-    await expect(page).toHaveURL(new RegExp(`/journal\\?.*date=${iso(new Date())}`))
+    await expect.poll(() => visited).toContainEqual(expect.stringMatching(new RegExp(`/journal\\?.*date=${iso(new Date())}`)))
     await expect(page.getByText("Summary w1")).toBeVisible()
   })
 

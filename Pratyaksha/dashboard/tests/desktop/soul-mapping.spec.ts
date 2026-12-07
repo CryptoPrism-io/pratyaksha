@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test"
+import { test as base, expect } from "../support/quiet"
 
 /*
  * Soul Mapping on the new desktop and the classic Logs page. Ten entries on ten days plus onboarding

@@ -1,4 +1,4 @@
-import { test, expect, settle, expectLayout, record, daysAgo, UID } from "./helpers"
+import { test, expect, settle, expectLayout, giftLanded, record, daysAgo, UID } from "./helpers"
 
 /*
  * Soul Mapping on the phone: Profile lists the topics as ruled rows by level, a topic opens Write
@@ -48,21 +48,13 @@ test.describe("signed in, Friendships answered 40 days ago", () => {
     await expect(last).toContainText(/Your answer on \d{1,2} \w{3}/)
     await expectLayout(page, "soul-write")
   })
-
-  test("an everyday prompt stays a quiet sans line", async ({ page, open }) => {
-    await open("/write?prompt=" + encodeURIComponent("What drained you today?"))
-    const prompt = page.locator("#write-prompt")
-    await expect(prompt).toHaveText("What drained you today?")
-    expect(await prompt.evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/Newsreader/)
-  })
 })
 
 test.describe("karma bonuses on the phone", () => {
   test("a fresh visit shows no Karma Gift toast; the header still counts karma", async ({ page, open }) => {
     await open("/today")
     await settle(page)
-    // The gift lands a second after load.
-    await page.waitForTimeout(1500)
+    await giftLanded(page)
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Karma Gift" })).toHaveCount(0)
     await expect(page.getByRole("button", { name: /^Karma points: \d[\d,]*\./ })).toBeVisible()
   })

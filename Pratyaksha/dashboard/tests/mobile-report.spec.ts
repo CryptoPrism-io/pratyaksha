@@ -1,4 +1,6 @@
-import { test, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { test } from './support/quiet';
+import { settle } from './support/ready';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -29,11 +31,15 @@ if (!fs.existsSync(outputDir)) {
   fs.mkdirSync(outputDir, { recursive: true });
 }
 
+// Every test adds its row to one report file, so they run in order in one worker.
+test.describe.configure({ mode: 'default' });
+
 for (const deviceConfig of mobileDevices) {
   for (const pageConfig of testPages) {
-    test(`${pageConfig.name} on ${deviceConfig.name}`, async ({ browser }) => {
+    test(`${pageConfig.name} on ${deviceConfig.name}`, async ({ browser, baseURL }) => {
       const context = await browser.newContext({
         ...devices[deviceConfig.device],
+        baseURL,
         viewport: { width: deviceConfig.width, height: deviceConfig.height }
       });
       
@@ -41,8 +47,9 @@ for (const deviceConfig of mobileDevices) {
       
       console.log(`Testing ${pageConfig.name} on ${deviceConfig.name} (${deviceConfig.width}x${deviceConfig.height})...`);
       
-      await page.goto(`http://localhost:5173${pageConfig.path}`);
-      await page.waitForTimeout(2000);
+      await page.route('**/api/**', (route) => route.fulfill({ json: { success: true } }));
+      await page.goto(pageConfig.path);
+      await settle(page);
       
       const screenshotName = `${pageConfig.name}-${deviceConfig.name}-${deviceConfig.width}x${deviceConfig.height}-2026-01-08.png`;
       await fullPageScreenshot(page, { path: path.join(outputDir, screenshotName) });

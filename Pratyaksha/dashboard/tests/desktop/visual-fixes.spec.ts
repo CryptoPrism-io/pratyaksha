@@ -1,4 +1,6 @@
-import { test, expect, devices, type Page } from "@playwright/test"
+import { devices, type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
+import { settle } from "../support/ready"
 import { record, daysAgo, UID } from "../thumb/helpers"
 
 const PAGES = ["/today", "/journal", "/write", "/patterns", "/chat"]
@@ -78,7 +80,7 @@ test("no element on any desktop page is purple or violet", async ({ page }) => {
   await demo(page)
   for (const path of PAGES) {
     await open(page, path)
-    await page.waitForTimeout(1500)
+    await settle(page)
     expect(await purpleOnPage(page), path).toEqual([])
   }
 })
@@ -265,7 +267,7 @@ for (const path of ["/patterns", "/today"]) {
     if (path === "/patterns") await openOverview(page)
     else {
       await open(page, path)
-      await page.waitForTimeout(2000)
+      await settle(page)
     }
     const small = await page.evaluate(() =>
       [...document.querySelectorAll("a[href], button, select, input, [role=button], [role=tab], [role=combobox]")]

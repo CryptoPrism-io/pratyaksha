@@ -114,7 +114,7 @@ test.describe("an empty page", () => {
 test.describe("signed out", () => {
   test.use({ signedIn: false })
 
-  test("the privacy line says it is a demo journal and that saving asks to sign in", async ({ page, open }) => {
+  test("the privacy line says it is a demo journal and that saving asks to sign in", { tag: "@quick" }, async ({ page, open }) => {
     await open("/write")
     await settle(page)
     await expect(page.getByTestId("write-privacy")).toHaveText("This is a demo journal. Saving asks you to sign in.")

@@ -103,7 +103,7 @@ for (const theme of ["light", "dark"] as const) {
 
 test.describe("Profile, phone, signed in", () => {
   test.use({ signedIn: true })
-  test("downloads the account's entries", async ({ page, open, api }) => {
+  test("downloads the account's entries", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = [record({ id: "a1", date: new Date() }), record({ id: "a2", date: daysAgo(2) })]
     await open("/profile")
     await ready(page)

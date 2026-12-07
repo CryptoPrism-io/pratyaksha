@@ -4,11 +4,18 @@ const LONG =
   "I woke before the alarm and lay there listening to the rain. For once I did not reach for the phone. I thought about my sister and what I should have said. " +
   "Then the evening went sideways again. ".repeat(40)
 
+/** Today's three entries a minute apart, newest first, so the list order does not hang on the clock. */
+function earlierToday(minutes: number) {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return new Date(Math.max(start.getTime(), now.getTime() - minutes * 60_000))
+}
+
 function diary() {
   return [
-    record({ id: "a", date: daysAgo(0), mode: "Calm", snapshot: "Calm one", text: "Walked to the lake with Asha. We did not talk much." }),
-    record({ id: "b", date: daysAgo(0), mode: "Anxious", sentiment: "Negative", snapshot: "Hard one", text: LONG, nextAction: "Call her" }),
-    record({ id: "c", date: daysAgo(0), mode: "Anxious", sentiment: "Negative", snapshot: "Hard two", text: "Tired.", starred: true }),
+    record({ id: "a", date: earlierToday(0), mode: "Calm", snapshot: "Calm one", text: "Walked to the lake with Asha. We did not talk much." }),
+    record({ id: "b", date: earlierToday(1), mode: "Anxious", sentiment: "Negative", snapshot: "Hard one", text: LONG, nextAction: "Call her" }),
+    record({ id: "c", date: earlierToday(2), mode: "Anxious", sentiment: "Negative", snapshot: "Hard two", text: "Tired.", starred: true }),
     record({ id: "p", date: daysAgo(1), status: "pending", text: "pending words" }),
     record({ id: "n", date: daysAgo(3), mode: "Calm", snapshot: "Only a title", text: " " }),
   ]
@@ -137,7 +144,6 @@ test.describe("signed in: the Journal speaks", () => {
     await sheet.getByRole("button", { name: "Close" }).click()
     await page.getByRole("button").filter({ hasText: "Calm one" }).click()
     await expect(page.getByRole("dialog", { name: "Calm one" }).getByTestId("entry-words")).toBeVisible()
-    await page.waitForTimeout(400)
     await expectLayout(page, "voice-journal-sheet")
   })
 
@@ -174,6 +180,7 @@ test.describe("signed in: the Journal speaks", () => {
     await expect(page.getByRole("img", { name: "A closed bud. It opens when you write." })).toBeVisible()
     await expect(page.getByRole("link", { name: "Write your first entry" })).toHaveAttribute("href", "/write")
     await expect(page.getByRole("region", { name: "About this journal" })).toHaveCount(0)
+    await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
     await expectLayout(page, "voice-journal-empty")
   })
 

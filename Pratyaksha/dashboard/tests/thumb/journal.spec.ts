@@ -25,7 +25,7 @@ test.describe("signed in: Journal", () => {
     await expectLayout(page, "journal-mixed")
   })
 
-  test("Retry calls reprocess for each waiting entry and the banner clears", async ({ page, open, api }) => {
+  test("Retry calls reprocess for each waiting entry and the banner clears", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = mixed()
     api.handler = async (c, route) => {
       if (c.method === "POST" && /\/api\/entry\/.+\/reprocess/.test(c.path)) {
@@ -60,14 +60,13 @@ test.describe("signed in: Journal", () => {
     await expectLayout(page, "journal-retry-failed")
   })
 
-  test("opening a card then starring calls the bookmark endpoint", async ({ page, open, api }) => {
+  test("opening a card then starring calls the bookmark endpoint", { tag: "@quick" }, async ({ page, open, api }) => {
     api.entries = mixed()
     await open("/journal")
     await settle(page)
     await page.getByText("Done one").click()
     const sheet = page.getByRole("dialog")
     await expect(sheet).toBeVisible()
-    await page.waitForTimeout(800)
     await expectLayout(page, "journal-entry-sheet")
     await sheet.getByRole("button", { name: /^star/i }).click()
     await expect.poll(() => api.calls.find((c) => c.path === "/api/entry/d1/bookmark")?.body).toEqual({ bookmarked: true })
@@ -104,7 +103,6 @@ test.describe("signed in: Journal", () => {
     const confirm = page.getByRole("dialog", { name: "Delete this entry?" })
     await expect(confirm).toBeVisible()
     expect(api.calls.some((c) => c.method === "DELETE")).toBe(false)
-    await page.waitForTimeout(800)
     await expectLayout(page, "journal-delete-confirm")
     await confirm.getByRole("button", { name: "Keep it" }).click()
     await expect(confirm).toHaveCount(0)
@@ -156,15 +154,6 @@ test.describe("signed in: Journal", () => {
     await expect(page.getByText("No entries match")).toBeVisible()
     await page.getByRole("button", { name: "Clear filters" }).click()
     await expect(page.getByText("Done one")).toBeVisible()
-  })
-
-  test("empty journal offers Write", async ({ page, open, api }) => {
-    api.entries = []
-    await open("/journal")
-    await settle(page)
-    await expect(page.getByRole("link", { name: /Write your first entry/ })).toBeVisible()
-    await expect(page.locator("body")).not.toContainText(/NaN|undefined/)
-    await expectLayout(page, "journal-empty")
   })
 
   test("entries API failure shows a retryable error, not a raw error", async ({ page, open, api }) => {

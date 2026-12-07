@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
+import { test, expect } from "../support/quiet"
 import { record, daysAgo, mondayOfThisWeek, weekEntries, UID } from "../thumb/helpers"
 
 /** The art drawn from someone's entries on the desktop screens: flower, wash, petals, garden, moth. */
