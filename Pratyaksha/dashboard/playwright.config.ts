@@ -7,9 +7,9 @@ import { CHROME, EVIDENCE, WORKERS, preview, reporters } from './tests/support/s
  * The phone and new desktop suites have their own configs (tests/thumb, tests/desktop).
  *
  * It runs against the production build in `dist/` (`VITE_API_BASE_URL="" npm run build`), served
- * on port 4190 for the run, with every /api call answered by the test itself.
+ * on port 4193 for the run, with every /api call answered by the test itself.
  */
-const BASE_URL = 'http://localhost:4190';
+const BASE_URL = 'http://localhost:4193';
 const LOCAL = !process.env.CI;
 
 /** The page tests; `unit` is the only project that runs tests/unit and tests/server. */
@@ -90,5 +90,5 @@ export default defineConfig({
       },
     },
   ],
-  webServer: preview(4190, '.'),
+  webServer: preview(4193, '.'),
 });

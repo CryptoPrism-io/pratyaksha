@@ -149,7 +149,11 @@ test.describe("signed in", () => {
     const card = page.getByRole("dialog", { name: "Share this win" })
     await expect(card.getByRole("img")).toHaveAccessibleName(/Seven entries so far this week/)
     await expect(card.getByTestId("share-card-preview")).not.toContainText("slept")
-    await card.getByLabel(/Add a line of your own/).press("Escape")
+    // The key goes to the field once it holds the focus; pressed earlier, it can land nowhere.
+    const line = card.getByLabel(/Add a line of your own/)
+    await line.focus()
+    await expect(line).toBeFocused()
+    await page.keyboard.press("Escape")
     await expect(card).toHaveCount(0)
     await expect(page.getByText("What I heard")).toBeVisible()
   })

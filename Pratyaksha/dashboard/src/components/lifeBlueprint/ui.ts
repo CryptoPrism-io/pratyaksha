@@ -16,7 +16,7 @@ export function controls(phone: boolean) {
     ),
     quiet: cn(
       base,
-      "bg-transparent px-2 text-muted-foreground hover:text-foreground",
+      "min-w-11 bg-transparent px-2 text-muted-foreground hover:text-foreground",
     ),
   };
 }

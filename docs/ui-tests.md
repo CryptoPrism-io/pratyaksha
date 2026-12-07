@@ -15,7 +15,7 @@ npm run test:full                    # before every deploy
 
 | Suite | Config | Port | What it holds |
 |---|---|---|---|
-| classic | `playwright.config.ts` | 4190 | Unit tests (`tests/unit`), server route tests (`tests/server`), and the classic pages on a matrix of devices (`tests/ui`, `tests/mobile-report.spec.ts`) |
+| classic | `playwright.config.ts` | 4193 | Unit tests (`tests/unit`), server route tests (`tests/server`), and the classic pages on a matrix of devices (`tests/ui`, `tests/mobile-report.spec.ts`) |
 | phone | `tests/thumb/playwright.thumb.config.ts` | 4191 | The phone UI at iPhone 14 size |
 | desktop | `tests/desktop/playwright.desktop.config.ts` | 4192 | The new desktop layout at 1440x900, with checks at 1100 and 1280 |
 

@@ -75,10 +75,13 @@ test.describe("Life Blueprint, phone, signed out", () => {
     await field.fill(CAREER)
     // The actions sit above the tab bar, within a thumb's reach.
     const next = blueprint(page).getByRole("button", { name: "Continue" })
-    const box = (await next.boundingBox())!
-    const tabs = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(tabs.y + 1)
-    expect(box.y).toBeGreaterThan(page.viewportSize()!.height * 0.6)
+    // The bar takes its place a frame or two after the question opens, so measure until it has.
+    await expect(async () => {
+      const box = (await next.boundingBox())!
+      const tabs = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(tabs.y + 1)
+      expect(box.y).toBeGreaterThan(page.viewportSize()!.height * 0.6)
+    }).toPass({ timeout: 5000 })
     await next.click()
     await expect(blueprint(page).getByText(/Question 2 of 7/)).toBeVisible()
 

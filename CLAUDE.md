@@ -33,7 +33,7 @@ test. Nothing needs a backend, a database or a secret. Details: `docs/ui-tests.m
 ```bash
 cd Pratyaksha/dashboard
 
-# Build once; the suites serve dist/ themselves (ports 4190-4192) and stop the server after
+# Build once; the suites serve dist/ themselves (ports 4191-4193) and stop the server after
 VITE_API_BASE_URL="" npm run build
 
 npm run test:quick   # the short set (tests tagged @quick), about 20 seconds: run it while you work
