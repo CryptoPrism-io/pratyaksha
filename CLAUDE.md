@@ -27,31 +27,43 @@ npm run lint
 
 ## Testing (Playwright)
 
+Three suites, all against the production build in `dist/`, with every `/api` call answered by the
+test. Nothing needs a backend, a database or a secret. Details: `docs/ui-tests.md`.
+
 ```bash
 cd Pratyaksha/dashboard
 
-# Run all tests
-npm test
+# Build once; the suites serve dist/ themselves (ports 4190-4192) and stop the server after
+VITE_API_BASE_URL="" npm run build
 
-# By device category
-npm run test:desktop  # Chrome, Firefox, Safari (1920x1080)
-npm run test:mobile   # iPhone 14/SE, Pixel 7, Galaxy S23
-npm run test:ipad     # iPad Pro landscape/portrait, iPad Mini
+npm run test:quick   # the short set (tests tagged @quick), about 20 seconds: run it while you work
+npm run test:full    # every suite in a fixed order; the check before every deploy
 
-# Single test file
-npx playwright test tests/ui/responsive.spec.ts
+# One suite at a time
+npm run test:unit        # unit and server tests, no browser
+npm run test:phone       # phone UI (tests/thumb)
+npm run test:newdesktop  # new desktop layout (tests/desktop)
+npm test                 # classic suite: unit, server, classic pages on every device project
+npm run test:desktop     # classic pages: Chrome, Firefox, Safari (1920x1080)
+npm run test:mobile      # classic pages: iPhone 14/SE, Pixel 7, Galaxy S23
+npm run test:ipad        # classic pages: iPad Pro landscape/portrait, iPad Mini
 
-# Specific device
-npx playwright test --project=mobile-iphone-14
-
-# Interactive UI mode
-npm run test:ui
-
-# View HTML report
-npm run test:report
+# One file or one test
+npx playwright test -c tests/thumb/playwright.thumb.config.ts write.spec.ts -g "Retry"
 ```
 
-Test results: `test-results/html-report/index.html`
+- **Quick versus full.** Quick is a subset of full: add `{ tag: "@quick" }` to a test to include
+  it. `test:full` builds nothing, runs classic, phone, then desktop even if one fails, prints one
+  table, and exits non-zero if any suite failed.
+- **Workers.** Tests run in parallel, each in its own browser context: 4 workers locally, 2 on CI.
+  Change it with `JOBS=2 npm run test:full` or `npm run test:full -- --workers 2`.
+- **CI.** `.github/workflows/ui-tests.yml` runs `npm run test:full` on every pull request that
+  touches `Pratyaksha/dashboard/**` and on pushes to main, in the Playwright Docker image for the
+  version in `package-lock.json`. A failed run uploads screenshots, traces and reports as the
+  `ui-test-failures` artifact.
+- **Writing tests.** Import `test` and `expect` from `tests/support/quiet` (or `tests/thumb/helpers`),
+  not from `@playwright/test`: that is what mutes audio and keeps the page off the network. Wait
+  with `settle(page)` or `still(page)` from `tests/support/ready`, never with a fixed timeout.
 
 ## Architecture
 
