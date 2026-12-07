@@ -33,6 +33,8 @@ if (!fs.existsSync(outputDir)) {
 
 // Every test adds its row to one report file, so they run in order in one worker.
 test.describe.configure({ mode: 'default' });
+// A full-page picture of the long landing page at three times the pixels takes CI's small runner most of 30 s.
+test.describe.configure({ timeout: 90_000 });
 
 for (const deviceConfig of mobileDevices) {
   for (const pageConfig of testPages) {
